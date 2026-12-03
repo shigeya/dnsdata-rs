@@ -24,9 +24,32 @@ serde_json.workspace = true
 getrandom = { version = "0.4", default-features = false, features = ["sys_rng"], optional = true }
 
 [features]
-default = []
+default = ["signer"]
+# `dnssec::signer`: zone signing and PKCS#8 / PEM keys. On by default;
+# dnsdata-wasm turns it off, since the browser bindings do not sign and
+# the module and its PKCS#8 / PEM features otherwise grow the wasm output
+# (even unused, they change how the verifier's code is compiled).
+signer = [
+    "rsa/encoding",
+    "p256/alloc",
+    "p256/pkcs8",
+    "p256/pem",
+    "p384/alloc",
+    "p384/pkcs8",
+    "p384/pem",
+    "ed25519-dalek/pkcs8",
+    "ed25519-dalek/pem",
+]
 # `dnssec::signer::generate_key` (native targets only).
-keygen = ["dep:getrandom"]
+keygen = ["signer", "dep:getrandom"]
+
+[[test]]
+name = "dnssec_signer"
+required-features = ["signer"]
+
+[[test]]
+name = "go_parity_signer"
+required-features = ["signer"]
 
 [dev-dependencies]
 # The tests sign fixtures with deterministic P-256 keys (RFC 6979 nonces,

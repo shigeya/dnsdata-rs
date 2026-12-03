@@ -2,7 +2,8 @@
 //! NSEC3PARAM handlers, signature verification (RSA, ECDSA P-256 / P-384,
 //! Ed25519), DS digests, NSEC3 hashing, the RFC 4034 §6.2 digest target,
 //! key-mode checks over a [`Zone`] and its parent, the root trust
-//! anchors, and in [`signer`] whole-zone signing.
+//! anchors, and in `signer` (the default `signer` feature) whole-zone
+//! signing.
 //!
 //! Mirrors dnsdata-go's `dnssec` package. Signing is deterministic
 //! (RFC 6979 ECDSA, Ed25519, RSA PKCS#1 v1.5), so nothing here needs a
@@ -28,6 +29,7 @@ mod nsec;
 mod nsec3;
 mod rrsig;
 mod sigcheck;
+#[cfg(feature = "signer")]
 pub mod signer;
 mod zone;
 
