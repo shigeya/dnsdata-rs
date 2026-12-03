@@ -11,8 +11,11 @@ repository = "https://github.com/shigeya/dnsdata-rs"
 authors = ["Shigeya Suzuki"]
 
 [workspace.dependencies]
-# Signature verification only: no default features, so no RNG
-# (getrandom) is pulled in. Checked for wasm32-unknown-unknown.
+# Verification and deterministic signing (RFC 6979 ECDSA, Ed25519, RSA
+# PKCS#1 v1.5): no default features, so no RNG (getrandom) is pulled in.
+# Checked for wasm32-unknown-unknown. The PKCS#8 / PEM features the
+# signer needs are enabled by dnsdata's `signer` feature, so a build
+# without it (dnsdata-wasm) keeps the verifier's code unchanged.
 rsa = { version = "0.10", default-features = false, features = ["pkcs1v15"] }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 p384 = { version = "0.14", default-features = false, features = ["ecdsa"] }

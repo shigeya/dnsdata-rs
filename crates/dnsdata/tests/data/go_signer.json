@@ -1,0 +1,3713 @@
+{
+  "inception": 1767225600,
+  "expiration": 1798761600,
+  "keys": [
+    {
+      "name": "ed-ksk",
+      "owner": "example.test.",
+      "flags": 257,
+      "algorithm": 15,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 15 (ED25519)\nPrivateKey: blB6RKo8vjcA9aNUUrTiF3H53zokY5ZCvzHEAbg0cP8=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIG5QekSqPL43APWjVFK04hdx+d86JGOWQr8xxAG4NHD/\n-----END PRIVATE KEY-----\n",
+      "dnskey": "257 3 15 6T8qCnjouyEI2OJ86W4z6qlgb2amJ8l+tF/9HxXG/gM=",
+      "keyTag": 41417,
+      "ds1Error": true,
+      "ds2": "41417 15 2 9c9cd5c0388d9cad15067305d5399cb943a28995877da689150c3410cf6921cb",
+      "ds4": "41417 15 4 ce32a2a837ae14e5ce79faf52d4d8e0640d403eeaefed2d4436b8b68d38911edf621218391ca64ed077a0d227e0d2ce3",
+      "anchor2": "9C9CD5C0388D9CAD15067305D5399CB943A28995877DA689150C3410CF6921CB",
+      "anchor4": "CE32A2A837AE14E5CE79FAF52D4D8E0640D403EEAEFED2D4436B8B68D38911EDF621218391CA64ED077A0D227E0D2CE3"
+    },
+    {
+      "name": "ed-zsk",
+      "owner": "example.test.",
+      "flags": 256,
+      "algorithm": 15,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 15 (ED25519)\nPrivateKey: 0FOXcGUDwNC/mXLgzQ5aUu7NKzZoAGWQqPWUTGP2ot8=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEINBTl3BlA8DQv5ly4M0OWlLuzSs2aABlkKj1lExj9qLf\n-----END PRIVATE KEY-----\n",
+      "dnskey": "256 3 15 alM6B10ES/6pKtB9CfWSXKgTimezyL2CH9b1POoTuQY=",
+      "keyTag": 50010,
+      "ds1Error": true,
+      "ds2": "50010 15 2 365fa999c42b7802f6d9d44dc813109e3a0545d1bb1982868b42b5fd9492dc8b",
+      "ds4": "50010 15 4 64628ce817535c46dcc92b9870afd8bff5b858668ae6168811c93e971273ea3c943156c9112d36c2cd79d0b0ec895fd0",
+      "anchor2": "365FA999C42B7802F6D9D44DC813109E3A0545D1BB1982868B42B5FD9492DC8B",
+      "anchor4": "64628CE817535C46DCC92B9870AFD8BFF5B858668AE6168811C93E971273EA3C943156C9112D36C2CD79D0B0EC895FD0"
+    },
+    {
+      "name": "p256-ksk",
+      "owner": "example.test.",
+      "flags": 257,
+      "algorithm": 13,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 13 (ECDSAP256SHA256)\nPrivateKey: eYi1Y9DoqXfYA+d+NuG1leYH/5I6WT/8HLwJDKafBAU=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgeYi1Y9DoqXfYA+d+\nNuG1leYH/5I6WT/8HLwJDKafBAWhRANCAAQFgg5y1vgYNW4NCj9DJOu81bFpZfAS\nzHhhnCEh9wGheh11WIw3TDcPtDjgLsueCihujjquQ7YHsEhtuIrDFW8a\n-----END PRIVATE KEY-----\n",
+      "dnskey": "257 3 13 BYIOctb4GDVuDQo/QyTrvNWxaWXwEsx4YZwhIfcBoXoddViMN0w3D7Q44C7Lngoobo46rkO2B7BIbbiKwxVvGg==",
+      "keyTag": 15249,
+      "ds1Error": true,
+      "ds2": "15249 13 2 3ff3dee82a57a339f74128682dc4b6dc3c3bf31961fc17ddef996369a79585a0",
+      "ds4": "15249 13 4 6eab629f953f06baf94b226073d17209378e71a5f4724b0d111986ea0bb80b31d07c83b6d9a105c66c0858dad0e6ba09",
+      "anchor2": "3FF3DEE82A57A339F74128682DC4B6DC3C3BF31961FC17DDEF996369A79585A0",
+      "anchor4": "6EAB629F953F06BAF94B226073D17209378E71A5F4724B0D111986EA0BB80B31D07C83B6D9A105C66C0858DAD0E6BA09"
+    },
+    {
+      "name": "p256-zsk",
+      "owner": "example.test.",
+      "flags": 256,
+      "algorithm": 13,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 13 (ECDSAP256SHA256)\nPrivateKey: ORgZYxHN0h56eNqZxYQt1sezEiWdSA2bMzJYQT5uWh0=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgORgZYxHN0h56eNqZ\nxYQt1sezEiWdSA2bMzJYQT5uWh2hRANCAASWWQQf+pX0odhVLUNKWxB0CkMEadOq\n33FpQB+2pHp6l/NejLgPPLFo+j/swCA7PxS16RdrIZN6QIsnTPXxF3PP\n-----END PRIVATE KEY-----\n",
+      "dnskey": "256 3 13 llkEH/qV9KHYVS1DSlsQdApDBGnTqt9xaUAftqR6epfzXoy4DzyxaPo/7MAgOz8UtekXayGTekCLJ0z18Rdzzw==",
+      "keyTag": 34096,
+      "ds1Error": true,
+      "ds2": "34096 13 2 d8a6df047149068777c24cff142ebb7dcd4423ff55967cadfc38b351971ec6e0",
+      "ds4": "34096 13 4 cf521b003ab2d65ced8c4b9c8d11494c7d4a14ed8693f5a129a0d81f8c62522d256d46d28eab279b627fa5618d8bc1cc",
+      "anchor2": "D8A6DF047149068777C24CFF142EBB7DCD4423FF55967CADFC38B351971EC6E0",
+      "anchor4": "CF521B003AB2D65CED8C4B9C8D11494C7D4A14ED8693F5A129A0D81F8C62522D256D46D28EAB279B627FA5618D8BC1CC"
+    },
+    {
+      "name": "p384-csk",
+      "owner": "example.test.",
+      "flags": 257,
+      "algorithm": 14,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 14 (ECDSAP384SHA384)\nPrivateKey: Qf/0iTSAtH3CHlWMR0XQz17vUF2Ey2YVLUIl4IAXgzqvJKwJ0XRxcbFGNlxCZ3pM\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDBB//SJNIC0fcIeVYxH\nRdDPXu9QXYTLZhUtQiXggBeDOq8krAnRdHFxsUY2XEJnekyhZANiAARVqaiu1LnD\nXNxDkjqBthwVflBLoWx9jhlqLBXZapQqZHWj7uIC8C/g0zoiboQZTk5lzjktZo4v\nj+mGdOITPWWCCOlHABACuFeevrEQpquOxpPuiChNFVsdzb+hwuzsjBY=\n-----END PRIVATE KEY-----\n",
+      "dnskey": "257 3 14 VamortS5w1zcQ5I6gbYcFX5QS6FsfY4ZaiwV2WqUKmR1o+7iAvAv4NM6Im6EGU5OZc45LWaOL4/phnTiEz1lggjpRwAQArhXnr6xEKarjsaT7ogoTRVbHc2/ocLs7IwW",
+      "keyTag": 13900,
+      "ds1Error": true,
+      "ds2": "13900 14 2 e7f5916560274aed8973ebfd3f53faab385789445b96fbcadba2b34551479f45",
+      "ds4": "13900 14 4 5183695e83f948ba5769d85c3eb36c179385f0f2ff7291695ccce0461d706fd749a24dda63df9bd109fa16892a09320a",
+      "anchor2": "E7F5916560274AED8973EBFD3F53FAAB385789445B96FBCADBA2B34551479F45",
+      "anchor4": "5183695E83F948BA5769D85C3EB36C179385F0F2FF7291695CCCE0461D706FD749A24DDA63DF9BD109FA16892A09320A"
+    },
+    {
+      "name": "rsa8-csk",
+      "owner": "example.test.",
+      "flags": 257,
+      "algorithm": 8,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 8 (RSASHA256)\nModulus: 0N0SP8VfOhJ7a9auUltHLjSKdHEWZqzwUH2spMk914ohRuf/1CVYnSZ77ENM2bOJgBhb0y89UZhBerglGw/n4gB3pq2ygIwbKbhbH1gCEynPik6QWraDUBauyaQFIi33JF7YL8JAf+sffG+plOztTKibWaujXiWJz55KvxjP6xNiXZS35N4z0a8SySB2W5KqELpzDvAZQDvU0zF8I4vpWTJP4Du8uFMScMubJcEamSpZSuTc5sfAByyU3OqOdRPl4pQNR18kD4qNMRtpZo1uZ4E6WZ63PYG4D8veGrfLA7b/+M72WBKs9sa9okTNk4mojVOyn15TLv7FEGC2UAHSqw==\nPublicExponent: AQAB\nPrivateExponent: BPi4r2c6fwYjcQ1mN29ETtL2BoYAzWwTna7eBuz2ofVlC9ttE1HMXCg0vv0xiSHL0ylY2cfZXqyM4dOIBl4Dh93hqmNNzIEMnxqUewD2/0HvcXPMLtjM2VJDATN1nxXkv4zoMBbWYHbMG7nEY9dLK+IktIGi1+VM5vilNZ9s9/nMh/GO1BNAT62dg22LkpvcZ8uz+CVKKR2+gTu/MD+NK8dFZs/GyUis1W3+LqTbUikbZ1DUVqOG+8+CcNuyoBHIWZmuF+qq+uj+OeLaUOXhuc78xqJvSW0xwcaiH6jqzL2ugWKukJy1AkMhiE3GugJelwDlPVxqjLtd8ZE3eBIPvQ==\nPrime1: 6TI8QReZD34CpHZeibjiAOjVbHgM3OIQaN4FTisGFwqWvM5sPikyuiNW+KOQuBq98lYRpZp1zmxCqgI0MqZFjfRJgMeVMVejfLMM2zYIq+w6H0ABDbACVptGMH6r7Mw2Rr0nRx9XcYMf61WAr7TUXv3umCk/CCW39tUgI/oThp8=\nPrime2: 5Umy93o5WoTkLHmzigR5I5U7P/TCyabucOf4/dUlAzrP8kWKDH3c3Yn09bNQnH1BnKp/udK+kNOtk3kCD7frePGf4LH72mNDYJHZTOCswDe2otjUK9COEpKoaEC7eMCOL/GOf4SdngYNyKVHzUlHX1D4+EkRJ+S1LS527pojNHU=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDQ3RI/xV86Entr\n1q5SW0cuNIp0cRZmrPBQfaykyT3XiiFG5//UJVidJnvsQ0zZs4mAGFvTLz1RmEF6\nuCUbD+fiAHemrbKAjBspuFsfWAITKc+KTpBatoNQFq7JpAUiLfckXtgvwkB/6x98\nb6mU7O1MqJtZq6NeJYnPnkq/GM/rE2JdlLfk3jPRrxLJIHZbkqoQunMO8BlAO9TT\nMXwji+lZMk/gO7y4UxJwy5slwRqZKllK5Nzmx8AHLJTc6o51E+XilA1HXyQPio0x\nG2lmjW5ngTpZnrc9gbgPy94at8sDtv/4zvZYEqz2xr2iRM2TiaiNU7KfXlMu/sUQ\nYLZQAdKrAgMBAAECggEABPi4r2c6fwYjcQ1mN29ETtL2BoYAzWwTna7eBuz2ofVl\nC9ttE1HMXCg0vv0xiSHL0ylY2cfZXqyM4dOIBl4Dh93hqmNNzIEMnxqUewD2/0Hv\ncXPMLtjM2VJDATN1nxXkv4zoMBbWYHbMG7nEY9dLK+IktIGi1+VM5vilNZ9s9/nM\nh/GO1BNAT62dg22LkpvcZ8uz+CVKKR2+gTu/MD+NK8dFZs/GyUis1W3+LqTbUikb\nZ1DUVqOG+8+CcNuyoBHIWZmuF+qq+uj+OeLaUOXhuc78xqJvSW0xwcaiH6jqzL2u\ngWKukJy1AkMhiE3GugJelwDlPVxqjLtd8ZE3eBIPvQKBgQDpMjxBF5kPfgKkdl6J\nuOIA6NVseAzc4hBo3gVOKwYXCpa8zmw+KTK6I1b4o5C4Gr3yVhGlmnXObEKqAjQy\npkWN9EmAx5UxV6N8swzbNgir7DofQAENsAJWm0YwfqvszDZGvSdHH1dxgx/rVYCv\ntNRe/e6YKT8IJbf21SAj+hOGnwKBgQDlSbL3ejlahOQsebOKBHkjlTs/9MLJpu5w\n5/j91SUDOs/yRYoMfdzdifT1s1CcfUGcqn+50r6Q062TeQIPt+t48Z/gsfvaY0Ng\nkdlM4KzAN7ai2NQr0I4SkqhoQLt4wI4v8Y5/hJ2eBg3IpUfNSUdfUPj4SREn5LUt\nLnbumiM0dQKBgQCYAgcE5zz+vEU8r2wwmjO4JA37BsZbtYC82vzaV3FA08YujOBC\nJNjMPP0UVoqfd88ZiME4Edd5F1jdOVKNMZVlUzgWmgLGhzoqrwxSWIaOiw3YEQCe\ny3y6t7ypH+kyEmvO8L4JvoRhmffUj4ezAUzuHtjIlxpfVTb1zzeEPB8+QQKBgGy6\nxDmDJkt8lU9Z7v/WGzP6gnxTr0M8+/lip7qHJuQfMZkrzMkbrm8ICrew7tsmssR+\nPc961o+LMdarHYUirHFP84b0IABx7fOPdkJ0kLceNGeI9yRH4/d+wImfmMcsWMD3\nhaGG28+iA0tQxXnd9BCJL2deDtqiJCBm1lNTmLo5AoGBAMwxWDXVHGtmcrQWQ3Ya\nxdARSOT1i1cFdszrj2kRDefHD0mf30Bgx2zBNAfR+XSJR7LnBxdA78oF7KRNzkFS\nVmru7ovNeV9W4Q71Psw4OFt/JOw+GZC8gehGQEU5+Ozk8lO8RtMkXQHVSb7ydgnR\nZdl3JzMi5FaAbtHBB9DLYHUq\n-----END PRIVATE KEY-----\n",
+      "dnskey": "257 3 8 AwEAAdDdEj/FXzoSe2vWrlJbRy40inRxFmas8FB9rKTJPdeKIUbn/9QlWJ0me+xDTNmziYAYW9MvPVGYQXq4JRsP5+IAd6atsoCMGym4Wx9YAhMpz4pOkFq2g1AWrsmkBSIt9yRe2C/CQH/rH3xvqZTs7Uyom1mro14lic+eSr8Yz+sTYl2Ut+TeM9GvEskgdluSqhC6cw7wGUA71NMxfCOL6VkyT+A7vLhTEnDLmyXBGpkqWUrk3ObHwAcslNzqjnUT5eKUDUdfJA+KjTEbaWaNbmeBOlmetz2BuA/L3hq3ywO2//jO9lgSrPbGvaJEzZOJqI1Tsp9eUy7+xRBgtlAB0qs=",
+      "keyTag": 21956,
+      "ds1Error": true,
+      "ds2": "21956 8 2 4ba5be6e2af00f29409a7f666a2a715a8a37a5fbf3019c9736f4794fab8e7c20",
+      "ds4": "21956 8 4 edb5041c4d61df17cb7ba67946f6e94b6f2e0ce54f966343ec7beec06d02f8718152b1033cf9a8505c2da69c173824af",
+      "anchor2": "4BA5BE6E2AF00F29409A7F666A2A715A8A37A5FBF3019C9736F4794FAB8E7C20",
+      "anchor4": "EDB5041C4D61DF17CB7BA67946F6E94B6F2E0CE54F966343EC7BEEC06D02F8718152B1033CF9A8505C2DA69C173824AF"
+    },
+    {
+      "name": "rsa10-zsk",
+      "owner": "example.test.",
+      "flags": 256,
+      "algorithm": 10,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 10 (RSASHA512)\nModulus: 0N0SP8VfOhJ7a9auUltHLjSKdHEWZqzwUH2spMk914ohRuf/1CVYnSZ77ENM2bOJgBhb0y89UZhBerglGw/n4gB3pq2ygIwbKbhbH1gCEynPik6QWraDUBauyaQFIi33JF7YL8JAf+sffG+plOztTKibWaujXiWJz55KvxjP6xNiXZS35N4z0a8SySB2W5KqELpzDvAZQDvU0zF8I4vpWTJP4Du8uFMScMubJcEamSpZSuTc5sfAByyU3OqOdRPl4pQNR18kD4qNMRtpZo1uZ4E6WZ63PYG4D8veGrfLA7b/+M72WBKs9sa9okTNk4mojVOyn15TLv7FEGC2UAHSqw==\nPublicExponent: AQAB\nPrivateExponent: BPi4r2c6fwYjcQ1mN29ETtL2BoYAzWwTna7eBuz2ofVlC9ttE1HMXCg0vv0xiSHL0ylY2cfZXqyM4dOIBl4Dh93hqmNNzIEMnxqUewD2/0HvcXPMLtjM2VJDATN1nxXkv4zoMBbWYHbMG7nEY9dLK+IktIGi1+VM5vilNZ9s9/nMh/GO1BNAT62dg22LkpvcZ8uz+CVKKR2+gTu/MD+NK8dFZs/GyUis1W3+LqTbUikbZ1DUVqOG+8+CcNuyoBHIWZmuF+qq+uj+OeLaUOXhuc78xqJvSW0xwcaiH6jqzL2ugWKukJy1AkMhiE3GugJelwDlPVxqjLtd8ZE3eBIPvQ==\nPrime1: 6TI8QReZD34CpHZeibjiAOjVbHgM3OIQaN4FTisGFwqWvM5sPikyuiNW+KOQuBq98lYRpZp1zmxCqgI0MqZFjfRJgMeVMVejfLMM2zYIq+w6H0ABDbACVptGMH6r7Mw2Rr0nRx9XcYMf61WAr7TUXv3umCk/CCW39tUgI/oThp8=\nPrime2: 5Umy93o5WoTkLHmzigR5I5U7P/TCyabucOf4/dUlAzrP8kWKDH3c3Yn09bNQnH1BnKp/udK+kNOtk3kCD7frePGf4LH72mNDYJHZTOCswDe2otjUK9COEpKoaEC7eMCOL/GOf4SdngYNyKVHzUlHX1D4+EkRJ+S1LS527pojNHU=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDQ3RI/xV86Entr\n1q5SW0cuNIp0cRZmrPBQfaykyT3XiiFG5//UJVidJnvsQ0zZs4mAGFvTLz1RmEF6\nuCUbD+fiAHemrbKAjBspuFsfWAITKc+KTpBatoNQFq7JpAUiLfckXtgvwkB/6x98\nb6mU7O1MqJtZq6NeJYnPnkq/GM/rE2JdlLfk3jPRrxLJIHZbkqoQunMO8BlAO9TT\nMXwji+lZMk/gO7y4UxJwy5slwRqZKllK5Nzmx8AHLJTc6o51E+XilA1HXyQPio0x\nG2lmjW5ngTpZnrc9gbgPy94at8sDtv/4zvZYEqz2xr2iRM2TiaiNU7KfXlMu/sUQ\nYLZQAdKrAgMBAAECggEABPi4r2c6fwYjcQ1mN29ETtL2BoYAzWwTna7eBuz2ofVl\nC9ttE1HMXCg0vv0xiSHL0ylY2cfZXqyM4dOIBl4Dh93hqmNNzIEMnxqUewD2/0Hv\ncXPMLtjM2VJDATN1nxXkv4zoMBbWYHbMG7nEY9dLK+IktIGi1+VM5vilNZ9s9/nM\nh/GO1BNAT62dg22LkpvcZ8uz+CVKKR2+gTu/MD+NK8dFZs/GyUis1W3+LqTbUikb\nZ1DUVqOG+8+CcNuyoBHIWZmuF+qq+uj+OeLaUOXhuc78xqJvSW0xwcaiH6jqzL2u\ngWKukJy1AkMhiE3GugJelwDlPVxqjLtd8ZE3eBIPvQKBgQDpMjxBF5kPfgKkdl6J\nuOIA6NVseAzc4hBo3gVOKwYXCpa8zmw+KTK6I1b4o5C4Gr3yVhGlmnXObEKqAjQy\npkWN9EmAx5UxV6N8swzbNgir7DofQAENsAJWm0YwfqvszDZGvSdHH1dxgx/rVYCv\ntNRe/e6YKT8IJbf21SAj+hOGnwKBgQDlSbL3ejlahOQsebOKBHkjlTs/9MLJpu5w\n5/j91SUDOs/yRYoMfdzdifT1s1CcfUGcqn+50r6Q062TeQIPt+t48Z/gsfvaY0Ng\nkdlM4KzAN7ai2NQr0I4SkqhoQLt4wI4v8Y5/hJ2eBg3IpUfNSUdfUPj4SREn5LUt\nLnbumiM0dQKBgQCYAgcE5zz+vEU8r2wwmjO4JA37BsZbtYC82vzaV3FA08YujOBC\nJNjMPP0UVoqfd88ZiME4Edd5F1jdOVKNMZVlUzgWmgLGhzoqrwxSWIaOiw3YEQCe\ny3y6t7ypH+kyEmvO8L4JvoRhmffUj4ezAUzuHtjIlxpfVTb1zzeEPB8+QQKBgGy6\nxDmDJkt8lU9Z7v/WGzP6gnxTr0M8+/lip7qHJuQfMZkrzMkbrm8ICrew7tsmssR+\nPc961o+LMdarHYUirHFP84b0IABx7fOPdkJ0kLceNGeI9yRH4/d+wImfmMcsWMD3\nhaGG28+iA0tQxXnd9BCJL2deDtqiJCBm1lNTmLo5AoGBAMwxWDXVHGtmcrQWQ3Ya\nxdARSOT1i1cFdszrj2kRDefHD0mf30Bgx2zBNAfR+XSJR7LnBxdA78oF7KRNzkFS\nVmru7ovNeV9W4Q71Psw4OFt/JOw+GZC8gehGQEU5+Ozk8lO8RtMkXQHVSb7ydgnR\nZdl3JzMi5FaAbtHBB9DLYHUq\n-----END PRIVATE KEY-----\n",
+      "dnskey": "256 3 10 AwEAAdDdEj/FXzoSe2vWrlJbRy40inRxFmas8FB9rKTJPdeKIUbn/9QlWJ0me+xDTNmziYAYW9MvPVGYQXq4JRsP5+IAd6atsoCMGym4Wx9YAhMpz4pOkFq2g1AWrsmkBSIt9yRe2C/CQH/rH3xvqZTs7Uyom1mro14lic+eSr8Yz+sTYl2Ut+TeM9GvEskgdluSqhC6cw7wGUA71NMxfCOL6VkyT+A7vLhTEnDLmyXBGpkqWUrk3ObHwAcslNzqjnUT5eKUDUdfJA+KjTEbaWaNbmeBOlmetz2BuA/L3hq3ywO2//jO9lgSrPbGvaJEzZOJqI1Tsp9eUy7+xRBgtlAB0qs=",
+      "keyTag": 21957,
+      "ds1Error": true,
+      "ds2": "21957 10 2 523eacf8ddf10c0ee4a5bd0f43af0be6bbb701c26bb107c3177a0983c4249d49",
+      "ds4": "21957 10 4 1241f8e219d6396b0fc56451cac1b23a968320c284701a7b76297b25b0c59d4d2a46fae7619ccbd75d68745d20f986d2",
+      "anchor2": "523EACF8DDF10C0EE4A5BD0F43AF0BE6BBB701C26BB107C3177A0983C4249D49",
+      "anchor4": "1241F8E219D6396B0FC56451CAC1B23A968320C284701A7B76297B25B0C59D4D2A46FAE7619CCBD75D68745D20F986D2"
+    },
+    {
+      "name": "child",
+      "owner": "sub.example.test.",
+      "flags": 257,
+      "algorithm": 13,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 13 (ECDSAP256SHA256)\nPrivateKey: 3cnmaRlCVM7wGaKdNhmiwWWS5dUuGoHpiwG9UjGRSaM=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg3cnmaRlCVM7wGaKd\nNhmiwWWS5dUuGoHpiwG9UjGRSaOhRANCAAQsoG7vGu4PtrSMHWwstEJVdGYjqtYt\nb797DcttC3V1OgqVyxlRhJ1NzXJMuBQmZKgq2xVaZOBeODuSB0DFQn+s\n-----END PRIVATE KEY-----\n",
+      "dnskey": "257 3 13 LKBu7xruD7a0jB1sLLRCVXRmI6rWLW+/ew3LbQt1dToKlcsZUYSdTc1yTLgUJmSoKtsVWmTgXjg7kgdAxUJ/rA==",
+      "keyTag": 37622,
+      "ds1Error": true,
+      "ds2": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9",
+      "ds4": "37622 13 4 b16920f20cb802c138556cda2d4b959742885992d05f4e8610662baf6a6ec6a12f86f8ebbba1e86009f423f9f930fb2c",
+      "anchor2": "C7CD998A25AEC0F1E30576B1FB919A69C48BEBDF3E85E95ACCA0397E165FC0E9",
+      "anchor4": "B16920F20CB802C138556CDA2D4B959742885992D05F4E8610662BAF6A6EC6A12F86F8EBBBA1E86009F423F9F930FB2C"
+    },
+    {
+      "name": "root-ksk",
+      "owner": ".",
+      "flags": 257,
+      "algorithm": 15,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 15 (ED25519)\nPrivateKey: SBNJTRN+FjG7owHVrKtue7eqdM4RhdRWVl71HXN2d7I=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIEgTSU0TfhYxu6MB1ayrbnu3qnTOEYXUVlZe9R1zdney\n-----END PRIVATE KEY-----\n",
+      "dnskey": "257 3 15 F4BvPyD8vGkQ1ueSxfJ9ff/qTxJSr9+lJ9dCqGjth4M=",
+      "keyTag": 32849,
+      "ds1Error": true,
+      "ds2": "32849 15 2 db692d60c0a184e4b84e93cf8a15879e409562fb23f58f2a4e93abb5c9f73725",
+      "ds4": "32849 15 4 c770e57eaf273cada8aa1755c8ca7b7c7b814cd776d86db120d397d117e8955722ad7f2141cc6fab9c3c8d411a75709f",
+      "anchor2": "DB692D60C0A184E4B84E93CF8A15879E409562FB23F58F2A4E93ABB5C9F73725",
+      "anchor4": "C770E57EAF273CADA8AA1755C8CA7B7C7B814CD776D86DB120D397D117E8955722AD7F2141CC6FAB9C3C8D411A75709F"
+    },
+    {
+      "name": "root-zsk",
+      "owner": ".",
+      "flags": 256,
+      "algorithm": 15,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 15 (ED25519)\nPrivateKey: UvrrGlJ6luwYLv4hFUrHrXGjn8rCytTBZvI4Lpa29fk=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIFL66xpSepbsGC7+IRVKx61xo5/KwsrUwWbyOC6WtvX5\n-----END PRIVATE KEY-----\n",
+      "dnskey": "256 3 15 XfWHy/1wQ28RjRgMT4KDdeimaG3ie6HtyHpj5wNUr7w=",
+      "keyTag": 56369,
+      "ds1Error": true,
+      "ds2": "56369 15 2 5352ecb88497b404938ea17230db32aa11cf967d96454690558ee7b8b9f93dc1",
+      "ds4": "56369 15 4 925ad9c37520724ff91fceff39f685831aa6063d2e41e62a8d445d2586e4cfc4c688a89450803429ada63b9fd38889ee",
+      "anchor2": "5352ECB88497B404938EA17230DB32AA11CF967D96454690558EE7B8B9F93DC1",
+      "anchor4": "925AD9C37520724FF91FCEFF39F685831AA6063D2E41E62A8D445D2586E4CFC4C688A89450803429ADA63B9FD38889EE"
+    },
+    {
+      "name": "tld",
+      "owner": "test.",
+      "flags": 257,
+      "algorithm": 15,
+      "bind": "Private-key-format: v1.3\nAlgorithm: 15 (ED25519)\nPrivateKey: Hq7Hquk8yaYmKW1rweeMqfBTD9Eo8b8fV7PfBufHsLM=\n",
+      "pkcs8": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIB6ux6rpPMmmJilta8HnjKnwUw/RKPG/H1ez3wbnx7Cz\n-----END PRIVATE KEY-----\n",
+      "dnskey": "257 3 15 9+x6xZ5gp2UJZ8aoB3JALvhacnBKgnNtPPEf1dKvCRk=",
+      "keyTag": 13699,
+      "ds1Error": true,
+      "ds2": "13699 15 2 344d1d779579abb48d01c4728a42ee534fbc9dccaa65d65581199da614dc4883",
+      "ds4": "13699 15 4 0fe76b0a7540aee78be1453a5e46e44536e4965bea81abf151ab3466e1712b14df95016a89d1e688329312ff737cae22",
+      "anchor2": "344D1D779579ABB48D01C4728A42EE534FBC9DCCAA65D65581199DA614DC4883",
+      "anchor4": "0FE76B0A7540AEE78BE1453A5E46E44536E4965BEA81ABF151AB3466E1712B14DF95016A89D1E688329312FF737CAE22"
+    }
+  ],
+  "zones": {
+    "example": "$ORIGIN example.test.\n$TTL 3600\n@       SOA ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300\n@       NS  ns1.example.test.\nns1     A   192.0.2.1\nwww     A   192.0.2.10\nwww     TXT \"hello\" \"world, longer\"\nkey     TYPE65400 \\# 4 01020304\nkey     TYPE65400 \\# 1 62\nkey     TYPE65400 \\# 2 6162\n*.wild  A   192.0.2.20\na.b.c.deep A 192.0.2.30\nsub     NS  ns.sub.example.test.\nsub     DS  37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9\nns.sub  A   192.0.2.53\nnods    NS  ns.nods.example.test.\nns.nods A   192.0.2.54\n",
+    "root": ". 86400 SOA a.root.test. h.root.test. 1 2 3 4 5\n. 86400 NS a.root.test.\ntest. 86400 NS a.root.test.\ntest. 86400 DS 13699 15 2 344d1d779579abb48d01c4728a42ee534fbc9dccaa65d65581199da614dc4883\n"
+  },
+  "chains": [
+    {
+      "name": "nsec",
+      "zone": "example",
+      "apex": "example.test.",
+      "ttl": 0,
+      "nsec3": null,
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "a.b.c.deep.example.test. NS SOA RRSIG NSEC"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "key.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "nods.example.test. RRSIG NSEC TYPE65400"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "ns1.example.test. NS RRSIG NSEC"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "sub.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "*.wild.example.test. NS DS RRSIG NSEC"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "www.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "example.test. A TXT RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "nsec ttl 120",
+      "zone": "example",
+      "apex": "example.test.",
+      "ttl": 120,
+      "nsec3": null,
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 120,
+          "class": 1,
+          "type": 47,
+          "value": "a.b.c.deep.example.test. NS SOA RRSIG NSEC"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 120,
+          "class": 1,
+          "type": 47,
+          "value": "key.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 120,
+          "class": 1,
+          "type": 47,
+          "value": "nods.example.test. RRSIG NSEC TYPE65400"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 120,
+          "class": 1,
+          "type": 47,
+          "value": "ns1.example.test. NS RRSIG NSEC"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 120,
+          "class": 1,
+          "type": 47,
+          "value": "sub.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 120,
+          "class": 1,
+          "type": 47,
+          "value": "*.wild.example.test. NS DS RRSIG NSEC"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 120,
+          "class": 1,
+          "type": 47,
+          "value": "www.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 120,
+          "class": 1,
+          "type": 47,
+          "value": "example.test. A TXT RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "nsec root",
+      "zone": "root",
+      "apex": ".",
+      "ttl": 0,
+      "nsec3": null,
+      "records": [
+        {
+          "label": ".",
+          "ttl": 5,
+          "class": 1,
+          "type": 47,
+          "value": "test. NS SOA RRSIG NSEC"
+        },
+        {
+          "label": "test.",
+          "ttl": 5,
+          "class": 1,
+          "type": 47,
+          "value": ". NS DS RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "nsec3 rfc9276",
+      "zone": "example",
+      "apex": "example.test.",
+      "ttl": 0,
+      "nsec3": {
+        "iterations": 0,
+        "salt": "",
+        "optOut": false
+      },
+      "records": [
+        {
+          "label": "1ED5BCQU4MEDVJKBLGLKSBHB6QVPMC4V.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 714511IR7JKS1Q014JVSE0I3I50KBNQI RRSIG TYPE65400"
+        },
+        {
+          "label": "714511IR7JKS1Q014JVSE0I3I50KBNQI.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 8TDHD1DUO7TGBG7RNVB9FF1T3RRVFBIR A RRSIG"
+        },
+        {
+          "label": "8TDHD1DUO7TGBG7RNVB9FF1T3RRVFBIR.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 9K02NRAPKJ4VHQTN3UBCFQNQK4M95MUU A RRSIG"
+        },
+        {
+          "label": "9K02NRAPKJ4VHQTN3UBCFQNQK4M95MUU.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - ABRHU2N14H8AN8JEB4PPFCQ2340PRKMQ"
+        },
+        {
+          "label": "ABRHU2N14H8AN8JEB4PPFCQ2340PRKMQ.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - BGQNRR2JRKUVHHISAS0DVAUS3CPCT48M"
+        },
+        {
+          "label": "BGQNRR2JRKUVHHISAS0DVAUS3CPCT48M.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - DOQQ2O458UJ2FUVQ76DBB60UP9MOPOC7 NS"
+        },
+        {
+          "label": "DOQQ2O458UJ2FUVQ76DBB60UP9MOPOC7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - JBAS736CHUNG3BB701JKJDHQKQLHVUG7 A RRSIG"
+        },
+        {
+          "label": "JBAS736CHUNG3BB701JKJDHQKQLHVUG7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - JR7KQ6TFVOICIEU7L9LAANJTLE2DPGG7 NS SOA RRSIG NSEC3PARAM"
+        },
+        {
+          "label": "JR7KQ6TFVOICIEU7L9LAANJTLE2DPGG7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - QBO34ROFET3C8CNF259DE5ODTLG8OJ5O"
+        },
+        {
+          "label": "QBO34ROFET3C8CNF259DE5ODTLG8OJ5O.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - TCTTO57DUJQG61LUD56NH6EIB59GBPNU NS DS RRSIG"
+        },
+        {
+          "label": "TCTTO57DUJQG61LUD56NH6EIB59GBPNU.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - V3N2R9CHQLP7TDETOLMMAKFMS81UDCJE"
+        },
+        {
+          "label": "V3N2R9CHQLP7TDETOLMMAKFMS81UDCJE.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 1ED5BCQU4MEDVJKBLGLKSBHB6QVPMC4V A TXT RRSIG"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 0 -"
+        }
+      ]
+    },
+    {
+      "name": "nsec3 opt-out salt",
+      "zone": "example",
+      "apex": "example.test.",
+      "ttl": 0,
+      "nsec3": {
+        "iterations": 5,
+        "salt": "aabb",
+        "optOut": true
+      },
+      "records": [
+        {
+          "label": "2NVVJ81JUNCEANHHPVC1P8QAG1VMBCG4.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB D76P358M5I70RFLFC66TF0070N8M2ADG"
+        },
+        {
+          "label": "D76P358M5I70RFLFC66TF0070N8M2ADG.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB E1V8ASP10VFG5PVOSE7O1U9JFBFVBRM6 NS DS RRSIG"
+        },
+        {
+          "label": "E1V8ASP10VFG5PVOSE7O1U9JFBFVBRM6.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB EPQGOI1VOALL2D1T4SJ3C3H3BA50A77E A TXT RRSIG"
+        },
+        {
+          "label": "EPQGOI1VOALL2D1T4SJ3C3H3BA50A77E.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB F0VL0M47QSUDTIBNEP1F4HU9QE2L5FS8 NS SOA RRSIG NSEC3PARAM"
+        },
+        {
+          "label": "F0VL0M47QSUDTIBNEP1F4HU9QE2L5FS8.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB FTUBGTASNN69DGJMEL8J0C7J29TQ9JCP A RRSIG"
+        },
+        {
+          "label": "FTUBGTASNN69DGJMEL8J0C7J29TQ9JCP.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB GIL83P4QOJP3JSJQON799OA8L2Q8C4R4"
+        },
+        {
+          "label": "GIL83P4QOJP3JSJQON799OA8L2Q8C4R4.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB MCCPKRRA79GLQBEIGR1HA7CF5D7HIBPP"
+        },
+        {
+          "label": "MCCPKRRA79GLQBEIGR1HA7CF5D7HIBPP.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB MVMBKU6448AEMTG2TC3NQ5GRPGF9OSV3 A RRSIG"
+        },
+        {
+          "label": "MVMBKU6448AEMTG2TC3NQ5GRPGF9OSV3.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB QO3F7BT87PAALMOBHAI3VD6UQV9M1UHR"
+        },
+        {
+          "label": "QO3F7BT87PAALMOBHAI3VD6UQV9M1UHR.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB S676TDRSM5L13CQ0VH7VLO80TMNICKAH RRSIG TYPE65400"
+        },
+        {
+          "label": "S676TDRSM5L13CQ0VH7VLO80TMNICKAH.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB 2NVVJ81JUNCEANHHPVC1P8QAG1VMBCG4 A RRSIG"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 5 AABB"
+        }
+      ]
+    },
+    {
+      "name": "nsec3 iterations",
+      "zone": "example",
+      "apex": "example.test.",
+      "ttl": 60,
+      "nsec3": {
+        "iterations": 10,
+        "salt": "0102",
+        "optOut": false
+      },
+      "records": [
+        {
+          "label": "4FAI70KG62DIIR7VOBN03UO11I0CSIC3.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 9KKCLIOFDRV6MJ5M9LE5LCLE9OVMNH0N NS SOA RRSIG NSEC3PARAM"
+        },
+        {
+          "label": "9KKCLIOFDRV6MJ5M9LE5LCLE9OVMNH0N.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 BEC7RO81H3U4SVAGJ8BHKRCAUHRGVFU8"
+        },
+        {
+          "label": "BEC7RO81H3U4SVAGJ8BHKRCAUHRGVFU8.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 GN6M66LDC6LSAU04235163ODOTSIK35D RRSIG TYPE65400"
+        },
+        {
+          "label": "GN6M66LDC6LSAU04235163ODOTSIK35D.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 IAGQRPIHF0D32P23AOC0CE086E9TTSKL A RRSIG"
+        },
+        {
+          "label": "IAGQRPIHF0D32P23AOC0CE086E9TTSKL.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 JAGCUDSIBRNTATGAT137E5AFCF1DQCEH NS"
+        },
+        {
+          "label": "JAGCUDSIBRNTATGAT137E5AFCF1DQCEH.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 JCSV4CCOQ7QNQPFJPP1HGMP3N8V0NSNK"
+        },
+        {
+          "label": "JCSV4CCOQ7QNQPFJPP1HGMP3N8V0NSNK.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 QFD5H4LL1JFB0C9839IMNC1AJETBOA09 A RRSIG"
+        },
+        {
+          "label": "QFD5H4LL1JFB0C9839IMNC1AJETBOA09.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 QG1TMIIRTC9LIRTDQERVNMBAU1B1649T"
+        },
+        {
+          "label": "QG1TMIIRTC9LIRTDQERVNMBAU1B1649T.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 UE9E3H4MEPPOHCT0NINMFULI812LJ1JB NS DS RRSIG"
+        },
+        {
+          "label": "UE9E3H4MEPPOHCT0NINMFULI812LJ1JB.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 UVV4L09FJ0ICDSH9G7S05BRHLHP3TBGK A RRSIG"
+        },
+        {
+          "label": "UVV4L09FJ0ICDSH9G7S05BRHLHP3TBGK.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 VR495J2BF3HKHO2TLJM22GS3DSUM1NCO A TXT RRSIG"
+        },
+        {
+          "label": "VR495J2BF3HKHO2TLJM22GS3DSUM1NCO.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 4FAI70KG62DIIR7VOBN03UO11I0CSIC3"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 10 0102"
+        }
+      ]
+    },
+    {
+      "name": "nsec3 opt-out no salt",
+      "zone": "example",
+      "apex": "example.test.",
+      "ttl": 0,
+      "nsec3": {
+        "iterations": 0,
+        "salt": "",
+        "optOut": true
+      },
+      "records": [
+        {
+          "label": "1ED5BCQU4MEDVJKBLGLKSBHB6QVPMC4V.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - 714511IR7JKS1Q014JVSE0I3I50KBNQI RRSIG TYPE65400"
+        },
+        {
+          "label": "714511IR7JKS1Q014JVSE0I3I50KBNQI.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - 8TDHD1DUO7TGBG7RNVB9FF1T3RRVFBIR A RRSIG"
+        },
+        {
+          "label": "8TDHD1DUO7TGBG7RNVB9FF1T3RRVFBIR.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - 9K02NRAPKJ4VHQTN3UBCFQNQK4M95MUU A RRSIG"
+        },
+        {
+          "label": "9K02NRAPKJ4VHQTN3UBCFQNQK4M95MUU.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - ABRHU2N14H8AN8JEB4PPFCQ2340PRKMQ"
+        },
+        {
+          "label": "ABRHU2N14H8AN8JEB4PPFCQ2340PRKMQ.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - DOQQ2O458UJ2FUVQ76DBB60UP9MOPOC7"
+        },
+        {
+          "label": "DOQQ2O458UJ2FUVQ76DBB60UP9MOPOC7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - JBAS736CHUNG3BB701JKJDHQKQLHVUG7 A RRSIG"
+        },
+        {
+          "label": "JBAS736CHUNG3BB701JKJDHQKQLHVUG7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - JR7KQ6TFVOICIEU7L9LAANJTLE2DPGG7 NS SOA RRSIG NSEC3PARAM"
+        },
+        {
+          "label": "JR7KQ6TFVOICIEU7L9LAANJTLE2DPGG7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - QBO34ROFET3C8CNF259DE5ODTLG8OJ5O"
+        },
+        {
+          "label": "QBO34ROFET3C8CNF259DE5ODTLG8OJ5O.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - TCTTO57DUJQG61LUD56NH6EIB59GBPNU NS DS RRSIG"
+        },
+        {
+          "label": "TCTTO57DUJQG61LUD56NH6EIB59GBPNU.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - V3N2R9CHQLP7TDETOLMMAKFMS81UDCJE"
+        },
+        {
+          "label": "V3N2R9CHQLP7TDETOLMMAKFMS81UDCJE.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 0 - 1ED5BCQU4MEDVJKBLGLKSBHB6QVPMC4V A TXT RRSIG"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 0 -"
+        }
+      ]
+    },
+    {
+      "name": "nsec3 root",
+      "zone": "root",
+      "apex": ".",
+      "ttl": 0,
+      "nsec3": {
+        "iterations": 0,
+        "salt": "",
+        "optOut": false
+      },
+      "records": [
+        {
+          "label": "5U2I2H5CO0EBB4R9HIPBKU7PEA6GGPSV.",
+          "ttl": 5,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - BEKJP7DGPVSJUKLL47BK43I3URMQ4U2F NS DS RRSIG"
+        },
+        {
+          "label": "BEKJP7DGPVSJUKLL47BK43I3URMQ4U2F.",
+          "ttl": 5,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 5U2I2H5CO0EBB4R9HIPBKU7PEA6GGPSV NS SOA RRSIG NSEC3PARAM"
+        },
+        {
+          "label": ".",
+          "ttl": 5,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 0 -"
+        }
+      ]
+    }
+  ],
+  "signed": [
+    {
+      "name": "ed25519 ksk+zsk nsec",
+      "zone": "example",
+      "apex": "example.test.",
+      "keys": [
+        "ed-ksk",
+        "ed-zsk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": null,
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "NS 15 2 3600 1798761600 1767225600 50010 example.test. 5EtzuUumtbZmMFQ5eTodPawynyJ939i6tYjbpVzODo4nrttzRDN9XFiYrA9z9dkOoiF78kRFYTlZd9DWSfuHAg=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 15 2 3600 1798761600 1767225600 50010 example.test. QoQJO0YqNguJRKonKjE/Sqraq8KJbhF8lVHpehsSo8zVwtM5W++UpX33aD9Cao0oYtRF43xmMe3R9WTvwEkRDA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 2 300 1798761600 1767225600 50010 example.test. Gf9J0aw/uhdT+E30eW0ghF3+ve5TNiKi1X5AsIkKzHA4FEkzsF//2CpP2b8LkiClChK2k2X91xKH9QA8WmKtAA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 15 2 3600 1798761600 1767225600 41417 example.test. E1hXWP9pxsUYY860bW6MRA5J2owEi2mD8QIZCSNG3ksC+ouC0U37uu9Uaiiwt/v6U8FkcIPMLlvrQXGY7QVqBw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "a.b.c.deep.example.test. NS SOA RRSIG NSEC DNSKEY"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "256 3 15 alM6B10ES/6pKtB9CfWSXKgTimezyL2CH9b1POoTuQY="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 15 6T8qCnjouyEI2OJ86W4z6qlgb2amJ8l+tF/9HxXG/gM="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.30"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 6 3600 1798761600 1767225600 50010 example.test. vmPlTljQVCaQO+Ares0yAT3g9XVUt+8yedDOd6nUP/3wZtworucIP1MG1qmtkaO63Hwf4vf0E7W9EY533CWkCg=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 6 300 1798761600 1767225600 50010 example.test. JXSgogUh4qw8Xlgv55vAtWwcEOfCSiiXXQIT1h40EQnXtS7dtFFvzr+odmMYBkxG8EbAZs0iVCYi58HkD61XDA=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "key.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 300 1798761600 1767225600 50010 example.test. QYxnJa0F4v+XN9zdLtUInbMNJ7tGNUws6TpDdCsa/cI/b1CNvDKWYunZo5tEV0kriWjvfNISTMBWhXaggl/mCw=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TYPE65400 15 3 3600 1798761600 1767225600 50010 example.test. oSGIZMdeW6QpkdQqqY6ZOKwnuBDHfQlUtwKFPVLnX+j/LAS6STo8CQV9liZ27emA0P597oPjIUBBPB3Djh8PBQ=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "nods.example.test. RRSIG NSEC TYPE65400"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 01020304"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 2 6162"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 1 62"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.nods.example.test."
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 300 1798761600 1767225600 50010 example.test. 4QQsAnT61LSwZl+voWe4Xt9rUJH0daYhEZMzi9l+zkhM6bSzG4puDw1bq3SnP90+sQArrcVf84p3ly8uuJoxDA=="
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "ns1.example.test. NS RRSIG NSEC"
+        },
+        {
+          "label": "ns.nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.54"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 50010 example.test. 6wKhI2nA3PeaEBGpsV0lZZf+/GDlSgaxlKluPD1E1PT4JRVQPTR46RdMUis1qN2AmsKywJ7Rhhwodl/eSTrsDg=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 300 1798761600 1767225600 50010 example.test. sejiT01Czjx6kyjBBt0lnLz2zyiMtQKAop6ti9pG3vS3oqvljAefOnyNlx6If99t1EZbnidWApTiq6jhV+3+DQ=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "sub.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.sub.example.test."
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 43,
+          "value": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DS 15 3 3600 1798761600 1767225600 50010 example.test. sH8mmwYVCe/UYMzlDWjEs7IuwMiSKSTYfljx+HZTNKb8gnz9ZjCG63eA9GwhH7SpuwLg8G/wRdm81bYt/FpKDw=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 300 1798761600 1767225600 50010 example.test. v9St+lU4aavai7pTTLUr9/Ol07CNeWg1N1yOS+LzBaPlFhxqv+DxMYz/HU3eQ+YzCKWHcJGMe7p7gd9MXkQMDg=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "*.wild.example.test. NS DS RRSIG NSEC"
+        },
+        {
+          "label": "ns.sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.53"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.20"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 50010 example.test. lPMKddvAoir68nK0TfB4MO2HW0xvk4gTjP4s2MkjEFxU7kq2/Z4oPq1Q5ktR23vM+CC0uFDgIvK8LNFcgPSrCw=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 300 1798761600 1767225600 50010 example.test. FxrYfJz495oAneUMNx+djA56KVczY4aTnB+F1qNHPbb/rCWx41m1NYiUCcAPxbxAGzI5As9kDCVmKFoIB5CWCg=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "www.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.10"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"hello\" \"world, longer\""
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 50010 example.test. 5BYLxlWGTjClxGKErsOC7IRA7d4JYPXWVtzipBvyx47gLnE3GhTIJ+6m1yKnStilbzIKUe7vYM6kIFMLvtXYAg=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TXT 15 3 3600 1798761600 1767225600 50010 example.test. qDhF8iZGHl8KiqlWi/zSlJJ5v2fzuw5yl3Lh/NlneK3tNbBsVZSq64+XPF1jc7dC4zopsrRT9kupYXpYC9dVBA=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 300 1798761600 1767225600 50010 example.test. 7RU/TiY1XTCZ/iw5EI1GOEBavvjcWr2d0l4U03R14QwnozrjQ1p4pHPxC1ZDOSipzPCBPqIGzKOH6ODNtfYZDg=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "example.test. A TXT RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "ed25519 csk nsec3 opt-out",
+      "zone": "example",
+      "apex": "example.test.",
+      "keys": [
+        "ed-ksk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": {
+        "iterations": 5,
+        "salt": "aabb",
+        "optOut": true
+      },
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "NS 15 2 3600 1798761600 1767225600 41417 example.test. 5T+h52z14WrzX6rVhh2gJBeW89Ykftpy/Ykzex5fmyAaHh0b3eXVK8IIc15ND2IMG+ZfJOdCK5J+w7aiLiI1BQ=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 15 2 3600 1798761600 1767225600 41417 example.test. t95AUfgAXOGUzMC1wWjrHC3tKmcDNYDPgxn8nawM35GTLubuHIFQsRibxcF/6LIM195Yu1o84tOxhfLaUQTfCA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 15 2 3600 1798761600 1767225600 41417 example.test. JtEfwl0hO+0jVzopYz9RPzoVGNLBvNYuLa81tlcPuPgfycu1JPOQBvtYqzNmnN4K1I4zhSrBx1NGKDTfL2wHBw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3PARAM 15 2 300 1798761600 1767225600 41417 example.test. drLQhpwwizdo3q3q462MVwzpDJEKl8gPI5QhZ0MJa/C6ykY7KZmE01ph/FU0wZ8o7oDuDjJlZzbXSprN1+yoAQ=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 15 6T8qCnjouyEI2OJ86W4z6qlgb2amJ8l+tF/9HxXG/gM="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 5 AABB"
+        },
+        {
+          "label": "2NVVJ81JUNCEANHHPVC1P8QAG1VMBCG4.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. t5WrXhhZiNQPLlhLWfFQhC/kSboE27zQiOcC8QuNeXnEBSD9NJ7c1Cdzmmvtivr28MKXRbiPPsL5aCzFCzW6Ag=="
+        },
+        {
+          "label": "2NVVJ81JUNCEANHHPVC1P8QAG1VMBCG4.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB D76P358M5I70RFLFC66TF0070N8M2ADG"
+        },
+        {
+          "label": "D76P358M5I70RFLFC66TF0070N8M2ADG.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. 3aor3gDofcxmf/6dKUGGfS3brwgiSv3hZic8cTFxPWzQO2supRjEoViDZqSb7wLSVBiRB9Cerf0+o6WGSlISCQ=="
+        },
+        {
+          "label": "D76P358M5I70RFLFC66TF0070N8M2ADG.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB E1V8ASP10VFG5PVOSE7O1U9JFBFVBRM6 NS DS RRSIG"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.30"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 6 3600 1798761600 1767225600 41417 example.test. VpDXckGFL5R5YaqITI6MDlwyVu3vZT++N66bP0nY8WDSrfoB0RW8DpuxUkT3j8+WldgWSKsjZFLoyO9PnRcpAA=="
+        },
+        {
+          "label": "E1V8ASP10VFG5PVOSE7O1U9JFBFVBRM6.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. uxDgIFVZqnnwqzNRsD3KFdvfCFjBAXJP+aufsxtYJlb+pdT/St4qTGjibj9B4jv/hql6F+afq4L6VleliCM9Dw=="
+        },
+        {
+          "label": "E1V8ASP10VFG5PVOSE7O1U9JFBFVBRM6.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB EPQGOI1VOALL2D1T4SJ3C3H3BA50A77E A TXT RRSIG"
+        },
+        {
+          "label": "EPQGOI1VOALL2D1T4SJ3C3H3BA50A77E.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. ueSe04a5+6LsfxIXcHhSe1943SArc1hgTxe6FWuPhAvh6R0ZrR78eXjyPCZXlaj6k2GjR82ijXt3BGbqWql6DA=="
+        },
+        {
+          "label": "EPQGOI1VOALL2D1T4SJ3C3H3BA50A77E.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB F0VL0M47QSUDTIBNEP1F4HU9QE2L5FS8 NS SOA RRSIG DNSKEY NSEC3PARAM"
+        },
+        {
+          "label": "F0VL0M47QSUDTIBNEP1F4HU9QE2L5FS8.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. qtUm4HSWTIEhsxYRmhst6IzLrGfAIBUljkZKI3/tDIDv+CZBRmyWKH+PosTpDedsg/xzuMdAnpLQvm2HAhEdBg=="
+        },
+        {
+          "label": "F0VL0M47QSUDTIBNEP1F4HU9QE2L5FS8.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB FTUBGTASNN69DGJMEL8J0C7J29TQ9JCP A RRSIG"
+        },
+        {
+          "label": "FTUBGTASNN69DGJMEL8J0C7J29TQ9JCP.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. eiAxQKodMKjAwDH5YfU9gG631Stug6qJflqg3J4EeZfuEP8ofrmlCjpOk3dhCrjDXyVG02iEj8vK4p0X6LKSAA=="
+        },
+        {
+          "label": "FTUBGTASNN69DGJMEL8J0C7J29TQ9JCP.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB GIL83P4QOJP3JSJQON799OA8L2Q8C4R4"
+        },
+        {
+          "label": "GIL83P4QOJP3JSJQON799OA8L2Q8C4R4.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. t89AbrPQtLuDwhlTyVD6in/8D8dXRxFP4tmFfARIF8u5lnmJj37g7tVPKQ9w60sUuE3YaedzN3hcqgAw9WxVCA=="
+        },
+        {
+          "label": "GIL83P4QOJP3JSJQON799OA8L2Q8C4R4.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB MCCPKRRA79GLQBEIGR1HA7CF5D7HIBPP"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TYPE65400 15 3 3600 1798761600 1767225600 41417 example.test. iNmjtOP1z9meGcY6XU0DixACUN/vTdkhMzNlOcdPTxJkDvOL8Gfg1rUrl31wg480UgnyeFx1dmWrQLl2TIH2DQ=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 01020304"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 2 6162"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 1 62"
+        },
+        {
+          "label": "MCCPKRRA79GLQBEIGR1HA7CF5D7HIBPP.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. eKMlXoPk52hxiRkV9cDdn4HPZZMgAZHg3SQ3RX2IQWfMcRvtXzSGCAVyqbuBX4De7AjM4uARZIVXKIn2LjqiBQ=="
+        },
+        {
+          "label": "MCCPKRRA79GLQBEIGR1HA7CF5D7HIBPP.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB MVMBKU6448AEMTG2TC3NQ5GRPGF9OSV3 A RRSIG"
+        },
+        {
+          "label": "MVMBKU6448AEMTG2TC3NQ5GRPGF9OSV3.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. Z7iOklHXeeXHhBbtSFFRC3JqJtr0i0QotIOJcybSLgkeYA1PJJ+SP8KwRw6Uo0klRU2hYE19pPqZ9wdMILe/Bg=="
+        },
+        {
+          "label": "MVMBKU6448AEMTG2TC3NQ5GRPGF9OSV3.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB QO3F7BT87PAALMOBHAI3VD6UQV9M1UHR"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.nods.example.test."
+        },
+        {
+          "label": "ns.nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.54"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 41417 example.test. 6TlBNR5t8Y3FONkDTDsokChJbyLK9JqmQryuW8kBE0HESCUevTQ0UYWgTjPeqUPuUJ/mshERBibp6tZMNwhpDw=="
+        },
+        {
+          "label": "QO3F7BT87PAALMOBHAI3VD6UQV9M1UHR.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. GSsH6EfPlQL7ZeiB6ZzNRr2tuN9fAwfx1QuV5S5M3qQUq5yNQCJf9zuV0xlI86rKC0TL4wAkaaNgy/ekdh2VAw=="
+        },
+        {
+          "label": "QO3F7BT87PAALMOBHAI3VD6UQV9M1UHR.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB S676TDRSM5L13CQ0VH7VLO80TMNICKAH RRSIG TYPE65400"
+        },
+        {
+          "label": "S676TDRSM5L13CQ0VH7VLO80TMNICKAH.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 3 300 1798761600 1767225600 41417 example.test. RFBnSserEI5XL0MDc+2HmNIUCzRtX2aJ/xFkst9G0fZl1wyQtODqVoa90QKN3I8x2YUFWrOzhSeFeiuvOkIIBw=="
+        },
+        {
+          "label": "S676TDRSM5L13CQ0VH7VLO80TMNICKAH.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 1 5 AABB 2NVVJ81JUNCEANHHPVC1P8QAG1VMBCG4 A RRSIG"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.sub.example.test."
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 43,
+          "value": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DS 15 3 3600 1798761600 1767225600 41417 example.test. k2Wyhh5PIpUIzGT6ITNXO/pJigvBLJ/kMyDDTbMKvy87nSP0MGVuuup7+rxpC8ll7NA7cLzfywLdiQESBcYvBA=="
+        },
+        {
+          "label": "ns.sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.53"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.20"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 41417 example.test. UoFXs2/+rMvzB/F7GVIruHQEVuboHBP2MnN2JsNSuST39XPvgJDmiF1eoOuvObtNphDu9+Lh5eZQOzcsk2FmCQ=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.10"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"hello\" \"world, longer\""
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 41417 example.test. TINL7gOeueVw+GUx8TuVH3DXjem+T0FgXfYvMTbUWU1JETFubl1fMEyrB6qTL1XU8oqTDTiBi2wlPMrKDXfACw=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TXT 15 3 3600 1798761600 1767225600 41417 example.test. cZhyvh2gc2EGvXy0IUXjuPh1vq1bPrPxzSgySivfvStAG9y0fG3AgGHVN7uCtTYd2UIGEXQBRnMWGWiHU5pqDA=="
+        }
+      ]
+    },
+    {
+      "name": "ed25519 csk ttls",
+      "zone": "example",
+      "apex": "example.test.",
+      "keys": [
+        "ed-ksk"
+      ],
+      "dnskeyTTL": 7200,
+      "nsecTTL": 600,
+      "nsec3": null,
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "NS 15 2 3600 1798761600 1767225600 41417 example.test. 5T+h52z14WrzX6rVhh2gJBeW89Ykftpy/Ykzex5fmyAaHh0b3eXVK8IIc15ND2IMG+ZfJOdCK5J+w7aiLiI1BQ=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 15 2 3600 1798761600 1767225600 41417 example.test. t95AUfgAXOGUzMC1wWjrHC3tKmcDNYDPgxn8nawM35GTLubuHIFQsRibxcF/6LIM195Yu1o84tOxhfLaUQTfCA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 2 600 1798761600 1767225600 41417 example.test. AYHxvY0yIPkmOcPC+ESuflyZR8ehBirwemrdAg2rpWbxp/pYywYshp0y5J4cH7NaK3FPugCa3SvQhCtpPV2RDw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 7200,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 15 2 7200 1798761600 1767225600 41417 example.test. 9rqBqiZOLIGKkr5VaCKOc32WxnqEmzo11U+EIG6zMSMD+CtxHahOWZOushxAQYrSyOFJhBN0libQeJs5J9OGBg=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 47,
+          "value": "a.b.c.deep.example.test. NS SOA RRSIG NSEC DNSKEY"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 7200,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 15 6T8qCnjouyEI2OJ86W4z6qlgb2amJ8l+tF/9HxXG/gM="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.30"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 6 3600 1798761600 1767225600 41417 example.test. VpDXckGFL5R5YaqITI6MDlwyVu3vZT++N66bP0nY8WDSrfoB0RW8DpuxUkT3j8+WldgWSKsjZFLoyO9PnRcpAA=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 6 600 1798761600 1767225600 41417 example.test. a5mxKiqXSxKSXgrxYA8LGu24+ZCeFdy83eIawHa+FbQdnSIXGRNza51rJhygxmu6D++YlS+ZG7RJA3okWLL2CA=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 47,
+          "value": "key.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 600 1798761600 1767225600 41417 example.test. KVVf5z43sdwpZBBvmAzMMS3HSqKLK8Lnwz6ui2P7LIecuKF0hX3eBQLsluhuCGptZQPWwF457iuQm7E7PJuhBw=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TYPE65400 15 3 3600 1798761600 1767225600 41417 example.test. iNmjtOP1z9meGcY6XU0DixACUN/vTdkhMzNlOcdPTxJkDvOL8Gfg1rUrl31wg480UgnyeFx1dmWrQLl2TIH2DQ=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 47,
+          "value": "nods.example.test. RRSIG NSEC TYPE65400"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 01020304"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 2 6162"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 1 62"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.nods.example.test."
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 600 1798761600 1767225600 41417 example.test. etYtnQNuxDdlPfBVIqx8QmREK+QEJ8bZylzxXtU01tKA00m/Aj/G2gdH3i8Sgt3VBpYz0p2AUwQ+HfARxxEXDA=="
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 47,
+          "value": "ns1.example.test. NS RRSIG NSEC"
+        },
+        {
+          "label": "ns.nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.54"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 41417 example.test. 6TlBNR5t8Y3FONkDTDsokChJbyLK9JqmQryuW8kBE0HESCUevTQ0UYWgTjPeqUPuUJ/mshERBibp6tZMNwhpDw=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 600 1798761600 1767225600 41417 example.test. l0HsnAyDMkZkLdilZqPCENC7mPnT5LsD1CW5m37SYWMgQ3BChUNmk4V7WPIylBfY2KscuXYAy/hLqJwTxVqiAA=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 47,
+          "value": "sub.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.sub.example.test."
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 43,
+          "value": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DS 15 3 3600 1798761600 1767225600 41417 example.test. k2Wyhh5PIpUIzGT6ITNXO/pJigvBLJ/kMyDDTbMKvy87nSP0MGVuuup7+rxpC8ll7NA7cLzfywLdiQESBcYvBA=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 600 1798761600 1767225600 41417 example.test. vWAC+5PMnvS5Hdd3CQ0nqTwT9ydaY7zVUJRc6P9JIIXk1C2AcfmLmZ+tiQWgm2HYfbzZKv6rBaumgtQCzha4Bw=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 47,
+          "value": "*.wild.example.test. NS DS RRSIG NSEC"
+        },
+        {
+          "label": "ns.sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.53"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.20"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 41417 example.test. UoFXs2/+rMvzB/F7GVIruHQEVuboHBP2MnN2JsNSuST39XPvgJDmiF1eoOuvObtNphDu9+Lh5eZQOzcsk2FmCQ=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 600 1798761600 1767225600 41417 example.test. jai2mWT/bZbZnO/Kenq1CUSa45LEDERjLiT+NNtyJw39vxc4AkUmw1JC/scBYVPGgv7hdHw7b4wuj9VR0iECAQ=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 47,
+          "value": "www.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.10"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"hello\" \"world, longer\""
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 15 3 3600 1798761600 1767225600 41417 example.test. TINL7gOeueVw+GUx8TuVH3DXjem+T0FgXfYvMTbUWU1JETFubl1fMEyrB6qTL1XU8oqTDTiBi2wlPMrKDXfACw=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TXT 15 3 3600 1798761600 1767225600 41417 example.test. cZhyvh2gc2EGvXy0IUXjuPh1vq1bPrPxzSgySivfvStAG9y0fG3AgGHVN7uCtTYd2UIGEXQBRnMWGWiHU5pqDA=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 3 600 1798761600 1767225600 41417 example.test. 0rrSspqKXI35zh5YxVoXrbFuPD0cUIoFkAbUYsrDkBPAHqfGD5+hjYn1lncz+fCWyqo4q+Skd63PMp3OPL9VDw=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 600,
+          "class": 1,
+          "type": 47,
+          "value": "example.test. A TXT RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "rsasha256 csk nsec",
+      "zone": "example",
+      "apex": "example.test.",
+      "keys": [
+        "rsa8-csk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": null,
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "NS 8 2 3600 1798761600 1767225600 21956 example.test. WaMyxdnSbnbT1xTPlpHA/5p+IjWEzc2CwCqhsvTei3UwPECXyeLXOsrLt6QqIklAyaPTgYG5ibPZeaNljz9FC0CkS8Ql/4pb0g04f/OtH2PLZMbGP3G/4t0vH0T6+LJyyQsnuCJfkBPieFY/D8D2te4usuAaXQ00y/ZflC8GwETt5DRkd63RjNiBdk7Xr2q66tcnYm/GqAzFs5AlTcYFymdEbEU0rPu01qEv5pQtKQMfT3YPIKqlM0AqDBOeECd2M0jBYUkJeqQP7uLt17TWNjApNmUXQS8NKJ+EQ8LAqCW9PUfPJSDcVm9KlMcq6nv/eJLBhTukjTcyUyyRDuy/fQ=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 8 2 3600 1798761600 1767225600 21956 example.test. cQWforWwneC6RfoYEoq4kEce4PZByDaV6D0FGNx2GLqJi+pq0A8+G92r6iPqFT67ysAg6AgbGpyrfDfvPsWlBilPk+K3P5MOZ9THSDqGxmH//SQXDgLNESGM4oI4F2rgHRbCp+0TjMDpchpB1/uPLzYUc/1GY93e9N7/QQhslt/7TKFRfszYxucX7T2vVwrWn5ky+zTpCGNEXA94JqphHZoWz1EWz6AAf3tfKLZcxc2GNCtz2mN9RauTEmmiMMRTw63kryopqm7ncMDrPEVwZXEinmnK+JsHbeDuwp4EQn1Hec9ft9qHxVBzGXAK20pyg3sZWWHi83QZpFHs2X83Cw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 8 2 300 1798761600 1767225600 21956 example.test. l2DOZO9JPamu1lHSCZ8gTt8r3k1giSjO5Cz9B0KJvna8nCnI+I/urCwpMvAKelwT97PqNUoFyL9BB+I8D+X8GBReksRGsaZqrJq4+4VCmWz0w01QxyFNbWGPOpvm4oGxjyZ8wnfsUexvw6pM9Hs+RcTo5bPELBMEciOtf/Fp7osJ1VcEbdg4G8CCdz3Ob0Aq9BgeYt+EhU8gnhsQltdZGdCshcwXOqxBFpaYV/8wI6MOEimFX+eD9xMkR8jluYcyp4cUkORP55KMqFUOOgy+v/c7v9QVoPwMJmiGIbNv2Qy6lPP4LvzHwWl10+0B6fPYEZyp2XymSPhqYNuUgHKhEA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 8 2 3600 1798761600 1767225600 21956 example.test. xrJvpOgt+tSh7ACPTJS8vjILJXDIPQs+lH9CuR25N8Us5chu1J1TIyfcWiNZ35eI+BKBjEHFWmmLbsNWCjPvgdem9J8GlzYCOtHcJvnvFTaOUkYQ8rk+IcT7B9+jnW9LJx1YJyBXSmwPa8bkU52N0vTBxLAuCcZ0NmyEL4K+1pU3dfje5e7Q1wfgZ2VOktJJeJAlI1VUDMUJAMpSnLcHEcvWeZtSK7xtYEOd14z3SQj3xBa4a5LL2Nt4fYmz2Te0xSFGr7oTXY/qCfgOlJStsxVnWBYOgbvyuep12PHxR+tPCCSo8WEgCAHgwhxeYn4XLgdNNIoQey5DXhwhlGLVEg=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "a.b.c.deep.example.test. NS SOA RRSIG NSEC DNSKEY"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 8 AwEAAdDdEj/FXzoSe2vWrlJbRy40inRxFmas8FB9rKTJPdeKIUbn/9QlWJ0me+xDTNmziYAYW9MvPVGYQXq4JRsP5+IAd6atsoCMGym4Wx9YAhMpz4pOkFq2g1AWrsmkBSIt9yRe2C/CQH/rH3xvqZTs7Uyom1mro14lic+eSr8Yz+sTYl2Ut+TeM9GvEskgdluSqhC6cw7wGUA71NMxfCOL6VkyT+A7vLhTEnDLmyXBGpkqWUrk3ObHwAcslNzqjnUT5eKUDUdfJA+KjTEbaWaNbmeBOlmetz2BuA/L3hq3ywO2//jO9lgSrPbGvaJEzZOJqI1Tsp9eUy7+xRBgtlAB0qs="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.30"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 8 6 3600 1798761600 1767225600 21956 example.test. Sg34atD/7pk8QI1UdMnpG0DDHIZCq3LEY9G0iA/ITVtkO3aRZLseyxSJgkpFZtBwWsrym8xL6JT5WSqzK6Lh+rdboio9uNiYTnxJdsJ1IK62EsaC7FM8U/fU0tlCTPU+YyUBUk+KTjkFyAOkmwLRCRQ1VAVknTw8qjxR8DiiQQpFiKfinzrqeLnuGJTL5YHO804F/qIl3iI2G6lBTdJlUJcPtfW953TZzjEoHE8qWKdde7ZHQVYlD8WbouYCzigue2wPCKKi+ms+4FsbaKB2Hhk1WPAIUyQpR6wODY3+MKktL7xTMclIIPMAXMFVGKpobjDVfps7HsC7jp99/nPZoA=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 8 6 300 1798761600 1767225600 21956 example.test. QX0229DUXguNowEWPRP46UDrUxq3mN/NAvQGrWwUWyOUKQH5kr3CYCSG8wnBfp42ZDUqx8rLq6Fx42zfFRjzjs/jTlk8bqiT0nB2ueffQVUGYzQKk/2bNbYzp13VafZASgcHyp6tFfI97hgcb/tuNAHUlBiDdOY8gBd+k+cRl0gl7f1WfirStENE1QEGfyWnZpXBradX7CMBmuEgCMGtlAfK7OVVClpyJS0zQm5u4bIp/lF3cVBmQxrJ/XNiafMEY5hM6ADmiJzxWeWZIDYvlfXPyUe1vJI0UOVSSfTgtbee5Y0sd9MURNkyAdOGoTHgspF1DkGubVnUABG0JIz3Hg=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "key.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 8 3 300 1798761600 1767225600 21956 example.test. PnrQ9EnnyuCJ4hyJR0KjFf0bESD9JcO3vTYWRwZZ+dfsrt7endxGg8BlbHLKcw2AKLFN+H7SIiuK1kMmBMd89jOHRsYadv8nt3J3RyWtkY9OHlCij4Cy9K+ZhtOHRMwqhUAOXKR/DjD6oF30A17o59etXnnT0PX7cwXl/wKmYP5kwRbLouY8kaikGgJjzCU5HTr08ZQamUawS472JciFk3i/wLOnmFKq7TdEgDUGNbaChgd/aGX8ML8RkruIMAQKpcjcF4ruBvexdWen1iSFEK/+yu0/PkLYso933BknG/9qh+LArcRwT/B7IQ1/zhnRWOwhhxFn+JgGnUX9VWUmfw=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TYPE65400 8 3 3600 1798761600 1767225600 21956 example.test. v8UYEMfmMGqfZQfdO+41HU3fs8A76rz1MKPypkaFcWsA16VpYpNPh5DRfEGuJijeWLhdhjcopw1MpZwhR8Ifjea40a0SGF0JEy7L6P4dO8T+Bgyg2kQ69lplju8zvyW/2XUCgDVFahT0ejnLhJ33OaD4RPKvCQP/8NxHj2Ubnyl+M1rUzkzEembVrUYMyA3983jXndt28gbT86c0FAXOi34YhKgv2OTUNLLjDrWGMDdmK37VcoJv34MfMdHU1o7g+XVtmSuF69d5g6YlWfUQ9n5Y6b3puespjs6IsR48iE9RDHZWRHxTjiDTqeEBuDleX0LC2scA4GFve9j4eF6nqQ=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "nods.example.test. RRSIG NSEC TYPE65400"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 01020304"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 2 6162"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 1 62"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.nods.example.test."
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 8 3 300 1798761600 1767225600 21956 example.test. Pp+vzycgoyazoXuV8d/ewquiM/rDBlOcQfOC7n3E8tF3dTsvhaAAcNBEj7uo4PAKTvembYF1L/MFAZzdEYWZRr6e4Fzwu+rm2KRyfELO/Am1fF4OyVHSuKtthHfQLs9dYlRJqyY0hhSAJDXchz+PP3KnrtBB0a69CG9xdD4ezqG04A9ZrpBX0S/oWgsp1mZqC/xtvCIBlTQ3JaTb7ktIorRdANZJrpOFZMx2osTOhCXbka6lEoqknN1sTE+Gyowqf6nEojRqhqvvtGJy4F8rztzG1fVNjlDdcV7EtHN+WcUKXSZ/EdDJAbC4TJ+Ya4pOxtGgdZRnmPAslbi6f81btQ=="
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "ns1.example.test. NS RRSIG NSEC"
+        },
+        {
+          "label": "ns.nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.54"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 8 3 3600 1798761600 1767225600 21956 example.test. ss6gBpLw490pmX3loJrnpUqGN4peMt07svXnSJIDK87+BpzL53ZKK189CP0iHw6xADgNMBiFkmJzLazBrApuoJS+sWyNF6+AZEmYHX/r6/fvVx6/UrPOkEjORZue54muKf2fJVch4165anjXLstLCoCMBNylq+V0FlQa9Cb0NQxb527hHIadrCoqLIvbOj6+O7tEbRoA72zX343qGdDw4KbCjXcgwb6d7fvMsG3yEMaY9iY1vxBFJJ4TYIbY5SN11Figshwosz8KTYt2rKwDTqtY5oobeO/MjYRzB0C0FCx+9WHOGe9cAlZN0+yXFlcS8PGRKPUJoGhfDlWGKM3vCQ=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 8 3 300 1798761600 1767225600 21956 example.test. yds0nfFOnSrubaemqoS3gY5Nw5hwMkZwDKz5FFEAW+viYnXB1B98o60n1AvQQ6kh4AT8lybjbss7E4UMUKKVo7H8aWmtTzUhfV6XPtWo380At36LYjpULLia9Fdx6X7P0ilm/n28SghQXlhuWonCvE7aEWa53gFF19nYGkjR8VAAuSyYt1l4MnjlOaqgZj+aTwVaBHn0QOruPAa0BDPq3/PB+oAxw55ogSM8FB9FDce6ypCtXUutObMamOy5+CvB36ifs12i6cfE3K9a+fqCm/HvOScis6XnBwRjRAM0h1XH1n3FxF1ZvBBUrvz6uNLnVFQfUU3rqkDRJgekAaBGUA=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "sub.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.sub.example.test."
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 43,
+          "value": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DS 8 3 3600 1798761600 1767225600 21956 example.test. AEDPnyUOxeX5gBRs3o/0lE2uMKATbVQKPkEZ+COo9xgbhPvd6H7miT7sb9PhM80IjdahArnhYKOjPIO5+f5TWKZYn3vF+1G27d5fjBTgLK3zSQh99x2bDc0CR78Mg32czdPk9leU3HnWpsob0WoMqN2FQq+BUgBTrnsEqJCnZ09zDUk07NS4eRMnXR84FB4HJCk/T9YCkho3MYSVNm/6HAeAx6KfhZUKSNSBqzkoS12Z2LZae49QMA7DXGlJ8nanG1q8y5q+xIXGBbAgL7LmSdv+imckfiL2hf7BoxsenSeqVjQjMxW7xJbLMihCqmCnKZwlP3J8OpfP1WAVgJhNVg=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 8 3 300 1798761600 1767225600 21956 example.test. IyN0LomUOIYSdVu8/JUnpcwI72yHnA/UCQaAld5Dp6NOWJ54yLtJIDLqGtyqt2y1SAIdJWKgugWPubh06G22U4u1dyoNc7g0ZDWXC8+Trtm+LGsqlpmP2gAy3RlCoHGkBZ+373bMKl2/ZSBwUhLn69ByGaDpHm0Nrmf0cDVx90DkFYUSKDv+VqeAKmsk3FILsV9sYokPlobhX9fkP7ytjd3wrXbokdDNRaKoz7yW6vv+8nEE1VagmiM0EAoMbo6ZS+IbBhZF0SYuHQ0gL19g2qjXXvPiHK0T/PqDLS+uuHrpjoYJFkyJT77kYO0EuTjW3ry6xp+EgYOlWb69JaNJ6g=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "*.wild.example.test. NS DS RRSIG NSEC"
+        },
+        {
+          "label": "ns.sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.53"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.20"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 8 3 3600 1798761600 1767225600 21956 example.test. y50bbSLfbFgh+K8QV14t954lq9LUjlh0f8y3GlV/+ZwEhKlQ7ejyp8ew/yluFM7LvBzFoGr0ohZf8E0KJwsqAFUuwKOaE27VGpppg9E2nF87M/Cfjw1maFrO3gIT3RFb90wQ7pEq5PhaVN/ANdlxB0KZcvQoFfW6OO/PAQC6eXIv6Y1o/vLiAAyr9oiH44VEdm94mex7cs4e4eC3cRTctGovSugugxQN/qLWA1bpuZuaQHQDaMuqS5lnswuz/fMtjGWypLQBohJ83oYsnXdZijvll/0JHbUlLt5JGVawtrnwAkZcHOIep+rsSk8o/9+ymneqRGq77aLrMNOCIh7WfA=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 8 3 300 1798761600 1767225600 21956 example.test. HvO4JEYx3aMgvHRPf6TsRpqXUNGARBixpLEnMLs8KZNQtmrIp158QGnj49e348lRp8bKkSOT1oGii59V/EoKcRB5yTYSnDfaSocBbGT2iy6GpT5nUR/FjfPyNzFUjN9Ax/ZVfLUM/GNGGpiZuCsZ81E6bjAl2jz43zYbpYEZmp4QbgDjkIb5qU975EAKbr2D8UkhrjKYUSC946+1mvqYUWEKCvq41VEQWjnijlvwuMZUX1LNQfLsrC1t+nO1WVNMmHwek3JFvx7yBRH1HnAixpYdyyUJb4Pw106JfVsMnPrABkSFuod202F+svCahqFyAjiMdjl03o8yyFr+l/pn9w=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "www.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.10"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"hello\" \"world, longer\""
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 8 3 3600 1798761600 1767225600 21956 example.test. mxGlohuVjFEgkM2niFojT/VL3ir3m+Kv1OWZiENCNWWkcr+Cq2XAgvGtmW8WTnGRRZe1KoGTRcHppEZW6+IGd8GluYzWGLow7TcwAyFXAwgZAdn9iSRhdoXB9URuZM7hoHX+C2/6oGFIcFlPAlfG+hSVBLryeyvqPI/Sq9IFnKi+pPefqAYrOxTACEtMU37StTKDZbtszWPLr2/L6PXxdLjt+8epfBnS6oO9ZwBUb9a6EQEAVVR2/Pyf0kt6y1zD40N8dnuokIILtor7Nk+rGbBnMHYnEs9cJCSb6WoK3RhcOMnmga4Zxw7ioXheULR3oKSc57+Pg85zRyT43veN8A=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TXT 8 3 3600 1798761600 1767225600 21956 example.test. kFppNlZw23Bb0dltPruysBg4M39sBxob6A3l0mPei6B3+ssZOHk/jULRe/yHbIJz8Jy422Qm7wTPw7P6f/EeQtYPwmzmOOeVJR06A+HoJJd60FaNZ+wVX/s3wGHLFpw11HNYuWkgDMABUeu8sVK8ZGZZ9VGg8/qNT6BFgUMPP7BAcVjEtOQS2gs7bQKjA027T/hs4f/+1cowXE4TvWVR5FpRHR194P/n3yQhqM2BElIfo5MP9E9fvzOVxY9v3FR8oSixCRdebY/wDAa4ayJlJcq7KeVvpuc2QEiussEFjCF3OgqvQASxnOH+5/K90o++patet/j97g0CgCywLZedVg=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 8 3 300 1798761600 1767225600 21956 example.test. F5sMs9SkEWGwG7cAWsDgDYoPGUdcsghOEyBIl/LRWVK5v0gFjfPlcvNKqk5g50sUD+ijoBKCj1L6vZTcGcfMOh/6syVdMK1E+bX8/6ULBoV1iEERD4bReAjD6nDl9TrgBi88PIx4GL7e2S3Joo3pqzZlxQdRGnZtdhzyMsPWn4KzDD/GriCVfb5s9OQtEmrPLdt0kOD54b+wGk0zKqjsJuNA7fVIfvXj8prWt8tOIdBm3Rcrr61Ky76g+vd5Az+dWk96zMnPWVjoU2EqLmSfMR1D1jBZz0Y1LQ6rk7D2pDc2e6MBL9tAcVqqfZcFi+NzkoR+xt2pZha9dnoGcCizjw=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "example.test. A TXT RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "rsasha256 ksk + rsasha512 zsk nsec3",
+      "zone": "example",
+      "apex": "example.test.",
+      "keys": [
+        "rsa8-csk",
+        "rsa10-zsk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": {
+        "iterations": 0,
+        "salt": "",
+        "optOut": false
+      },
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "NS 10 2 3600 1798761600 1767225600 21957 example.test. cTECMkrRLLR/PZ5LJy8b7Yc7hN5J/q/GCDkQtwK6UB25NN+XcjAHOhk7HLouKAj8FCo+VgoQ3qP5hXi/e4kOnVZw+5RD+wEij6e4mQOFRL+KPEu0jgk6maG3KjtpByP58FnnjQNwQvy5a9YRqrFYDhQtOnprmO55txZYpVYDdqOkCMOZyl19OurDUUvjfqDoR0K/lIHoQGfQw6H+C+MRsCCehUzlPuXVtRX0HnKGFRIHTwWlSBgRo1NFBrxvY0z3Kud5s/KGls1H5vTNcLQcWEqDw0efAHNyimnEf54+mUD3UUb6Xc+GshWPYd3fKWBRc9bY6FN3JFqSynM8ba8DQQ=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 10 2 3600 1798761600 1767225600 21957 example.test. cAAG9mgdMeVnQxNmBBs9DkuKjDYVr+vxi+cEPzD5ZeJ/GR/KiN3JdAD/st8VsgQcTwnF/Z3NP0RtvAmTQlT+stH676QtgRfwmH0BIXnTCSUeuinOOW2LYUs710+EYBXf7s9R7ll3U0cbI/x3eyMrRcCWSP9NMIOK22TYWfJV/jJ6ZklYqWzM32mDCQG6tb72foKHeSXsgbvr/7V29v7qOGozfGz/g9LCQxtgas54QGsgI7FDr8jOprftVyv6YVrMhkIfo5UVaTdWq5L85Nm/O6al1KC6mcuRT6WdzWr/708ZJpswmLiZCI8X9zWaoNmCxvHbas6REFrv3/EOcyXOvA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 8 2 3600 1798761600 1767225600 21956 example.test. sjxkUKolppNsqZWD79cdSe/6bEFUIPKYmbaYtV/3H95f/pTWeLnEPHBWKnzPzVABi02+2cZmatzN0QdpH+8RQGDqV5kobVMMfb2UDhFuXGZhx4pkUv93mG8wz+aHnWIjhLTMEDt51E8Zvall/SxQiw5dz3qsMi1D927VsstoI4EvIDGWa4LFA3AmD7hPNo4JZXLpy++bewv44bw8xbeqrBWLjBslatQz7/hlMOamKYMrCaGzMjsJNdLF4V5HKZXxWFkFlkmQ5AutiDo6h+vF6b/MtFrHFgR3Los4/ljf1w36CE0OzZBI+iTQuSgvztKHyrTlUJg9YrgLFs6yolwFlA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3PARAM 10 2 300 1798761600 1767225600 21957 example.test. UOC+khM397cfuSAX2tY2Syi2DWgGuvBqjdeiL+YaIkxJjOeGG3UEU2y0s4xB4eCmj2GP0bwX59V28vSZMl7TDAzHETszU2t9K1kF8mlUwQNpbDk+v0B8sBAvZxyFNGFfM3cOhekO0nPUVqaLTbbV+v713a172z3J4u6muavZ3Md8MMwDp8XyKth+RcLpmc+kkKQ15EN8RpO4KzxXv0T6ow1B6Z7B1+GhbcQ7vIlL3wdIw9Zlv6BtcENc1ZfOgqvx7KyedXDb46xLEe1OWcVWXvQt538onSqM/XxU9XndvQhAwgtqOZYYJ2TJ/oDEhQer2Aa3YxG2H6zkq5NhvDs4hw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "256 3 10 AwEAAdDdEj/FXzoSe2vWrlJbRy40inRxFmas8FB9rKTJPdeKIUbn/9QlWJ0me+xDTNmziYAYW9MvPVGYQXq4JRsP5+IAd6atsoCMGym4Wx9YAhMpz4pOkFq2g1AWrsmkBSIt9yRe2C/CQH/rH3xvqZTs7Uyom1mro14lic+eSr8Yz+sTYl2Ut+TeM9GvEskgdluSqhC6cw7wGUA71NMxfCOL6VkyT+A7vLhTEnDLmyXBGpkqWUrk3ObHwAcslNzqjnUT5eKUDUdfJA+KjTEbaWaNbmeBOlmetz2BuA/L3hq3ywO2//jO9lgSrPbGvaJEzZOJqI1Tsp9eUy7+xRBgtlAB0qs="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 8 AwEAAdDdEj/FXzoSe2vWrlJbRy40inRxFmas8FB9rKTJPdeKIUbn/9QlWJ0me+xDTNmziYAYW9MvPVGYQXq4JRsP5+IAd6atsoCMGym4Wx9YAhMpz4pOkFq2g1AWrsmkBSIt9yRe2C/CQH/rH3xvqZTs7Uyom1mro14lic+eSr8Yz+sTYl2Ut+TeM9GvEskgdluSqhC6cw7wGUA71NMxfCOL6VkyT+A7vLhTEnDLmyXBGpkqWUrk3ObHwAcslNzqjnUT5eKUDUdfJA+KjTEbaWaNbmeBOlmetz2BuA/L3hq3ywO2//jO9lgSrPbGvaJEzZOJqI1Tsp9eUy7+xRBgtlAB0qs="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 0 -"
+        },
+        {
+          "label": "1ED5BCQU4MEDVJKBLGLKSBHB6QVPMC4V.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. C9L3Z0WydbW3Jewxk2pXNztN6k7DJTvwZFpy+BewjazceT/DMMUb7V5pruYgkPfSbh/SKKyD/SZOAXD+jb7I20zI6HIq+38+vAInwzfJXOAXYJbgk6HHfnoRNaHwNUSzpx3+BBtPgFXbFrkhEbnUOoCwxEkJQiZfcuzxF0UC1U8H8P50Dbh+tmmsRLrFo83k1DhzvRKEkmlR6dpVoc92nyM4rTRMRXBI9vtftl5zhuJna0nrHSoeze16llCnCWsOP10OW7taMgbHbufXV7GC0zxRCwAx3g28rzaBLGDX/sZtKUNN7Jl7JljabpCfncxSjL5fHDQUj5Qk5EUPb25zVQ=="
+        },
+        {
+          "label": "1ED5BCQU4MEDVJKBLGLKSBHB6QVPMC4V.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 714511IR7JKS1Q014JVSE0I3I50KBNQI RRSIG TYPE65400"
+        },
+        {
+          "label": "714511IR7JKS1Q014JVSE0I3I50KBNQI.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. uh3JuK9qB0cK6MgYm6E+o8wnPV7cXBGoSpO9TfCQB+yy1yY+R3cXr5OQWFEtF/23D4gx5gcOnAn2FUvBFPhN7Q3rs4Px7cCz1iHzwIoM+6c3hdjXVuOZCWV1/ru+OuHiW3ff/asDX7Czm4aFB49MP4nQLQyhMEgyAce6LAFbYZmYK4M3Um8KNmVChf3nuiOqoCChx1+m86AyqEAzw8M+8/EG/Hjnnzl1HFjQItfCll54eDq/V6uZQ+rOUbLHweql5aVfj5B5dfvaQ1gHYttEVaOwp4qc2/rUf4td+SkfvGTTj8s+2TukGB5SvuL/hq132Wc2tgROOg/51ML1dkNzkQ=="
+        },
+        {
+          "label": "714511IR7JKS1Q014JVSE0I3I50KBNQI.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 8TDHD1DUO7TGBG7RNVB9FF1T3RRVFBIR A RRSIG"
+        },
+        {
+          "label": "8TDHD1DUO7TGBG7RNVB9FF1T3RRVFBIR.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. GIx0Vd7BfwK/TkuZDgxiizdIaBIy4cLX8iP1/tGTdGUSo0VCttUmiQWE2XXaHCo8OHXWWoxqDBGJNlfRFA85OrF+L5hoLbctr+uXf/R8yKCO3JEV9Mh5rgAYg2prC7fL7hWblBUWc/MwYEa5mW/3saIsURZ4P8c3xJQq/sz4EywcuT7NLHRqe/wvIl48qYbsZJNZZnDL3D4FnpGCcZvDdVysQ4kGTvW/JNU5uY9odXZoFuwRSQfdwvHXo9+JPqkRc/LfY/DDIMyZ2mGTNKtahQ5wmGMeNo4xLMV2HHSPYvna2i4oxYxZTEvaIoH/o0Nz/z1n/iuZY1Pnqn5z2tR7hA=="
+        },
+        {
+          "label": "8TDHD1DUO7TGBG7RNVB9FF1T3RRVFBIR.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 9K02NRAPKJ4VHQTN3UBCFQNQK4M95MUU A RRSIG"
+        },
+        {
+          "label": "9K02NRAPKJ4VHQTN3UBCFQNQK4M95MUU.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. aGWkExa/Pd7kG942ibnY4dIt7UsaT0uRFWJFA8uz35xBfJ07NzeVMZYt5lAg/evT6Qx3wOljKPzof1UMufACfa3bJx8Ege3y1LWKgcWB3mpIdPMx7wZwWi4V/zRpMfHX6WX17oCNYsjJBgpRymySdIRllktidvBjevDXNwUw7MmaoUZFlwE/bZK2g08jHQJcHNfkbHM+oHll/UyPYcyjq6y0PpEjC+w7/NR8wUnEn9SnnHHj54RX0CK6Smnk9xQEPaUiak7UQVzmVFy595S+civj7tuyPxixnkjtZNolAdwUQJfW6tiwFkq7cRxp4m8sTgdappf5UOjGnua8ECKkag=="
+        },
+        {
+          "label": "9K02NRAPKJ4VHQTN3UBCFQNQK4M95MUU.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - ABRHU2N14H8AN8JEB4PPFCQ2340PRKMQ"
+        },
+        {
+          "label": "ABRHU2N14H8AN8JEB4PPFCQ2340PRKMQ.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. XGOxWrzBrkD/6Zdg1eILpOTU/GwFlODpxtAI+edVnrEOuk9jf7ADiCq16EZBHyaoj6GXrteqWRBM30DLQp3IED4EIarfNv/BcSprxrZgvlVe5yra57upLda/kcUkxLuwxT4/7pRk/tD9CmxC4pHSUJBzqhKlcdxiRegG/s0ztiqfVmN0MesnzjhzulNErykdAxgSd1DUVo5Kz/2xa7vMId1G2A7ATd6JNtnEjYqtJYDpokuD8JSXZL0oStucyeo0lKUTip9sGUsTZdvioulaMncN5rvoLhGoC1p/WHD/5PRCkeibu+mFxHlSEXeF+hv3JGBN++KmsfA/1g8/s+Z+ig=="
+        },
+        {
+          "label": "ABRHU2N14H8AN8JEB4PPFCQ2340PRKMQ.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - BGQNRR2JRKUVHHISAS0DVAUS3CPCT48M"
+        },
+        {
+          "label": "BGQNRR2JRKUVHHISAS0DVAUS3CPCT48M.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. IFBnbdk9vXRmhZjQcqee6P+hLAwj/TtBqNpkgB4m2iiOx9wZxEcm+O4vMSg9ZtM3wdSq42sgGj/Zj+eOyCCw1agNmoWwI3Sz7vs8GCU+V2ie6x+q+sRE3k/SQWLus4wwu9vu6YEKRa1KiH3AEBfnRP/Nb1/dMuNaZUB1cl8VnFTlVxPeYXSfYGLvOde1V0XnTkqADuqlHWp5pSCD5Aq+qmMVrIv1GiMcKQDw/is1vIdUxLqSWpMPkcEH9jg+7hQE/xaoafdkhvsIqTtTVl/IA6RvnQ1rThuDbadh3q6EorB/wbzju2VlmAUoaHcqjRyQ28l7PTVLO1VALGL4JAn3sQ=="
+        },
+        {
+          "label": "BGQNRR2JRKUVHHISAS0DVAUS3CPCT48M.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - DOQQ2O458UJ2FUVQ76DBB60UP9MOPOC7 NS"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.30"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 10 6 3600 1798761600 1767225600 21957 example.test. EI35se7XoCz/NWPl2P/P3Cl/VVsKEjf6rrgcgB3CObVZiXeRbSvfoVxIW9csIBEswg91pFqUWZr0zMUsvYwCfMpjsJIonlxb+ywrU2EXIgCeZI13QqFfYHKfinfJPG9gsxhAgw/cW4+Jt59b6VPRgwBbC3knfQWJXEs1hPjwb4UleNRuxdChIDIeVHvoJf6A2+cqy2uH0nFExyI3V7wKRB4dTnoAZz76h0BrBdMPrrso4DBV9ZaiHd9ZDntp4JWgn14dZGgTrcIYxZkKAmCmM0FWiFF5icWcTOrcRLDpz///dklg8Rq5S7LdUWit6LxyxeYW2gb3LFSgEk2SWoWqnA=="
+        },
+        {
+          "label": "DOQQ2O458UJ2FUVQ76DBB60UP9MOPOC7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. elLmvN5OyXKYcIW7mjEgvrnRJGEsxoVDYsi/f0yrdkDTF0+y0AMifrHDHSowcp5voePytIKnlogimrUrMownuHqpyZivtU+/rP0XWRa5qh1cx/UnPnENLh3uwY9MNh0O8ZWj69Gg2zX4ToXznHg7Spd49H5jamz8wlk/ej4uSOcNVSqwTpJiJisBqPUfNvoLjm6bvqtIFe3RCxPvG7E6wfes9nBg0LoU7vjJuaUk8WS14Y31A85H6EzHsQMfYtay+qiqtmgnNnV/XqWrVKhnAqGLCREYP+A0X67hR5xe0CZE+PmK583dHG2MiiNP2yCYOs/PmWofkdko7oVPhCpMIw=="
+        },
+        {
+          "label": "DOQQ2O458UJ2FUVQ76DBB60UP9MOPOC7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - JBAS736CHUNG3BB701JKJDHQKQLHVUG7 A RRSIG"
+        },
+        {
+          "label": "JBAS736CHUNG3BB701JKJDHQKQLHVUG7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. ZMy3VZf/Abusca9KQicZIwLMvv+MlFJfOPAjqDIjx43nzJrXJGcR4rAIhdwpwv4wRr8d++Q7o3pG8mst+eBHqKIZ+eMLlqGb0QuZRzM26GfZKr/9yWHoMnpwPZiP8+GDT9E8PipxsZsAwDHnjj3GIhTlVHPc9IdgbZO0bP5l/yWzj9X9d4PpSKYPhtmo4uXFnzPOhAJzvVpe588oCiSsRtaGxlqio6ggvEEkVpgAlF1A6v0zgedMKXsRMfDtKJEKiinub7Gcm4mQxeO2sU5nSI8rYNEaKrNNo4JVYrVwq7u5Af1BRHwQ013g2K4c9/Qz4f2hgT2bgnhQSABWRgMg8g=="
+        },
+        {
+          "label": "JBAS736CHUNG3BB701JKJDHQKQLHVUG7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - JR7KQ6TFVOICIEU7L9LAANJTLE2DPGG7 NS SOA RRSIG DNSKEY NSEC3PARAM"
+        },
+        {
+          "label": "JR7KQ6TFVOICIEU7L9LAANJTLE2DPGG7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. pSE0New+6wTuvNAmlOI13il6g11LLwwSfYricxu35PxRIfbDlQV8jHAD44UHwu2UjR4Zw+YT7LY7Q5vjAsZ5Ap4r0ZE9D04uVtvkYqiSfKioWfQb0YpoC7yyc5RSh2rl4B3A8JZB4L5unMHXisSpr3vvaBa9JNeCoe+6Q/JlqxG9v/hUHsH14PS97cY2xjvYJIbtJJggvNSyfTHTHvr+Vm8WqOeNz1aV3U7WAN83q34aPlR8LqrKt094iZo6RR/iMeYsIS46RZKdSHPI0OLcUFX/EsVCpnlpVXDDtmbWa7A7/0PQ3aWIcCINgUWH3p8i+5jHs0kIekIsBOvumsEhmw=="
+        },
+        {
+          "label": "JR7KQ6TFVOICIEU7L9LAANJTLE2DPGG7.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - QBO34ROFET3C8CNF259DE5ODTLG8OJ5O"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TYPE65400 10 3 3600 1798761600 1767225600 21957 example.test. kzhLxor4SNsiiiYwAjfE3NcIBi9M9P5MkROe6EIkP0F3VQJZIspYX6tCy2paMXwTyGpUlAQ2HaE9dg/OYaJ7TjXNTLG4XGGHOQrzSQJri+bad3E3fuUNiqJNG3xGUV8ws6IyQnaZCotjciE/aeC/rVM4L48Ff0PsgquWzS+0hT7uEhd8lJ+HrSG8HPzPrqO/sfo1tCPC0k2LpFbIv07EVgPONAGfXQEcRL0sPJfm+pQpcWB+WnlqNFF2IpqiDyN5z1V05fxEq52Nkh7je/hT7uTVpNeBEN9E3jVgB5e5DeOtAFIdra7feW1+VxRTa+bTMNTC2ViLpWBZrfliRNpczg=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 01020304"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 2 6162"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 1 62"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.nods.example.test."
+        },
+        {
+          "label": "ns.nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.54"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 10 3 3600 1798761600 1767225600 21957 example.test. lLkaet8FgXla9HRtFunnWU+acfRqiuh1s2DwMHk4+rFQlJHwCpe/9zLZ2zjmZsyOvcEZpysCTzfQYWnnY4oIMRIkPNsJAUvYCDQBDwTvmBKlkEhsRSk0YWLGvo6jKrydoNBPHiQF0G2rP7PXulVJSI1Ci1NOXMgpST2cvW73zf/BhPwZmpSFwZLANZAGf1tFayTRB2dPsvC9ojBMRUjnrS91nkV5kIZgVB5UYs0IhCfcURxB6vc/qsrQB0j9sTL/Uq/9k3KIdvLC7cgzvBVE4x+Kb1wvY0pUGsSj9evtHXZGkbl1s1txtvMRGyqRU7bGAnHSoBxNTsW9eXlGvPM/gg=="
+        },
+        {
+          "label": "QBO34ROFET3C8CNF259DE5ODTLG8OJ5O.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. MNspA9EG1tLNc2C8q832X8K/eNth9Hnw72ab/mEZVHO3vUZtgHRM3/32c/H9EvM4XPRwvNa8mFQi4W9Sy1TFtUwkYlKVhU8X9EEKcY+rzNTY6gQyC4E8xbyfxf6egHPIAb6mSz0KOT7gy6gOYIHn8NpWCzV+GcqlZhFbhltkj7X0/IMPQfj01OuDqGk6PqZjkZYCNVxMVLloR9xDAPTFhadkrBJ7sTyiBDftI/cAAJKsAxUDeySSfw+VKtwEZ/g0boLx5z7GyH0JTNGaBhdA5emBkZyI4qZbMSyKecuU0KZyC3Zp8vr5ekus9eReHcjSPMT4kwHVVsuFr8uz87FchQ=="
+        },
+        {
+          "label": "QBO34ROFET3C8CNF259DE5ODTLG8OJ5O.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - TCTTO57DUJQG61LUD56NH6EIB59GBPNU NS DS RRSIG"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.sub.example.test."
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 43,
+          "value": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DS 10 3 3600 1798761600 1767225600 21957 example.test. GxuI+Vc2/LnweIrIeyv4sLF8O2EkDJT80gmfoha6s0j+vTo/GBeKgKQEDpJy+jSA9SXxzb7ENiCklFVjnREd9P0Y5DnN5ZQbHAg5uRUXgZObm1w9sU96QI539a3/aIYLTMlL9yPTPYi/JEjYyzXx2RhTA0IqpvfG8IHZJSE/PFuP3+NaQXRVtt2vsDmuUoZ/491ShTzhW0PDMiBIJ6vP53VJTEald3IMgbaXhc6WesFG0Awqf3ety67CCY1otNXgKbZxzUoBsctrnvfySQNOe9eq4IRe87LELM0lHv71pSz/8Ek/6IxswK3Wmpp7oYVowwqBAa8vJfO/yr69pGR/Zw=="
+        },
+        {
+          "label": "ns.sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.53"
+        },
+        {
+          "label": "TCTTO57DUJQG61LUD56NH6EIB59GBPNU.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. NnxDcDCv1axaSQ4DevEKgTCKCfU0rCCBf6B0+TEpCIZ/whKm7ZiBD8uOtZ0KOn/FvV0jaoDgLkUhZ7PkRjONbUufODzY7ep4l3ryr0P/dUGcvuzk92d40McOnw7i032ucB5XKSzkd/bacLdWcvS1wndARMVJuRqHmZanZpy6K41ZIXF3ijac1eRl2CACe44iouu9HBzjc4Wf6FH3NBazT5/HGQe9nC9dugehAsJRe4vV8EJhzi1bnZ0J05BHhVLbxYuntqh0+x2MPjAQN5ZjJaqWSM/9tSwsCgXay4lD0bSUlBUviB5AZMrCBEgCBgAPPBGQDKHWlycEIEtztVbb8w=="
+        },
+        {
+          "label": "TCTTO57DUJQG61LUD56NH6EIB59GBPNU.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - V3N2R9CHQLP7TDETOLMMAKFMS81UDCJE"
+        },
+        {
+          "label": "V3N2R9CHQLP7TDETOLMMAKFMS81UDCJE.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 10 3 300 1798761600 1767225600 21957 example.test. QwjHsz/3yy3IomY+NtpjT9Owa9rkKU4rLDgk+DGz42YUuUQaQlG/G0UJ/RSZkY/U+sHtj3FizNAv5p9zDduldmyDKZzh5r+aDVYfrPkfoGHsn6LgYJgtN/C4X2DOqYgSoDRjKydi48eO1tvuy78aM4AF9GKwznTrnmujay28nc20KzDH1+auPDIZUiB80W3VJNOuPDSGhv3awoWsOcfzO8CUGvDOZaZvDA1IM1Bre3MK0RYBJmT1PhmFTL2FVy5HSjRzBJIhhGq+CFf6+HdYT1nQ620ywGxCXzDtlZwHRwtQJlJ+bsNgTBRYNf9cZYuY3fRE5rt64aJ/9Z8EH6+YJg=="
+        },
+        {
+          "label": "V3N2R9CHQLP7TDETOLMMAKFMS81UDCJE.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 1ED5BCQU4MEDVJKBLGLKSBHB6QVPMC4V A TXT RRSIG"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.20"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 10 3 3600 1798761600 1767225600 21957 example.test. p8lDCwaYzWf2l5852NufN/Qtwp1xlXBo7o3yUh/UUZ+b3BgQ6/0R6aK0r4oXOY+3Y622ejke11KdiheE5LEPftjDZu50caYACimFkaIk2suYEQeaZeCAm1QUcwCtqe/dI4CNVipVtzX+X7IYOvsh5GoVvl0WrEFQurGRsLNJc0XPEzCfv2NyAX4YM7NGke8i6qR+RG0TyqiovJo4OTyhx6OfGiP2YdAh8Wxft72vP0CWRMRivq61TTN247uVPJ9FbZRqpl+fPY5CHVdrKw0Sry/UBAkV82xQ6yoKsShEZKHCLExQxrutZJ8/i5fHsbGulpF/d2vl1nbk5362RUFflA=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.10"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"hello\" \"world, longer\""
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 10 3 3600 1798761600 1767225600 21957 example.test. RHrRTWOUGF+T80jBNwcFku/cukuUu/7NrepgzghSC55Q7GjNuAcQWcYQrdnx5cIJrjPkM2I9hQHauUeybWivH/2bJwzLATbiV/j0IntKY5zF1uNdrUcyw9pLIEpf/urqz8NZ3KeWtprNPcdDlr3TGmB34EAbBo5zfqPifszcKfaQEBIvbAxZSSzUDRoMWFuqQlIPbRNYcFmtYW8bGKYqFoZ9N/ELettOwnbsWIXCyS7BjvPMLU+v2QAd5cL5F9sGgU7rgrceF0ITZ3QO/k75OFXdc5Yf2l6duWZSSYG9cn/nwECIUsm0ykxrqw2luqMWBgYmz8LbvBagmK/v3RstOw=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TXT 10 3 3600 1798761600 1767225600 21957 example.test. TN6avybyjFBRNrXMgKCmRlnBtSgE2uoTGaDmHDaBETbwXWLS76IIfBcrN/2bAS/rNLxkfNbfzsqyzcoU+3ACw0ut47OhkNKJ1JLKVi7z4svvMBpxHy9HDeKzM7prD0OvpUvRiypColSnVF9qrFwUuCTgI7THzDzE45zpMGbxlEbVOpS2ZJbvhAs35ZBPcSSTMU2xmdRL9oDhwqJ+hDVB4OrB0uDlpZt9z39wcR+34XamZp8lV4ykozTxEHGlmeqRrct9mkKhabBIiV8MG+IXC4EwlRn8vIoCCsxYNVRoFdnfMxrfqgdcF+KI3u0t5XSutpKQbcgZqmN1tyli6HG9nw=="
+        }
+      ]
+    },
+    {
+      "name": "ecdsap256 ksk+zsk nsec",
+      "zone": "example",
+      "apex": "example.test.",
+      "keys": [
+        "p256-ksk",
+        "p256-zsk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": null,
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "NS 13 2 3600 1798761600 1767225600 34096 example.test. fyyKUIw1gVaFDxyaHBgBI5yG4nnEjM2B0CHIEddN/rMwsiKkwZKrt/NPz5KuFvAdUxMRLH3EFn00FItSej+kvw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 13 2 3600 1798761600 1767225600 34096 example.test. EgEVR3JlPUck4vTVnkKrhKj8HYk9kBo2ErPQyUmm7K7ZtCoIdqkHv7a/RcOeBF9mBc2OwbzZsK7MoNbq6vXwFQ=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 2 300 1798761600 1767225600 34096 example.test. 4vSJfnbvLTvdX62QS11PX+VvbmoDo9E0L6lQZeOMd9W8TAtiJqDNcREjXrN9zrqnE4OxTS9gOBnOnYZ6Hc/+MA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 13 2 3600 1798761600 1767225600 15249 example.test. E567KSMtCzt+2wWb9Rc8cNnHDaw5fKMqxWYGMSZTipX+8OmiobnOaUlIvpmjhSEwU8ymNjYc6qAGftJuRYHv7w=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "a.b.c.deep.example.test. NS SOA RRSIG NSEC DNSKEY"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "256 3 13 llkEH/qV9KHYVS1DSlsQdApDBGnTqt9xaUAftqR6epfzXoy4DzyxaPo/7MAgOz8UtekXayGTekCLJ0z18Rdzzw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 13 BYIOctb4GDVuDQo/QyTrvNWxaWXwEsx4YZwhIfcBoXoddViMN0w3D7Q44C7Lngoobo46rkO2B7BIbbiKwxVvGg=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.30"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 13 6 3600 1798761600 1767225600 34096 example.test. TZjShTSv3wZndrk2ZS1gGg/jEPEC0Og3cWWanaR071m0DPMn90WuI9GqvlU/X947dOuB0Lf2GXisd22RjLSmBQ=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 6 300 1798761600 1767225600 34096 example.test. I291VBlP0nnZEt2+Djt+5oJSm/vUGa2dWEBH7Z6ij2GbJ03YLM12iaKJT4ki2AmQqzoAenqAonhO8YRRn7e3yA=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "key.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. kiJD3z019A46hLmKf1wCQ1LY0nV+NtzyFHtWnQYWA4JR4TrtXmNat2J7KkOUbGNfQ+XGAk22lWAczab/FKTIHA=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TYPE65400 13 3 3600 1798761600 1767225600 34096 example.test. i1LKwH7nRj3dL0T3FKz9yofJqkEy1PZI8kIcXnMfx6C4i870SkR8nZZRTHH77exncLpQGYuvG7mwRI0BT+yASQ=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "nods.example.test. RRSIG NSEC TYPE65400"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 01020304"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 2 6162"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 1 62"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.nods.example.test."
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. CSK0J7DpGq7IaR2MmBLt2XaZiPQ9eIlqH1WGhKyLKdV6CpC5qHGuyEN/+T5GHLn/+dbB3iBrsdCBrIfORb6JaA=="
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "ns1.example.test. NS RRSIG NSEC"
+        },
+        {
+          "label": "ns.nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.54"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 13 3 3600 1798761600 1767225600 34096 example.test. v4MgSRMN8aiN8UlEUFvUexmDw3s0FGE6xMRn6ZCMX0GkK4MmPFVc8VKFEZqlHObHWZbHu6pAjOT8dDQBQFF9+g=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. net7DHNP5TLmYR3fYvA8ir+q9ExxBDZPNqkQI06hg7iAaOFDgMR1olmgFCJmD2AYxlnTOYw8RXAaKz3mhKCR+g=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "sub.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.sub.example.test."
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 43,
+          "value": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DS 13 3 3600 1798761600 1767225600 34096 example.test. UugiRn+gklHx5yxKI4p2T3T7R+ctABlh94d/2bb9Zp7mpEyc3Exe84cwSMZxOtI6JfqDzdDRNjc2TLAsrZuPyQ=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. vZfkBcOfwoanEykshpztroOSuWCAuGVaSMtWuGWU+cKZuUeB/tnKXmoER0C7goXiamjGBEWK520IHr2yudlqZQ=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "*.wild.example.test. NS DS RRSIG NSEC"
+        },
+        {
+          "label": "ns.sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.53"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.20"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 13 3 3600 1798761600 1767225600 34096 example.test. c7s0uzTZs+I8cLQu1K8aNmNPKBuJKNNxfwIim0xzHjw94PXboNXZVsDtxFlKf3b/NCdTMWBLRr0KyALBhfkHqQ=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. n4khO7Yub7avcxcTsXbMAZ0JeHcCkOhTWMzqViMDa3BGRIpaiA+0uJNVqv3pbwo9bLAZxvfgOVlChc/dnnUHiw=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "www.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.10"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"hello\" \"world, longer\""
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 13 3 3600 1798761600 1767225600 34096 example.test. NmGaetEnEtUXU7Sl2MM/83HgzhQkEJvkSTv+zx5b3CeK721l8Ixcwl0zXVm1N8ixnCuZmxWtxdA1+WCWGQNgSw=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TXT 13 3 3600 1798761600 1767225600 34096 example.test. 1nRrGihonbdK8aEcq8OC+DegNTnZr+CtwjOb94G049Jowv5KWQ6Lyuayn4VTsyDP91Zlh2W/iDtk88xe7re58g=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. KQWi7B1xe64GEXIhE2+Fetd4e4qqDk9E1edyuQ60Oersvxt2Q2fWaiCAjnIxMG5qzyy2yDJWGnGRzoqneechCA=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "example.test. A TXT RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "ecdsap384 csk nsec3",
+      "zone": "example",
+      "apex": "example.test.",
+      "keys": [
+        "p384-csk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": {
+        "iterations": 10,
+        "salt": "0102",
+        "optOut": false
+      },
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "NS 14 2 3600 1798761600 1767225600 13900 example.test. lCVIRGCW9An+dvpPWin32aNMmdIHvjQ8binhrxsdY+NQMslgh5bOHLAqnvwHf2/TCUMlhGj9l11xo8A0bTb860KJiqhwAOUC8ueZE9K3ZM482ekrosLEKc6ffCe1mFvA"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 14 2 3600 1798761600 1767225600 13900 example.test. Ky8z33SQ7vmjVPERSVQyOgWyIcfKDEsgdmV5VWs1C+WFxM+h1XE0NxnFcRA8fNITIKEavSZOtzkwK3Ylv/SudAqUvZkCG+C5MI8GjOTkqsF8jclh7XBKT9F23yAneZBy"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 14 2 3600 1798761600 1767225600 13900 example.test. pwTGzcYFFYTcET/UgqLW3ADWYlVFb21FQ7P/iRJR4ZGFaHfh3E1bxSyl4g+3DoHtEdbnaeWqCfVDkttYvVz+ehVFoifQgV+58ZO1h68u4FioJNpkzBU7x7LcRxeD2DsR"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3PARAM 14 2 300 1798761600 1767225600 13900 example.test. 2g7p5Yqj802DCn3piJv/c/lD8Ngjad2q8J33dVabFUeKL4HTv0jcJ551CqIvAxfhQe86qgFQyn14EGeXo/clJ7sonBFKz6j/hZjd8QX+5+3s99zFLuktRGXekqBe0gMT"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 14 VamortS5w1zcQ5I6gbYcFX5QS6FsfY4ZaiwV2WqUKmR1o+7iAvAv4NM6Im6EGU5OZc45LWaOL4/phnTiEz1lggjpRwAQArhXnr6xEKarjsaT7ogoTRVbHc2/ocLs7IwW"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 10 0102"
+        },
+        {
+          "label": "4FAI70KG62DIIR7VOBN03UO11I0CSIC3.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. gSfmbEPfiuX1Fi/dG7q2N7aeRJVSjkxWTOzmiOqsWwFZObLvHsJwt7V+mEy2Ewjl27lx+44esKXPfng60c4ssy+bcFBuH9suPnJRGOZvVqydrWojE+gOKU+iiOqMcSL7"
+        },
+        {
+          "label": "4FAI70KG62DIIR7VOBN03UO11I0CSIC3.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 9KKCLIOFDRV6MJ5M9LE5LCLE9OVMNH0N NS SOA RRSIG DNSKEY NSEC3PARAM"
+        },
+        {
+          "label": "9KKCLIOFDRV6MJ5M9LE5LCLE9OVMNH0N.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. 3vLKMLB4aPiZwZ/EQbVK2323cWAQnSOg733371Pbf57Ot+6a36VJQ/mJmKpSjAh+U8hNPW6W52YZK5sQPujvUcd2yk++EiCS5zI96f/tqETxOjzkPangSOLT64j/BdKk"
+        },
+        {
+          "label": "9KKCLIOFDRV6MJ5M9LE5LCLE9OVMNH0N.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 BEC7RO81H3U4SVAGJ8BHKRCAUHRGVFU8"
+        },
+        {
+          "label": "BEC7RO81H3U4SVAGJ8BHKRCAUHRGVFU8.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. HIVouqGmkNxlXHNMxaoIdkBz2KGWKe9hez6G2ovK0qRP2l50I68vDU8eSSw1uQbqlY39QJyZ0Or5hbC8Hkk5vXB/KpTcB7NRf2O9/XsEsD33S3j/aH8W6MMlhbuz6KKG"
+        },
+        {
+          "label": "BEC7RO81H3U4SVAGJ8BHKRCAUHRGVFU8.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 GN6M66LDC6LSAU04235163ODOTSIK35D RRSIG TYPE65400"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.30"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 14 6 3600 1798761600 1767225600 13900 example.test. k7+ufVTNetbScHCt1poqeKPVkfDWtKl0aWFkjMNvFao/YcEYNWk0RYbL5QHS4NuO+z/VFt2KkEKOT2jF6hDjR1mrSZ2p80NOYS4pMgw5zptsk7FyROdq51s5Yd9I+2AE"
+        },
+        {
+          "label": "GN6M66LDC6LSAU04235163ODOTSIK35D.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. nNKiWYrWzxI1LirMKSBLB4MoC0rJThBilsJXOL/QnEulwQAqddfobSuN06Azk/azZQi+Pj9fNfhxK+IDIEdoh+VsPWqQPuzT8fFpXTR5wPYTx1dNu7uI9i0yOez+aXob"
+        },
+        {
+          "label": "GN6M66LDC6LSAU04235163ODOTSIK35D.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 IAGQRPIHF0D32P23AOC0CE086E9TTSKL A RRSIG"
+        },
+        {
+          "label": "IAGQRPIHF0D32P23AOC0CE086E9TTSKL.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. DvYN3Z7jd2KTnBNk/6Ee3T/rDTMP0V3jDGK/lizG7oV1a4lnp3kQDfum7MqIXZePdwxkzLI35iRZlNXBRP5DBwjxT5Tw8dq+bvDrM7ix+KjRAmeZugp9hdJIT1u6Gwb+"
+        },
+        {
+          "label": "IAGQRPIHF0D32P23AOC0CE086E9TTSKL.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 JAGCUDSIBRNTATGAT137E5AFCF1DQCEH NS"
+        },
+        {
+          "label": "JAGCUDSIBRNTATGAT137E5AFCF1DQCEH.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. kKGsmdPa1u+9F2i99qXVWGPiAB4d/03jDWvJaCYtfZdJ4OLDz5Nw9GJ6f5cGnRtuV54OtSvgH34u6bZRCEP3o/XuWOP0qytMBTBxI0fZLX8C/sH6hju2N/ayBOAzIzZq"
+        },
+        {
+          "label": "JAGCUDSIBRNTATGAT137E5AFCF1DQCEH.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 JCSV4CCOQ7QNQPFJPP1HGMP3N8V0NSNK"
+        },
+        {
+          "label": "JCSV4CCOQ7QNQPFJPP1HGMP3N8V0NSNK.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. tQ4dc4wAWiFkELtdB1ZEWGS1TMWdA2kNaI2iTHL8N/JdxDXz/bNXo4RyrYjQxo9fb+w57zdjz4Y8PaJY2VqlNPV1B8lQ6O9j/wk4dOFODDIrNdt20EOfzl0dfds1pqdd"
+        },
+        {
+          "label": "JCSV4CCOQ7QNQPFJPP1HGMP3N8V0NSNK.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 QFD5H4LL1JFB0C9839IMNC1AJETBOA09 A RRSIG"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TYPE65400 14 3 3600 1798761600 1767225600 13900 example.test. K1qVpzudDA4X8BelFb66MRlRKO3dEjKeg5U8X8VCjwRfrXEk/Zcr3Lll2XSrLNXF8lK+WP6u13s7ZyBKd523ORREwqcG49Xo4HbRFhfdwGR1YnucFxS1GkUmLtg+zpHU"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 01020304"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 2 6162"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 1 62"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.nods.example.test."
+        },
+        {
+          "label": "ns.nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.54"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 14 3 3600 1798761600 1767225600 13900 example.test. oQgbxstZQi/MFbpKNg+xK45n8r+d5Z6ng6drZX+3sypwOEu202Z0MfpPEL1cMbnvZIbIAQKqwPAAJ9CqOXUZFp6PVBvE+tAGvw9D2IHbsmjhJjlx18CllMzL+W2nIZ0J"
+        },
+        {
+          "label": "QFD5H4LL1JFB0C9839IMNC1AJETBOA09.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. qs95YYDBROgag1Zc7OvVjP78GT+0EGPSYZQlIHbqwpDQ8dHfMJmrT6s+BirRY1Wts0lTPMQv9oFmDJCSj3fAxjUIhtGOtIKb19XGdHB+0Mk0CEMepHGRkpm4ytltKS93"
+        },
+        {
+          "label": "QFD5H4LL1JFB0C9839IMNC1AJETBOA09.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 QG1TMIIRTC9LIRTDQERVNMBAU1B1649T"
+        },
+        {
+          "label": "QG1TMIIRTC9LIRTDQERVNMBAU1B1649T.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. 7P5vWkmohdM3868Zg07YEFxlbMQTglR7lcoOjL9dRr4mwXXAZUyFs0ooUDGY/5SVzMDmVaLtIt0/Bo504KWW+P2IBQrLWvFCORBTqsyj2H9Ujtuw+dU/TmGXIx+qZYVQ"
+        },
+        {
+          "label": "QG1TMIIRTC9LIRTDQERVNMBAU1B1649T.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 UE9E3H4MEPPOHCT0NINMFULI812LJ1JB NS DS RRSIG"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.sub.example.test."
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 43,
+          "value": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DS 14 3 3600 1798761600 1767225600 13900 example.test. 1hy+7VJIPwIj5ddWVdBDZ14SrbPvCJjMmSUBV+lVava436QRmpluu80Qs0LKh05j3U5lU5uyCTjiORaQ/mdVLC45HHvXJFn2t5ctcUAaIU47mstR5666/HHg3n8MlwMN"
+        },
+        {
+          "label": "ns.sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.53"
+        },
+        {
+          "label": "UE9E3H4MEPPOHCT0NINMFULI812LJ1JB.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. FYWi47XEOVNUN9CzNI7E4rNhCkbXE3Q6yRDabgGrRrxMw9fq+pOsPrlDX2yMIuRT3YRrdS2G7kdQcHQRuBHwE48v5SiOPLwCTun5WWwt+Tz3WxE3DScHkhxZkFjEmoOW"
+        },
+        {
+          "label": "UE9E3H4MEPPOHCT0NINMFULI812LJ1JB.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 UVV4L09FJ0ICDSH9G7S05BRHLHP3TBGK A RRSIG"
+        },
+        {
+          "label": "UVV4L09FJ0ICDSH9G7S05BRHLHP3TBGK.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. H1BbMpYeSltPE5FpFnA4AeDgeYAfZWjl/BO6uVwIlasyEhmIcI27P2nU5t4qi3aiWpnKOe+fbY7rhpud7Z1N2s/Y4xiThGjYblOBrO5iK0Sysu6AmBshIFIYN464ZxKL"
+        },
+        {
+          "label": "UVV4L09FJ0ICDSH9G7S05BRHLHP3TBGK.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 VR495J2BF3HKHO2TLJM22GS3DSUM1NCO A TXT RRSIG"
+        },
+        {
+          "label": "VR495J2BF3HKHO2TLJM22GS3DSUM1NCO.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 14 3 300 1798761600 1767225600 13900 example.test. 6dT//shAmlMPxdvPWpm6W8p6H2xCc1h66Vl0mXrU6itm9R4PcHheOO00juF06qtmlpVZxP2auRZA9yBNkdvB0XHBp1i/R/h5xMls/hsQ5yURnYxr9Gv/IcxfYAIIzZom"
+        },
+        {
+          "label": "VR495J2BF3HKHO2TLJM22GS3DSUM1NCO.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 10 0102 4FAI70KG62DIIR7VOBN03UO11I0CSIC3"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.20"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 14 3 3600 1798761600 1767225600 13900 example.test. LY3HQGEQsWKp4lJbo3oGFSQ0M0KsVSPbzl23IPPHQMrH3i6tXi+3kl1zkdkBHdX74Zxl8m6daVGG4Mo522y8BNz+r2Oxhs8wgF7U6U9BlSbtWwFiKXX/eWhzpxKJjeKQ"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.10"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"hello\" \"world, longer\""
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 14 3 3600 1798761600 1767225600 13900 example.test. kWhSGobxZ81aFU0+iDjgzNQgrHlX9ARLvvoHbLz89byUEBnm1AAgsPpc+fTLRj65kIiG6Z0SlB2231Rz32lFA+84XSs5aH+qGKElPGwVXmTpXRK1i4mF+AtyVLj/ZM2S"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TXT 14 3 3600 1798761600 1767225600 13900 example.test. VAF9SzxsD/cjWKLl0vQ9SSp33P8+Wjte7jizMyNWr7hcyTpHLSXWMPw16FRwD5XmbBKX4Uhb6eQ4APd3mxqMJY6zYAPd8s7DS0UvQE01aB0e7sP9ckbNJZxMbV927OEO"
+        }
+      ]
+    },
+    {
+      "name": "mixed ed25519 ksk + ecdsap256 zsk",
+      "zone": "example",
+      "apex": "example.test.",
+      "keys": [
+        "ed-ksk",
+        "p256-zsk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": null,
+      "records": [
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "NS 13 2 3600 1798761600 1767225600 34096 example.test. MFoNxnXU7tfeHojOPcHfqw5LGxkwQrQ5xd/hZGOYb/c9BSxycqPjxr7s1w44OoW8jIYBwgg0XyBwr93/LTmLiA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 13 2 3600 1798761600 1767225600 34096 example.test. YNHOQBd/VjDcCoWM1wWjgfHAKdwsfwrpwDVUm9dUcoHEraOQY2m1loQn5cfiO524uJ7IJyD0QfWcpVbKAGzUZw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 2 300 1798761600 1767225600 34096 example.test. CsQmCBuzo69Ih1pznk/fdT9OFXdz6AvyIDU6DZvJaEwbHVPjoPRWFytaIpv+wQEYaqa4eUfsne/7m5Oqk9fm6g=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 15 2 3600 1798761600 1767225600 41417 example.test. H4zg+03Htn63z4fkK5ACnlmqj1Zl7xStgYbp8JBNkChzm6N8vUyx9ZryLNfkII2fSFnMWnDqtK7vtCFO+sycCA=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "a.b.c.deep.example.test. NS SOA RRSIG NSEC DNSKEY"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "256 3 13 llkEH/qV9KHYVS1DSlsQdApDBGnTqt9xaUAftqR6epfzXoy4DzyxaPo/7MAgOz8UtekXayGTekCLJ0z18Rdzzw=="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 15 6T8qCnjouyEI2OJ86W4z6qlgb2amJ8l+tF/9HxXG/gM="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.30"
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 13 6 3600 1798761600 1767225600 34096 example.test. NWj9jmpEa6bQLr+J5nsOKFE3epv4Ej1YD4lu3xddu/gLCXfpuGo9mwK1GyfDf6JKeN0JNvURu6kE3ifa3PR+CQ=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 6 300 1798761600 1767225600 34096 example.test. gHeCc2/SwEo6aZLOTUVZsHShiC3aMkNrevC78INdGUa1zbX2cNYI76g5L4ot9EZ+xhgh3iqETZxot/2YTQXpQA=="
+        },
+        {
+          "label": "a.b.c.deep.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "key.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. VEM2nY3OTkmLAfEu5UPuE6ovxK1gS9gBkxG37aw3+PpHin9E9qUzhn/Wtm3b9ecG/XaC7cWi3GY8FgvQRXEwJw=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TYPE65400 13 3 3600 1798761600 1767225600 34096 example.test. 4ELLXRuhZ80lvI1XMuwNeXj2C7GS4TrTT/jKqFqttyWE//N9Qme4uOCBpg6h8k/SnYWNcZr2GwRxoLo9PS5Yow=="
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "nods.example.test. RRSIG NSEC TYPE65400"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 01020304"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 2 6162"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 1 62"
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.nods.example.test."
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. N2mWSoMRxIa4XnfB8w5K7NQyoBKpf9KxKBA2MK9zVpstcd2KMlOLc3rpmjHW6l8RkelYsYp5GDv0bhcLDj2sdg=="
+        },
+        {
+          "label": "nods.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "ns1.example.test. NS RRSIG NSEC"
+        },
+        {
+          "label": "ns.nods.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.54"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 13 3 3600 1798761600 1767225600 34096 example.test. w9uB0GudGHvkEXz3ju1eWBUFkQ19tIVltYQXHOduSLdSxwpQUkYILDAQyRZ7QFXUaDpXNVhaU3jQTQ5j2jnoGg=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. qY8dBmMTpMOe7FQ3+ynQpHarG0eJUXLXEb4GHwVodJKI+C4qdKkrlidPZaunWniT69iPPbeCHMLdqJtgv/oj/Q=="
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "sub.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns.sub.example.test."
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 43,
+          "value": "37622 13 2 c7cd998a25aec0f1e30576b1fb919a69c48bebdf3e85e95acca0397e165fc0e9"
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "DS 13 3 3600 1798761600 1767225600 34096 example.test. ViaooHx/jIJZPGOxwd9KVH+9Cu7SJOkHw6ETmThGBBH5PeYfJmG9diiJ/zj8BPuNWj1HztI1QFIFog8zbGJooQ=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. PR26JCzbxd1N0+p0JQBAV1D9Hk0UzyvkQdgzH8V1uSqWYEnqp3/3gmFPaSUk5VNvugZFKWVAYmW5yHp+vwVrQw=="
+        },
+        {
+          "label": "sub.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "*.wild.example.test. NS DS RRSIG NSEC"
+        },
+        {
+          "label": "ns.sub.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.53"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.20"
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 13 3 3600 1798761600 1767225600 34096 example.test. Wl/ynIQf0hxmBClq42NUWwZpt7gtDnvj2/tw1XL24WcT/sUkhucV9EwejukeQi0eBRV32xMgUqzlLHOEm30ZIg=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. BVJnoeRyVFfaPp5VGtPB4QPMkZo8LBh4BUg/EQv5wYdBc3Qdy3ZiHtiJryj8qxBfPpGQEiK9AVj0fV7PPbfRQQ=="
+        },
+        {
+          "label": "*.wild.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "www.example.test. A RRSIG NSEC"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.10"
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"hello\" \"world, longer\""
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "A 13 3 3600 1798761600 1767225600 34096 example.test. EWsiPe3WxSx8bp3b+BojJsnmrJBsHco20C7VZVCaE0jso2gNPwhTruROed7jvVFp1wU+klRC+g+xMBsUsE+Oog=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 46,
+          "value": "TXT 13 3 3600 1798761600 1767225600 34096 example.test. 1KzMs7qyJpPdul7nDk86W81GmvNa0awnKC3s1GdqgBLLwN6u4VCTqPGsXWuzCbiqalC+OtoH2rPp17xIdDrsDw=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 13 3 300 1798761600 1767225600 34096 example.test. yHqVAviIu5Ln5eMWqDyCSdufyhOvZ5Jb+RxGqTBlFa9hDMYL+y010pPU/B3EmbJ1M4iq8eIduR8YOoFtRAI9Qw=="
+        },
+        {
+          "label": "www.example.test.",
+          "ttl": 300,
+          "class": 1,
+          "type": 47,
+          "value": "example.test. A TXT RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "root ed25519",
+      "zone": "root",
+      "apex": ".",
+      "keys": [
+        "root-ksk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": null,
+      "records": [
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 2,
+          "value": "a.root.test."
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 6,
+          "value": "a.root.test. h.root.test. 1 2 3 4 5"
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 46,
+          "value": "NS 15 0 86400 1798761600 1767225600 32849 . 05afONkTqKXfldMmKnpiGBGLiah4+/je7SMw/5k//bxgGXuvmQBTn5AHlBOs83IxNBYc9q34G12YEdypuQr8Dw=="
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 15 0 86400 1798761600 1767225600 32849 . r+gzncKOF55+EnuUj7NGIzotRDCY9f802n0hDmJhKM/JtmSIgcwxHQ0yHy1YkRj2jYGB611463z6OPE62iReCA=="
+        },
+        {
+          "label": ".",
+          "ttl": 5,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 0 5 1798761600 1767225600 32849 . 28gE53gTJ3Pc+I3ydBJptgwevUeQDnFXt8ubIqfNHg66RIMQ4biNRYIIskV2U3Q67p8O3y6weV4Rb6lbnWLOCQ=="
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 15 0 86400 1798761600 1767225600 32849 . UGuxCadZncbi+N2xspQMPzOodm5e7WWSgDdErdXmZw48Y1QkutF/H7XIJ96TQQkZ3wO1NwRSfjycSS3fpXT9Bg=="
+        },
+        {
+          "label": ".",
+          "ttl": 5,
+          "class": 1,
+          "type": 47,
+          "value": "test. NS SOA RRSIG NSEC DNSKEY"
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 15 F4BvPyD8vGkQ1ueSxfJ9ff/qTxJSr9+lJ9dCqGjth4M="
+        },
+        {
+          "label": "test.",
+          "ttl": 86400,
+          "class": 1,
+          "type": 2,
+          "value": "a.root.test."
+        },
+        {
+          "label": "test.",
+          "ttl": 86400,
+          "class": 1,
+          "type": 43,
+          "value": "13699 15 2 344d1d779579abb48d01c4728a42ee534fbc9dccaa65d65581199da614dc4883"
+        },
+        {
+          "label": "test.",
+          "ttl": 86400,
+          "class": 1,
+          "type": 46,
+          "value": "DS 15 1 86400 1798761600 1767225600 32849 . lBPKk8k48tsYdcDxkwYEhSup4h/Fd7/TFXUOHMOKa5RRiFVO56dmxXSs11tjQk9RVnw+lRRRrYIjYZP/yj5mDQ=="
+        },
+        {
+          "label": "test.",
+          "ttl": 5,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC 15 1 5 1798761600 1767225600 32849 . wgzLKpj9HGwKIMSf6SL2kFH10O4KK4ILni7n4tkEObK97C9ZpF2dry3Mgut/DVIvV4RVveA/DW8cAwenvbTgBA=="
+        },
+        {
+          "label": "test.",
+          "ttl": 5,
+          "class": 1,
+          "type": 47,
+          "value": ". NS DS RRSIG NSEC"
+        }
+      ]
+    },
+    {
+      "name": "root ed25519 nsec3",
+      "zone": "root",
+      "apex": ".",
+      "keys": [
+        "root-ksk",
+        "root-zsk"
+      ],
+      "dnskeyTTL": 0,
+      "nsecTTL": 0,
+      "nsec3": {
+        "iterations": 0,
+        "salt": "",
+        "optOut": false
+      },
+      "records": [
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 2,
+          "value": "a.root.test."
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 6,
+          "value": "a.root.test. h.root.test. 1 2 3 4 5"
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 46,
+          "value": "NS 15 0 86400 1798761600 1767225600 56369 . v0O1KnOUgFgB26BEDgke89m/TPeWoOXQUZdhs5E48ir6i96EEsIOhA2CzzPOGUxgkqcb89AkJSd7KUNPhzxbDQ=="
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 46,
+          "value": "SOA 15 0 86400 1798761600 1767225600 56369 . NCJUvS7Ececz5KZIhfVCmrtBMdnGB5MVS6CiH956idb4B7pIFNcUehofo401JOTL3NmvZrq28/3lKca2wHcECQ=="
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 46,
+          "value": "DNSKEY 15 0 86400 1798761600 1767225600 32849 . cGiIRZzjQMcw3zJ/LHacnjXVFN+HaKR3btWOh31bw0DFymOywROs1QQGBIE6EXiwlWbvrJxWEdb6N22IHrTBCg=="
+        },
+        {
+          "label": ".",
+          "ttl": 5,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3PARAM 15 0 5 1798761600 1767225600 56369 . VXEoPd4AV9QmwrFQJmopwmJkU8TtMp1DePlxxvGiPIhUxSW0eV4WyZ+Ib4YC4QVMnSVKqIi0lQ0b+Ad03fX1Cw=="
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 48,
+          "value": "256 3 15 XfWHy/1wQ28RjRgMT4KDdeimaG3ie6HtyHpj5wNUr7w="
+        },
+        {
+          "label": ".",
+          "ttl": 86400,
+          "class": 1,
+          "type": 48,
+          "value": "257 3 15 F4BvPyD8vGkQ1ueSxfJ9ff/qTxJSr9+lJ9dCqGjth4M="
+        },
+        {
+          "label": ".",
+          "ttl": 5,
+          "class": 1,
+          "type": 51,
+          "value": "1 0 0 -"
+        },
+        {
+          "label": "5U2I2H5CO0EBB4R9HIPBKU7PEA6GGPSV.",
+          "ttl": 5,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 1 5 1798761600 1767225600 56369 . oQw7gWjxAH4QDyJ/iT0sRoREHZf9TVJ2A6Lg6h1mvyjSNnrUWtbiU+NElEuQdn4T1nRs/OreipDjfEJJ1dQNBA=="
+        },
+        {
+          "label": "5U2I2H5CO0EBB4R9HIPBKU7PEA6GGPSV.",
+          "ttl": 5,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - BEKJP7DGPVSJUKLL47BK43I3URMQ4U2F NS DS RRSIG"
+        },
+        {
+          "label": "BEKJP7DGPVSJUKLL47BK43I3URMQ4U2F.",
+          "ttl": 5,
+          "class": 1,
+          "type": 46,
+          "value": "NSEC3 15 1 5 1798761600 1767225600 56369 . mekLjQGgwA/VE29Nd8mRDANHJQBNTE5X+ojah421yv/fQNrRwA9isqepLDc0YTnNJdeP2CaoKi5aUwuiv5EQCQ=="
+        },
+        {
+          "label": "BEKJP7DGPVSJUKLL47BK43I3URMQ4U2F.",
+          "ttl": 5,
+          "class": 1,
+          "type": 50,
+          "value": "1 0 0 - 5U2I2H5CO0EBB4R9HIPBKU7PEA6GGPSV NS SOA RRSIG DNSKEY NSEC3PARAM"
+        },
+        {
+          "label": "test.",
+          "ttl": 86400,
+          "class": 1,
+          "type": 2,
+          "value": "a.root.test."
+        },
+        {
+          "label": "test.",
+          "ttl": 86400,
+          "class": 1,
+          "type": 43,
+          "value": "13699 15 2 344d1d779579abb48d01c4728a42ee534fbc9dccaa65d65581199da614dc4883"
+        },
+        {
+          "label": "test.",
+          "ttl": 86400,
+          "class": 1,
+          "type": 46,
+          "value": "DS 15 1 86400 1798761600 1767225600 56369 . OY6ZstoZfLV8XegHdtmc3L4x/Pw/Iq3pLTp8qS6f3iEiG/zivTeoPPU3rijMF/1JEooeZu0n0EjpqPoYHIXRBw=="
+        }
+      ]
+    }
+  ],
+  "anchors": {
+    "keys": [
+      "root-ksk",
+      "root-zsk"
+    ],
+    "source": "dnsdata-go/dnssec/signer",
+    "ds": [
+      {
+        "keyTag": 32849,
+        "algorithm": 15,
+        "digestType": 2,
+        "digest": "DB692D60C0A184E4B84E93CF8A15879E409562FB23F58F2A4E93ABB5C9F73725"
+      }
+    ]
+  }
+}

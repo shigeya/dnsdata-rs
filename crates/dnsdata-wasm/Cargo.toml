@@ -13,7 +13,9 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-dnsdata = { path = "../dnsdata" }
+# No signer in the browser bindings: without dnsdata's default `signer`
+# feature the module stays the size of the verifier alone.
+dnsdata = { path = "../dnsdata", default-features = false }
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
 js-sys.workspace = true
