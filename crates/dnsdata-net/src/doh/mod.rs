@@ -44,11 +44,11 @@ use dnsdata::resolver::message::to_response;
 use dnsdata::verifier::{QueryFuture, Resolver};
 use dnsdata::wire::{QueryOptions, build_query_with_options};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
-use tokio::net::TcpStream;
 
 pub use error::Error;
 
 use crate::deadline::{attempt_end, expired, run_until};
+use crate::dial;
 use crate::http::{self, Url};
 use crate::reply::random_query_id;
 use crate::tls::Connector;
@@ -274,7 +274,7 @@ impl Client {
         let target =
             http::parse_url(url).map_err(|e| Error::Transport(format!("build request: {e}")))?;
         let exchange = async {
-            let tcp = TcpStream::connect((target.host.as_str(), target.port))
+            let tcp = dial::connect(&target.host, target.port)
                 .await
                 .map_err(|e| Error::Transport(format!("post {url}: dial: {e}")))?;
             if !target.tls {

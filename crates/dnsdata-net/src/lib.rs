@@ -24,6 +24,7 @@
 mod addr;
 pub mod auth;
 mod deadline;
+mod dial;
 pub mod doh;
 pub mod dot;
 mod http;

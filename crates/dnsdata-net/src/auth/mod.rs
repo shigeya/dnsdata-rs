@@ -34,12 +34,12 @@ use dnsdata::resolver::Response;
 use dnsdata::resolver::message::to_response;
 use dnsdata::verifier::{QueryFuture, Resolver};
 use dnsdata::wire::{QueryOptions, build_query_with_options};
-use tokio::net::TcpStream;
 
 pub use error::Error;
 
 use crate::addr::with_default_port;
 use crate::deadline::{attempt_end, expired, run_until};
+use crate::dial;
 use crate::reply::{check, random_query_id};
 use crate::stream;
 
@@ -244,7 +244,7 @@ impl Client {
     ) -> Result<Vec<u8>, Error> {
         let end = attempt_end(self.timeout, deadline);
         let exchange = async {
-            let mut conn = TcpStream::connect(addr)
+            let mut conn = dial::connect_addr(addr)
                 .await
                 .map_err(|e| Error::transport(format!("tcp dial {addr}: {e}")))?;
             stream::exchange(&mut conn, query)

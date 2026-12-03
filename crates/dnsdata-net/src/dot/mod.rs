@@ -24,12 +24,12 @@ use dnsdata::resolver::Response;
 use dnsdata::resolver::message::to_response;
 use dnsdata::verifier::{QueryFuture, Resolver};
 use dnsdata::wire::{QueryOptions, build_query_with_options};
-use tokio::net::TcpStream;
 
 pub use error::Error;
 
 use crate::addr::{split_host_port, with_default_port};
 use crate::deadline::{attempt_end, expired, run_until};
+use crate::dial;
 use crate::reply::{check, random_query_id};
 use crate::stream;
 use crate::tls::Connector;
@@ -225,7 +225,7 @@ impl Client {
             .map_err(|e| Error::Transport(format!("{addr}: {e}")))?;
         let name = self.server_name_for(addr);
         let exchange = async {
-            let tcp = TcpStream::connect(addr)
+            let tcp = dial::connect_addr(addr)
                 .await
                 .map_err(|e| format!("dial {addr}: {e}"))?;
             let mut tls = connector

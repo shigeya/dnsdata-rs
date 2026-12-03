@@ -203,6 +203,13 @@ These are deliberate; results on the shared vectors are the same.
 - A network client is built once and makes a resolver per deadline
   (`Client::resolver(deadline)`); Go passes the deadline in each call's
   `context.Context`.
+- TCP connections (plain DNS over TCP, DoT, DoH) to a name with several
+  addresses use Happy Eyeballs as in RFC 8305: the addresses alternate
+  between IPv6 and IPv4, and a new attempt starts every 250 ms (or at once
+  when the running ones have failed) until one connects. Go's `net.Dialer`
+  races the first family against the other after 300 ms, and tries the
+  addresses of one family in turn. UDP queries go to the first address,
+  as in Go.
 - `dnsview` exits 1 when stdout is closed (Go dies of SIGPIPE), and quotes
   `-type` values with Rust's `{:?}`, which differs from Go's `%q` for
   non-ASCII input. Only stderr and abnormal exits differ.
