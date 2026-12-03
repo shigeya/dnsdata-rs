@@ -9,7 +9,7 @@
 //!
 //! Signing needs no random source: ECDSA uses RFC 6979 deterministic
 //! nonces, Ed25519 is deterministic, and RSA uses PKCS #1 v1.5. Only
-//! [`generate_key`] draws random numbers, so it sits behind the `keygen`
+//! `generate_key` draws random numbers, so it sits behind the `keygen`
 //! feature, which is off by default and not available on wasm32. Because
 //! of RFC 6979 an ECDSA signature differs from dnsdata-go's (which signs
 //! with random nonces) but verifies the same way; Ed25519 and RSA

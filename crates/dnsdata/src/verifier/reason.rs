@@ -117,7 +117,7 @@ impl ValidationResult {
     /// reason (`bogus_at` / `bogus_reason`, or `insecure_at` /
     /// `insecure_reason` for Insecure):
     ///
-    /// ```ignore
+    /// ```text
     /// if res.err().is_some_and(|e| e.is_sig_expired()) { … }
     /// ```
     pub fn err(&self) -> Option<Error> {
