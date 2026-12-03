@@ -13,6 +13,7 @@
 //! validation.
 
 pub mod memory;
+pub mod message;
 
 use std::fmt;
 

@@ -8,9 +8,9 @@
 //!
 //! Go serves the zone over UDP and validates through its auth client.
 //! This crate has no sockets, so the wire test here encodes the
-//! in-memory authority's answer as a DNS message, decodes it with
-//! `wire::parse_message`, and hands the verifier records that keep the
-//! octets they were received as, which is what a network client does.
+//! in-memory authority's answer as a DNS message and decodes it with
+//! `resolver::message::to_response`, as a network client does, so the
+//! verifier gets records that keep the octets they were received as.
 //! The socket path itself is the network resolver's to test (R2).
 //! Rust has no global registry, so `TestNewVerifier_LeavesZoneHandlersUnregistered`
 //! and the default-registry check at the end of
@@ -23,11 +23,12 @@ use common::signed::block_on;
 use dnsdata::dnssec::{RootAnchors, Zone, read_anchors};
 use dnsdata::resolver::Response;
 use dnsdata::resolver::memory::Authority;
+use dnsdata::resolver::message::to_response;
 use dnsdata::types::{CLASS_IN, TYPE_HTTPS, TYPE_SMIMEA, TYPE_SVCB, TYPE_TLSA, rr_type_name};
 use dnsdata::verifier::{
     QueryFuture, Resolver, ValidationResult, Verdict, Verifier, VerifierBuilder,
 };
-use dnsdata::wire::{Builder, parse_message, rdata_to_string};
+use dnsdata::wire::Builder;
 use dnsdata::zone::{Registry, ResourceRecord};
 
 /// 2026-06-01T00:00:00Z, inside the validity window of the zone.
@@ -135,23 +136,7 @@ impl WireResolver {
 
     fn round_trip(&self, qname: &str, qtype: u16) -> Response {
         let sent = self.authority.respond(qname, qtype);
-        let msg = self.encode(&sent, qname, qtype);
-        let parsed = parse_message(&msg).expect("parse");
-        let records = parsed
-            .answer
-            .iter()
-            .map(|rr| {
-                let value = rdata_to_string(&msg, rr.rr_type, rr.rdata, rr.rdata_start)
-                    .expect("presentation");
-                ResourceRecord::with_rdata(&rr.name, rr.ttl, rr.class, rr.rr_type, value, rr.rdata)
-                    .expect("with_rdata")
-            })
-            .collect();
-        Response {
-            records,
-            ad: false,
-            rcode: parsed.header.rcode(),
-        }
+        to_response(&self.encode(&sent, qname, qtype)).expect("response")
     }
 }
 
