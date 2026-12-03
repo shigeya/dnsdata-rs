@@ -1,0 +1,21 @@
+[package]
+name = "dnsdata"
+description = "DNS wire format, zone data and DNSSEC chain validation; runs natively and in the browser (wasm32)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+rsa.workspace = true
+p256.workspace = true
+p384.workspace = true
+ed25519-dalek.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true

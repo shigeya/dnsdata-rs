@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/dnsdata", "crates/dnsdata-wasm"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/shigeya/dnsdata-rs"
+authors = ["Shigeya Suzuki"]
+
+[workspace.dependencies]
+# Signature verification only: no default features, so no RNG
+# (getrandom) is pulled in. Checked for wasm32-unknown-unknown.
+rsa = { version = "0.10", default-features = false }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
+p384 = { version = "0.14", default-features = false, features = ["ecdsa"] }
+ed25519-dalek = { version = "3", default-features = false, features = ["fast"] }
+sha1 = { version = "0.11", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "0.2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
