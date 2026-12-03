@@ -23,6 +23,8 @@ where
     out.extend_from_slice(&len.to_be_bytes());
     out.extend_from_slice(query);
     s.write_all(&out).await.map_err(|e| format!("write: {e}"))?;
+    // A TLS stream may hold the record until flushed; TCP sends at once.
+    s.flush().await.map_err(|e| format!("write: {e}"))?;
     let mut hdr = [0u8; 2];
     s.read_exact(&mut hdr)
         .await

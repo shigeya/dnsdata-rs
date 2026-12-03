@@ -15,8 +15,16 @@ authors.workspace = true
 dnsdata = { path = "../dnsdata" }
 getrandom = "0.3"
 tokio = { version = "1", features = ["net", "time", "io-util"] }
+# TLS for DoT and DoH, used only inside src/tls.rs: no rustls type is part
+# of the public API, so the TLS stack can be replaced there alone. The
+# crypto provider is ring (rustls's default, aws-lc-rs, needs cmake).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls-native-certs = "0.8"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 tokio = { version = "1", features = ["net", "time", "io-util", "rt", "macros"] }
 serde.workspace = true
 serde_json.workspace = true
+# Self-signed certificates for the loopback TLS servers of the tests.
+rcgen = "0.14"
