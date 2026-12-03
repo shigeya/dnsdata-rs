@@ -11,7 +11,7 @@ use dnsdata::dnssec::{
     compute_nsec3_hash, decode_bitmap, owner_hash_from_name,
 };
 use dnsdata::types::{self, ALGO_RSASHA1};
-use dnsdata::wire::Builder;
+use dnsdata::wire::{Builder, rdata_to_string};
 use dnsdata::zone::{RecordHandler, Registry, ResourceRecord};
 use sha2::{Digest, Sha256};
 
@@ -352,4 +352,56 @@ fn handlers_come_from_the_registry_and_from_generic_rdata() {
     .unwrap();
     let g = generic.handler(&reg).expect("handler from generic RDATA");
     assert_eq!(g.as_any().downcast_ref::<Dnskey>(), Some(k));
+}
+
+/// RDATA with an empty key, digest or next hashed owner reads as before,
+/// but its value no longer encodes to an empty RDATA: `wire_body` fails
+/// with an RDATA format error and writes nothing (dnsdata-go
+/// `TestWireBody_EmptyKeyDigestOrHashIsAnError`).
+#[test]
+fn wire_body_of_an_empty_key_digest_or_hash_is_an_error() {
+    let cases = [
+        (
+            "DNSKEY without key",
+            types::TYPE_DNSKEY,
+            "0101030d",
+            "257 3 13 ",
+        ),
+        (
+            "CDNSKEY without key",
+            types::TYPE_CDNSKEY,
+            "0101030d",
+            "257 3 13 ",
+        ),
+        (
+            "DS without digest",
+            types::TYPE_DS,
+            "30390d02",
+            "12345 13 2 ",
+        ),
+        (
+            "CDS without digest",
+            types::TYPE_CDS,
+            "30390d02",
+            "12345 13 2 ",
+        ),
+        (
+            "NSEC3 without next hashed owner",
+            types::TYPE_NSEC3,
+            "010000000000",
+            "1 0 0 - ",
+        ),
+    ];
+    let mut reg = Registry::new();
+    reg.register_dnssec_handlers();
+    for (name, rr_type, rdata_hex, want_value) in cases {
+        let rdata = hex(rdata_hex);
+        let value = rdata_to_string(&rdata, rr_type, &rdata, 0).expect(name);
+        assert_eq!(value, want_value, "{name}");
+        let rr = ResourceRecord::new("example.com.", 3600, CLASS_IN, rr_type, &value);
+        let mut b = Builder::new();
+        let err = rr.wire_body(&reg, &mut b).expect_err(name);
+        assert!(err.is_rdata_format(), "{name}: {err}");
+        assert!(b.is_empty(), "{name}: wrote {}", to_hex(&b.into_bytes()));
+    }
 }

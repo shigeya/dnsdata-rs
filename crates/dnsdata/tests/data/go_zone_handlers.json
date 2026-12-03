@@ -38,7 +38,7 @@
       "value": "1 1 abc",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "SSHFP bad hex",
@@ -46,7 +46,7 @@
       "value": "1 1 zz",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "SSHFP alg 256",
@@ -54,7 +54,7 @@
       "value": "256 1 00",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "SSHFP missing fp",
@@ -62,7 +62,7 @@
       "value": "1 1",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "SSHFP sign",
@@ -70,7 +70,7 @@
       "value": "+1 1 00",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "SSHFP newline in fp",
@@ -78,7 +78,7 @@
       "value": "1 1 00\n11",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "SSHFP newline sep",
@@ -118,7 +118,7 @@
       "value": "   ",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "OPENPGPKEY bad",
@@ -126,7 +126,7 @@
       "value": "!!!!",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "OPENPGPKEY no padding",
@@ -134,7 +134,7 @@
       "value": "aGk",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "CERT mnemonic",
@@ -166,7 +166,7 @@
       "value": "pkix 1 2 aGk=",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "CERT type 65536",
@@ -174,7 +174,7 @@
       "value": "65536 1 2 aGk=",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "CERT alg 256",
@@ -182,7 +182,7 @@
       "value": "1 1 256 aGk=",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "CERT three fields",
@@ -190,7 +190,7 @@
       "value": "PKIX 1 2",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "CERT bad base64",
@@ -198,7 +198,7 @@
       "value": "PKIX 1 2 a",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "URI basic",
@@ -222,7 +222,7 @@
       "value": "10 1 http://example.com/",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "URI inner quote",
@@ -230,7 +230,7 @@
       "value": "10 1 \"a\"b\"",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "URI weight 65536",
@@ -238,7 +238,7 @@
       "value": "10 65536 \"x\"",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "URI trailing",
@@ -246,7 +246,7 @@
       "value": "10 1 \"x\" y",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "URI newline in target",
@@ -294,7 +294,7 @@
       "value": "only",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "HINFO extra",
@@ -358,7 +358,7 @@
       "value": "mbox.example.",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "RP relative",
@@ -406,7 +406,7 @@
       "value": "00-00-5e-00-53",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "EUI48 three digits",
@@ -414,7 +414,7 @@
       "value": "000-0-5e-00-53-2a",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "EUI48 bad hex",
@@ -422,7 +422,7 @@
       "value": "00-00-5e-00-53-zz",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "EUI48 colons",
@@ -430,7 +430,7 @@
       "value": "00:00:5e:00:53:2a",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "EUI48 padded",
@@ -454,7 +454,7 @@
       "value": "00-00-5e-00-53-2a",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "CSYNC basic",
@@ -502,7 +502,7 @@
       "value": "1",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "CSYNC serial overflow",
@@ -510,7 +510,7 @@
       "value": "4294967296 0 A",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "CSYNC flags overflow",
@@ -518,7 +518,7 @@
       "value": "1 65536 A",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC full",
@@ -574,7 +574,7 @@
       "value": "0 N 0 E -100000.01m",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC alt above",
@@ -582,7 +582,7 @@
       "value": "0 N 0 E 42849672.96m",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC missing alt",
@@ -590,7 +590,7 @@
       "value": "0 N 0 E",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC bad dir",
@@ -598,7 +598,7 @@
       "value": "0 X 0 E 0",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC bad minutes",
@@ -606,7 +606,7 @@
       "value": "1 x N 0 E 0",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC bad seconds",
@@ -614,7 +614,7 @@
       "value": "1 2 x N 0 E 0",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC bad size",
@@ -622,7 +622,7 @@
       "value": "0 N 0 E 0 big",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC extra",
@@ -646,7 +646,7 @@
       "value": "600000 N 0 E 0",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "LOC exp seconds",
@@ -702,7 +702,7 @@
       "value": "0 N 0 E 0mm",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "NAPTR sip",
@@ -734,7 +734,7 @@
       "value": "65536 10 \"S\" \"\" \"\" .",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "NAPTR huge order",
@@ -742,7 +742,7 @@
       "value": "99999999999999999999 10 \"S\" \"\" \"\" .",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "NAPTR unquoted",
@@ -750,7 +750,7 @@
       "value": "1 2 S \"\" \"\" .",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "NAPTR unterminated",
@@ -758,7 +758,7 @@
       "value": "1 2 \"S\" \"\" \"abc",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "NAPTR missing replacement",
@@ -766,7 +766,7 @@
       "value": "1 2 \"S\" \"\" \"\"",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "NAPTR tabs",
@@ -790,7 +790,7 @@
       "value": "1 2 \"S\"\n\"\" \"\" .",
       "handler": false,
       "wire": "",
-      "error": false
+      "error": true
     },
     {
       "name": "NAPTR relative replacement",
