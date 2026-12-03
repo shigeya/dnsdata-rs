@@ -1,0 +1,1429 @@
+{
+  "handlers": [
+    {
+      "name": "SSHFP basic",
+      "type": 44,
+      "value": "1 1 dd465c09cfa51fb45020cc83316fff21b9ec74ac",
+      "handler": true,
+      "wire": "00160101dd465c09cfa51fb45020cc83316fff21b9ec74ac",
+      "error": false
+    },
+    {
+      "name": "SSHFP upper hex",
+      "type": 44,
+      "value": "4 2 DD465C09CFA51FB45020CC83316FFF21B9EC74ACDD465C09CFA51FB45020CC83",
+      "handler": true,
+      "wire": "00220402dd465c09cfa51fb45020cc83316fff21b9ec74acdd465c09cfa51fb45020cc83",
+      "error": false
+    },
+    {
+      "name": "SSHFP split hex",
+      "type": 44,
+      "value": "1 1 dd465c09 cfa51fb4\t5020cc83316fff21b9ec74ac",
+      "handler": true,
+      "wire": "00160101dd465c09cfa51fb45020cc83316fff21b9ec74ac",
+      "error": false
+    },
+    {
+      "name": "SSHFP padded",
+      "type": 44,
+      "value": "  3 2   00ff  ",
+      "handler": true,
+      "wire": "0004030200ff",
+      "error": false
+    },
+    {
+      "name": "SSHFP odd hex",
+      "type": 44,
+      "value": "1 1 abc",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "SSHFP bad hex",
+      "type": 44,
+      "value": "1 1 zz",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "SSHFP alg 256",
+      "type": 44,
+      "value": "256 1 00",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "SSHFP missing fp",
+      "type": 44,
+      "value": "1 1",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "SSHFP sign",
+      "type": 44,
+      "value": "+1 1 00",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "SSHFP newline in fp",
+      "type": 44,
+      "value": "1 1 00\n11",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "SSHFP newline sep",
+      "type": 44,
+      "value": "1\n1\n0011",
+      "handler": true,
+      "wire": "000401010011",
+      "error": false
+    },
+    {
+      "name": "OPENPGPKEY basic",
+      "type": 61,
+      "value": "mQINBFz8",
+      "handler": true,
+      "wire": "000699020d045cfc",
+      "error": false
+    },
+    {
+      "name": "OPENPGPKEY split",
+      "type": 61,
+      "value": "mQIN BFz8\n aGVsbG8=",
+      "handler": true,
+      "wire": "000b99020d045cfc68656c6c6f",
+      "error": false
+    },
+    {
+      "name": "OPENPGPKEY padded",
+      "type": 61,
+      "value": "aGk=",
+      "handler": true,
+      "wire": "00026869",
+      "error": false
+    },
+    {
+      "name": "OPENPGPKEY empty",
+      "type": 61,
+      "value": "   ",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "OPENPGPKEY bad",
+      "type": 61,
+      "value": "!!!!",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "OPENPGPKEY no padding",
+      "type": 61,
+      "value": "aGk",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "CERT mnemonic",
+      "type": 37,
+      "value": "PGP 0 0 aGVsbG8=",
+      "handler": true,
+      "wire": "000a000300000068656c6c6f",
+      "error": false
+    },
+    {
+      "name": "CERT decimal",
+      "type": 37,
+      "value": "1 12345 8 MIIB AAAA",
+      "handler": true,
+      "wire": "000b0001303908308201000000",
+      "error": false
+    },
+    {
+      "name": "CERT URI",
+      "type": 37,
+      "value": "URI 0 0 aGk=",
+      "handler": true,
+      "wire": "000700fd0000006869",
+      "error": false
+    },
+    {
+      "name": "CERT lowercase mnemonic",
+      "type": 37,
+      "value": "pkix 1 2 aGk=",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "CERT type 65536",
+      "type": 37,
+      "value": "65536 1 2 aGk=",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "CERT alg 256",
+      "type": 37,
+      "value": "1 1 256 aGk=",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "CERT three fields",
+      "type": 37,
+      "value": "PKIX 1 2",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "CERT bad base64",
+      "type": 37,
+      "value": "PKIX 1 2 a",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "URI basic",
+      "type": 256,
+      "value": "10 1 \"http://www.example.com/path\"",
+      "handler": true,
+      "wire": "001f000a0001687474703a2f2f7777772e6578616d706c652e636f6d2f70617468",
+      "error": false
+    },
+    {
+      "name": "URI empty target",
+      "type": 256,
+      "value": "0 0 \"\"",
+      "handler": true,
+      "wire": "000400000000",
+      "error": false
+    },
+    {
+      "name": "URI unquoted",
+      "type": 256,
+      "value": "10 1 http://example.com/",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "URI inner quote",
+      "type": 256,
+      "value": "10 1 \"a\"b\"",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "URI weight 65536",
+      "type": 256,
+      "value": "10 65536 \"x\"",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "URI trailing",
+      "type": 256,
+      "value": "10 1 \"x\" y",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "URI newline in target",
+      "type": 256,
+      "value": "10 1 \"a\nb\"",
+      "handler": true,
+      "wire": "0007000a0001610a62",
+      "error": false
+    },
+    {
+      "name": "URI unicode",
+      "type": 256,
+      "value": "1 2 \"https://例え.jp/\"",
+      "handler": true,
+      "wire": "00160001000268747470733a2f2fe4be8be381882e6a702f",
+      "error": false
+    },
+    {
+      "name": "HINFO bare",
+      "type": 13,
+      "value": "INTEL-386 UNIX",
+      "handler": true,
+      "wire": "000f09494e54454c2d33383604554e4958",
+      "error": false
+    },
+    {
+      "name": "HINFO quoted",
+      "type": 13,
+      "value": "\"Intel x86\" \"Linux 6\"",
+      "handler": true,
+      "wire": "001209496e74656c20783836074c696e75782036",
+      "error": false
+    },
+    {
+      "name": "HINFO escapes",
+      "type": 13,
+      "value": "\"a\\\"b\" \"c\\\\d\"",
+      "handler": true,
+      "wire": "00080361226203635c64",
+      "error": false
+    },
+    {
+      "name": "HINFO one",
+      "type": 13,
+      "value": "only",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "HINFO extra",
+      "type": 13,
+      "value": "a b c",
+      "handler": true,
+      "wire": "000401610162",
+      "error": false
+    },
+    {
+      "name": "HINFO unterminated",
+      "type": 13,
+      "value": "a \"b c",
+      "handler": true,
+      "wire": "0006016103622063",
+      "error": false
+    },
+    {
+      "name": "HINFO empty strings",
+      "type": 13,
+      "value": "\"\" \"\"",
+      "handler": true,
+      "wire": "00020000",
+      "error": false
+    },
+    {
+      "name": "HINFO too long",
+      "type": 13,
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+      "handler": true,
+      "wire": "00fefb61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610162",
+      "error": false
+    },
+    {
+      "name": "HINFO unicode",
+      "type": 13,
+      "value": "\"ä\" ö",
+      "handler": true,
+      "wire": "000602c3a402c3b6",
+      "error": false
+    },
+    {
+      "name": "RP basic",
+      "type": 17,
+      "value": "mbox.example. txt.example.",
+      "handler": true,
+      "wire": "001b046d626f78076578616d706c650003747874076578616d706c6500",
+      "error": false
+    },
+    {
+      "name": "RP root",
+      "type": 17,
+      "value": ". .",
+      "handler": true,
+      "wire": "00020000",
+      "error": false
+    },
+    {
+      "name": "RP one",
+      "type": 17,
+      "value": "mbox.example.",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "RP relative",
+      "type": 17,
+      "value": "mbox txt",
+      "handler": true,
+      "wire": "0009046d626f7803747874",
+      "error": false
+    },
+    {
+      "name": "RP bad label",
+      "type": 17,
+      "value": "a..b. .",
+      "handler": true,
+      "wire": "0006016101620000",
+      "error": false
+    },
+    {
+      "name": "RP extra",
+      "type": 17,
+      "value": "a. b. c.",
+      "handler": true,
+      "wire": "0006016100016200",
+      "error": false
+    },
+    {
+      "name": "EUI48 basic",
+      "type": 108,
+      "value": "00-00-5e-00-53-2a",
+      "handler": true,
+      "wire": "000600005e00532a",
+      "error": false
+    },
+    {
+      "name": "EUI48 upper",
+      "type": 108,
+      "value": "00-00-5E-00-53-2A",
+      "handler": true,
+      "wire": "000600005e00532a",
+      "error": false
+    },
+    {
+      "name": "EUI48 short",
+      "type": 108,
+      "value": "00-00-5e-00-53",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "EUI48 three digits",
+      "type": 108,
+      "value": "000-0-5e-00-53-2a",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "EUI48 bad hex",
+      "type": 108,
+      "value": "00-00-5e-00-53-zz",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "EUI48 colons",
+      "type": 108,
+      "value": "00:00:5e:00:53:2a",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "EUI48 padded",
+      "type": 108,
+      "value": " 00-00-5e-00-53-2a ",
+      "handler": true,
+      "wire": "000600005e00532a",
+      "error": false
+    },
+    {
+      "name": "EUI64 basic",
+      "type": 109,
+      "value": "00-00-5e-ef-10-00-00-2a",
+      "handler": true,
+      "wire": "000800005eef1000002a",
+      "error": false
+    },
+    {
+      "name": "EUI64 as 48",
+      "type": 109,
+      "value": "00-00-5e-00-53-2a",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "CSYNC basic",
+      "type": 62,
+      "value": "66 3 A NS AAAA",
+      "handler": true,
+      "wire": "000c000000420003000460000008",
+      "error": false
+    },
+    {
+      "name": "CSYNC unsorted",
+      "type": 62,
+      "value": "1 0 AAAA A NS A",
+      "handler": true,
+      "wire": "000c000000010000000460000008",
+      "error": false
+    },
+    {
+      "name": "CSYNC unknown dropped",
+      "type": 62,
+      "value": "1 0 A NOSUCH TYPE65400",
+      "handler": true,
+      "wire": "001b000000010000000140ff1000000000000000000000000000000080",
+      "error": false
+    },
+    {
+      "name": "CSYNC no types",
+      "type": 62,
+      "value": "1 0",
+      "handler": true,
+      "wire": "0006000000010000",
+      "error": false
+    },
+    {
+      "name": "CSYNC lower",
+      "type": 62,
+      "value": "1 0 a ns",
+      "handler": true,
+      "wire": "0006000000010000",
+      "error": false
+    },
+    {
+      "name": "CSYNC one field",
+      "type": 62,
+      "value": "1",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "CSYNC serial overflow",
+      "type": 62,
+      "value": "4294967296 0 A",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "CSYNC flags overflow",
+      "type": 62,
+      "value": "1 65536 A",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC full",
+      "type": 29,
+      "value": "52 22 23.000 N 4 53 32.000 E -2.00m 0.00m 10000m 10m",
+      "handler": true,
+      "wire": "0010000016138b3cf018810cbce0009895b8",
+      "error": false
+    },
+    {
+      "name": "LOC degrees only",
+      "type": 29,
+      "value": "42 N 71 W 0m",
+      "handler": true,
+      "wire": "0010001216138903210070c3da8000989680",
+      "error": false
+    },
+    {
+      "name": "LOC dm",
+      "type": 29,
+      "value": "42 21 N 71 6 W -24m 30m",
+      "handler": true,
+      "wire": "00100033161389165ae070be5c4000988d20",
+      "error": false
+    },
+    {
+      "name": "LOC defaults",
+      "type": 29,
+      "value": "1 2 3 S 4 5 6 W 7",
+      "handler": true,
+      "wire": "0010001216137fc731087f1f9ab00098993c",
+      "error": false
+    },
+    {
+      "name": "LOC fraction",
+      "type": 29,
+      "value": "42 21 54.123 N 71 06 18.5 W 24.5m 1m 200m 10m",
+      "handler": true,
+      "wire": "00100012241389172e4b70be13fc0098a012",
+      "error": false
+    },
+    {
+      "name": "LOC max",
+      "type": 29,
+      "value": "90 0 0 N 180 0 0 E 42849672.95m 90000000m 90000000m 90000000m",
+      "handler": true,
+      "wire": "001000999999934fd900a69fb200ffffffff",
+      "error": false
+    },
+    {
+      "name": "LOC alt below",
+      "type": 29,
+      "value": "0 N 0 E -100000.01m",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC alt above",
+      "type": 29,
+      "value": "0 N 0 E 42849672.96m",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC missing alt",
+      "type": 29,
+      "value": "0 N 0 E",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC bad dir",
+      "type": 29,
+      "value": "0 X 0 E 0",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC bad minutes",
+      "type": 29,
+      "value": "1 x N 0 E 0",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC bad seconds",
+      "type": 29,
+      "value": "1 2 x N 0 E 0",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC bad size",
+      "type": 29,
+      "value": "0 N 0 E 0 big",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC extra",
+      "type": 29,
+      "value": "0 N 0 E 0 1 2 3 4",
+      "handler": true,
+      "wire": "001000122232800000008000000000989680",
+      "error": false
+    },
+    {
+      "name": "LOC sign degrees",
+      "type": 29,
+      "value": "+1 N -1 E 0",
+      "handler": true,
+      "wire": "0010001216138036ee807fc9118000989680",
+      "error": false
+    },
+    {
+      "name": "LOC huge degrees",
+      "type": 29,
+      "value": "600000 N 0 E 0",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "LOC exp seconds",
+      "type": 29,
+      "value": "1 2 3e1 N 0 E 0",
+      "handler": true,
+      "wire": "001000121613803938708000000000989680",
+      "error": false
+    },
+    {
+      "name": "LOC inf size",
+      "type": 29,
+      "value": "0 N 0 E 0 inf",
+      "handler": true,
+      "wire": "001000991613800000008000000000989680",
+      "error": false
+    },
+    {
+      "name": "LOC nan size",
+      "type": 29,
+      "value": "0 N 0 E 0 NaN",
+      "handler": true,
+      "wire": "001000001613800000008000000000989680",
+      "error": false
+    },
+    {
+      "name": "LOC precision half",
+      "type": 29,
+      "value": "0 N 0 E 0 0.05 0.15 9.5",
+      "handler": true,
+      "wire": "001000502113800000008000000000989680",
+      "error": false
+    },
+    {
+      "name": "LOC precision big",
+      "type": 29,
+      "value": "0 N 0 E 0 95 950 1e20",
+      "handler": true,
+      "wire": "001000141599800000008000000000989680",
+      "error": false
+    },
+    {
+      "name": "LOC precision zero",
+      "type": 29,
+      "value": "0 N 0 E 0 0 -1 0.004",
+      "handler": true,
+      "wire": "001000000000800000008000000000989680",
+      "error": false
+    },
+    {
+      "name": "LOC double m",
+      "type": 29,
+      "value": "0 N 0 E 0mm",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "NAPTR sip",
+      "type": 35,
+      "value": "100 10 \"S\" \"SIP+D2U\" \"\" _sip._udp.example.com.",
+      "handler": true,
+      "wire": "00260064000a0153075349502b44325500045f736970045f756470076578616d706c6503636f6d00",
+      "error": false
+    },
+    {
+      "name": "NAPTR enum",
+      "type": 35,
+      "value": "100 10 \"u\" \"E2U+sip\" \"!^.*$!sip:info@example.com!\" .",
+      "handler": true,
+      "wire": "002b0064000a0175074532552b7369701b215e2e2a24217369703a696e666f406578616d706c652e636f6d2100",
+      "error": false
+    },
+    {
+      "name": "NAPTR escapes",
+      "type": 35,
+      "value": "1 2 \"a\\\"b\" \"c\\\\d\" \"e\" x.example.",
+      "handler": true,
+      "wire": "0019000100020361226203635c6401650178076578616d706c6500",
+      "error": false
+    },
+    {
+      "name": "NAPTR order overflow",
+      "type": 35,
+      "value": "65536 10 \"S\" \"\" \"\" .",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "NAPTR huge order",
+      "type": 35,
+      "value": "99999999999999999999 10 \"S\" \"\" \"\" .",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "NAPTR unquoted",
+      "type": 35,
+      "value": "1 2 S \"\" \"\" .",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "NAPTR unterminated",
+      "type": 35,
+      "value": "1 2 \"S\" \"\" \"abc",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "NAPTR missing replacement",
+      "type": 35,
+      "value": "1 2 \"S\" \"\" \"\"",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "NAPTR tabs",
+      "type": 35,
+      "value": "1\t2\t\"S\"\t\"x\"\t\"\"\t.",
+      "handler": true,
+      "wire": "000a00010002015301780000",
+      "error": false
+    },
+    {
+      "name": "NAPTR newline before quote",
+      "type": 35,
+      "value": "1 2\n\"S\" \"\" \"\" .",
+      "handler": true,
+      "wire": "0009000100020153000000",
+      "error": false
+    },
+    {
+      "name": "NAPTR newline between quotes",
+      "type": 35,
+      "value": "1 2 \"S\"\n\"\" \"\" .",
+      "handler": false,
+      "wire": "",
+      "error": false
+    },
+    {
+      "name": "NAPTR relative replacement",
+      "type": 35,
+      "value": "1 2 \"\" \"\" \"\" foo",
+      "handler": true,
+      "wire": "000b0001000200000003666f6f",
+      "error": false
+    },
+    {
+      "name": "NAPTR bad replacement",
+      "type": 35,
+      "value": "1 2 \"\" \"\" \"\" a..b.",
+      "handler": true,
+      "wire": "000c000100020000000161016200",
+      "error": false
+    },
+    {
+      "name": "TLSA basic",
+      "type": 52,
+      "value": "3 1 1 00112233",
+      "handler": true,
+      "wire": "000703010100112233",
+      "error": false
+    },
+    {
+      "name": "SSHFP generic",
+      "type": 44,
+      "value": "\\# 4 01010011",
+      "handler": false,
+      "wire": "000401010011",
+      "error": false
+    },
+    {
+      "name": "LOC generic",
+      "type": 29,
+      "value": "\\# 2 0000",
+      "handler": false,
+      "wire": "00020000",
+      "error": false
+    },
+    {
+      "name": "NAPTR generic bad",
+      "type": 35,
+      "value": "\\# 3 00",
+      "handler": false,
+      "wire": "",
+      "error": true
+    }
+  ],
+  "strict": [
+    {
+      "name": "accepts",
+      "text": "$ORIGIN example.test.\n$TTL 3600\n@        IN  SOA ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300\n@           NS  ns1.example.test.\nns1      60 IN A 192.0.2.1\n         IN 60 AAAA 2001:db8::1   ; class before TTL, inherited owner\nkey      TYPE65400 \\# 4 ( 0102\n                         0304 )\ntxt      CLASS1 TXT \"a;b\" \"c\"      ; semicolon inside quotes is data\n_443._tcp TLSA 3 1 1 00112233\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "_443._tcp.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 52,
+          "value": "3 1 1 00112233"
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 2,
+          "value": "ns1.example.test."
+        },
+        {
+          "label": "example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 6,
+          "value": "ns1.example.test. hostmaster.example.test. 1 7200 3600 1209600 300"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 65400,
+          "value": "\\# 4 0102 0304"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "ns1.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 28,
+          "value": "2001:db8::1"
+        },
+        {
+          "label": "txt.example.test.",
+          "ttl": 3600,
+          "class": 1,
+          "type": 16,
+          "value": "\"a;b\" \"c\""
+        }
+      ]
+    },
+    {
+      "name": "new handlers",
+      "text": "$ORIGIN example.test.\n$TTL 60\nhost SSHFP 1 1 dd465c09cfa51fb45020cc83316fff21b9ec74ac\nhost HINFO \"Intel x86\" Linux\nhost RP mbox.example.test. .\nhost EUI48 00-00-5e-00-53-2a\nhost LOC 52 22 23.000 N 4 53 32.000 E -2.00m\n@ CSYNC 66 3 A NS AAAA\n_sip._udp NAPTR 100 10 \"S\" \"SIP+D2U\" \"\" _sip._udp.example.test.\n_http._tcp URI 10 1 \"http://www.example.test/\"\nkey OPENPGPKEY ( mQINBFz8\n   aGVsbG8= )\ncert CERT PGP 0 0 aGVsbG8=\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "_http._tcp.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 256,
+          "value": "10 1 \"http://www.example.test/\""
+        },
+        {
+          "label": "_sip._udp.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 35,
+          "value": "100 10 \"S\" \"SIP+D2U\" \"\" _sip._udp.example.test."
+        },
+        {
+          "label": "cert.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 37,
+          "value": "PGP 0 0 aGVsbG8="
+        },
+        {
+          "label": "example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 62,
+          "value": "66 3 A NS AAAA"
+        },
+        {
+          "label": "host.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 13,
+          "value": "\"Intel x86\" Linux"
+        },
+        {
+          "label": "host.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 17,
+          "value": "mbox.example.test. ."
+        },
+        {
+          "label": "host.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 29,
+          "value": "52 22 23.000 N 4 53 32.000 E -2.00m"
+        },
+        {
+          "label": "host.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 44,
+          "value": "1 1 dd465c09cfa51fb45020cc83316fff21b9ec74ac"
+        },
+        {
+          "label": "host.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 108,
+          "value": "00-00-5e-00-53-2a"
+        },
+        {
+          "label": "key.example.test.",
+          "ttl": 60,
+          "class": 1,
+          "type": 61,
+          "value": "mQINBFz8 aGVsbG8="
+        }
+      ]
+    },
+    {
+      "name": "unknown type",
+      "text": "$ORIGIN example.test.\n$TTL 60\nok A 192.0.2.1\nbad NOSUCHTYPE 1 2 3\n",
+      "ok": false,
+      "line": 4,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "generic length mismatch",
+      "text": "$TTL 60\nx.example. TYPE65400 \\# 3 0102\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "relative owner without origin",
+      "text": "$TTL 60\nx A 192.0.2.1\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "missing TTL",
+      "text": "x.example. A 192.0.2.1\n",
+      "ok": false,
+      "line": 1,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "malformed rdata",
+      "text": "$TTL 60\nx.example. A not-an-address\n",
+      "ok": false,
+      "line": 2,
+      "presentation": false,
+      "rdata": true,
+      "records": []
+    },
+    {
+      "name": "missing rdata",
+      "text": "$TTL 60\nx.example. A\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "type without encoder",
+      "text": "$TTL 60\nx.example. OPT 00\n",
+      "ok": false,
+      "line": 2,
+      "presentation": false,
+      "rdata": true,
+      "records": []
+    },
+    {
+      "name": "unsupported directive",
+      "text": "$INCLUDE other.zone\n",
+      "ok": false,
+      "line": 1,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "inherited owner with none before",
+      "text": "$TTL 60\n  A 192.0.2.1\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "unclosed parenthesis",
+      "text": "$TTL 60\nx.example. TXT ( \"a\"\n\"b\"\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "bad TTL directive",
+      "text": "$TTL forever\n",
+      "ok": false,
+      "line": 1,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "bad owner",
+      "text": "$TTL 60\nx..example. A 192.0.2.1\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "unbalanced close",
+      "text": "$TTL 60\nx.example. A 192.0.2.1 )\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "origin root",
+      "text": "$ORIGIN .\n$TTL 60\nx A 192.0.2.1\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.",
+          "ttl": 60,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        }
+      ]
+    },
+    {
+      "name": "origin relative",
+      "text": "$ORIGIN example\n",
+      "ok": false,
+      "line": 1,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "origin two fields",
+      "text": "$ORIGIN a. b.\n",
+      "ok": false,
+      "line": 1,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "lowercase directives",
+      "text": "$origin example.\n$ttl 5\nx a 192.0.2.1\n",
+      "ok": false,
+      "line": 3,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "ttl overflow",
+      "text": "$TTL 4294967296\n",
+      "ok": false,
+      "line": 1,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "two ttls",
+      "text": "$TTL 60\nx.example. 10 20 A 192.0.2.1\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 20,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        }
+      ]
+    },
+    {
+      "name": "class then ttl",
+      "text": "x.example. CH 30 TXT hi\n",
+      "ok": false,
+      "line": 1,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "escaped semicolon",
+      "text": "$TTL 60\nx.example. TXT a\\;b ; comment\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 16,
+          "value": "a\\;b"
+        }
+      ]
+    },
+    {
+      "name": "escaped paren",
+      "text": "$TTL 60\nx.example. TXT a\\(b\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 16,
+          "value": "a\\(b"
+        }
+      ]
+    },
+    {
+      "name": "quoted paren",
+      "text": "$TTL 60\nx.example. TXT \"(\" \")\"\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 16,
+          "value": "\"(\" \")\""
+        }
+      ]
+    },
+    {
+      "name": "blank runs",
+      "text": "$TTL 60\nx.example.\t\tTXT   \"a  b\"    c\t d\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 16,
+          "value": "\"a  b\" c d"
+        }
+      ]
+    },
+    {
+      "name": "crlf",
+      "text": "$TTL 60\r\nx.example. A 192.0.2.1\r\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        }
+      ]
+    },
+    {
+      "name": "comment only lines",
+      "text": "; head\n\n   ; indented\n$TTL 60\nx.example. A 192.0.2.1\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        }
+      ]
+    },
+    {
+      "name": "inherits after directive",
+      "text": "$TTL 60\nx.example. A 192.0.2.1\n$ORIGIN example.\n  A 192.0.2.2\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        },
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.2"
+        }
+      ]
+    },
+    {
+      "name": "at without origin",
+      "text": "$TTL 60\n@ A 192.0.2.1\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "hinfo missing os",
+      "text": "$TTL 60\nx.example. HINFO cpu\n",
+      "ok": false,
+      "line": 2,
+      "presentation": false,
+      "rdata": true,
+      "records": []
+    },
+    {
+      "name": "loc bad",
+      "text": "$TTL 60\nx.example. LOC 0 X 0 E 0\n",
+      "ok": false,
+      "line": 2,
+      "presentation": false,
+      "rdata": true,
+      "records": []
+    },
+    {
+      "name": "naptr long field",
+      "text": "$TTL 60\nx.example. NAPTR 1 2 \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" \"\" \"\" .\n",
+      "ok": false,
+      "line": 2,
+      "presentation": false,
+      "rdata": true,
+      "records": []
+    },
+    {
+      "name": "rp bad name",
+      "text": "$TTL 60\nx.example. RP a..b. .\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 17,
+          "value": "a..b. ."
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "multiple parens",
+      "text": "$TTL 60\nx.example. SOA ( ns. host. (\n 1 2 ) 3\n 4 5 )\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 6,
+          "value": "ns. host. 1 2 3 4 5"
+        }
+      ]
+    },
+    {
+      "name": "unicode owner",
+      "text": "$TTL 60\nä.example. A 192.0.2.1\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "ä.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 1,
+          "value": "192.0.2.1"
+        }
+      ]
+    },
+    {
+      "name": "unknown class",
+      "text": "$TTL 60\nx.example. XX A 192.0.2.1\n",
+      "ok": false,
+      "line": 2,
+      "presentation": true,
+      "rdata": false,
+      "records": []
+    },
+    {
+      "name": "class number",
+      "text": "$TTL 60\nx.example. CLASS255 A 192.0.2.1\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 255,
+          "type": 1,
+          "value": "192.0.2.1"
+        }
+      ]
+    }
+  ]
+}

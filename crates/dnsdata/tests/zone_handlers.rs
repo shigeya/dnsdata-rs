@@ -6,7 +6,7 @@ mod common;
 
 use std::any::Any;
 
-use common::{hex, rdata_of, to_hex, wire_body};
+use common::{handler, handler_body, hex, rdata_of, to_hex, wire_body};
 use dnsdata::types::{CLASS_IN, TYPE_A, TYPE_DNSKEY, TYPE_HTTPS, TYPE_SVCB, TYPE_TLSA};
 use dnsdata::wire::{Builder, rdata_to_string};
 use dnsdata::zone::{
@@ -24,23 +24,6 @@ type Factory = dyn Fn(&ResourceRecord, &str) -> Option<Box<dyn RecordHandler>> +
 fn rr(rr_type: &str, value: &str) -> ResourceRecord {
     ResourceRecord::from_mnemonics("example.com.", 3600, "IN", rr_type, value)
         .unwrap_or_else(|e| panic!("from_mnemonics({rr_type} {value:?}): {e}"))
-}
-
-/// The handler `reg` builds for `r`, downcast to `T`.
-fn handler<T: Any + Clone>(r: &ResourceRecord, reg: &Registry) -> T {
-    let h = r
-        .handler(reg)
-        .unwrap_or_else(|| panic!("no handler for {:?}", r.value));
-    h.as_any()
-        .downcast_ref::<T>()
-        .unwrap_or_else(|| panic!("handler of {:?} has another type: {h:?}", r.value))
-        .clone()
-}
-
-fn handler_body(h: &dyn RecordHandler) -> Vec<u8> {
-    let mut b = Builder::new();
-    h.wire_body(&mut b).expect("wire_body");
-    b.into_bytes()
 }
 
 // --- TLSA / SMIMEA ---------------------------------------------------------

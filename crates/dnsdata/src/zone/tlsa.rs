@@ -5,7 +5,7 @@ use std::any::Any;
 
 use super::builtin::len16;
 use super::error::presentation;
-use super::registry::RecordHandler;
+use super::registry::{RecordHandler, boxed};
 use super::text::{is_digits, parse_decimal, strip_ascii_whitespace, take_token};
 use super::{Error, ResourceRecord};
 use crate::codec::{hex_decode, hex_lower};
@@ -79,9 +79,7 @@ impl RecordHandler for Tlsa {
 
 /// The factory for TLSA and SMIMEA.
 pub(super) fn factory(_rr: &ResourceRecord, value: &str) -> Option<Box<dyn RecordHandler>> {
-    Tlsa::parse(value)
-        .ok()
-        .map(|h| Box::new(h) as Box<dyn RecordHandler>)
+    boxed(Tlsa::parse(value))
 }
 
 /// TLSA / SMIMEA octets as `usage selector matching-type hex`; shorter

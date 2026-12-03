@@ -4,11 +4,12 @@
 
 pub mod signed;
 
+use std::any::Any;
 use std::path::PathBuf;
 
 use dnsdata::types::CLASS_IN;
 use dnsdata::wire::{Builder, domain_name_to_wire, parse_message};
-use dnsdata::zone::{Registry, ResourceRecord};
+use dnsdata::zone::{RecordHandler, Registry, ResourceRecord};
 
 /// The path of a file under the shared `testdata/`.
 pub fn testdata(rel: &str) -> PathBuf {
@@ -44,6 +45,25 @@ pub fn rdata_of(rr: &ResourceRecord, reg: &Registry) -> Vec<u8> {
     let n = usize::from(u16::from_be_bytes([out[0], out[1]]));
     assert_eq!(n, out.len() - 2, "RDLENGTH of {:?}", rr.value);
     out[2..].to_vec()
+}
+
+/// The handler `reg` builds for `r`, downcast to `T`; panics when there
+/// is none or it has another type.
+pub fn handler<T: Any + Clone>(r: &ResourceRecord, reg: &Registry) -> T {
+    let h = r
+        .handler(reg)
+        .unwrap_or_else(|| panic!("no handler for {:?}", r.value));
+    h.as_any()
+        .downcast_ref::<T>()
+        .unwrap_or_else(|| panic!("handler of {:?} has another type: {h:?}", r.value))
+        .clone()
+}
+
+/// What `h` writes: RDLENGTH and RDATA; panics on an error.
+pub fn handler_body(h: &dyn RecordHandler) -> Vec<u8> {
+    let mut b = Builder::new();
+    h.wire_body(&mut b).expect("wire_body");
+    b.into_bytes()
 }
 
 /// Decodes a hex string; panics on malformed input (test data only).
