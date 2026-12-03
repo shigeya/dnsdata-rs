@@ -1,0 +1,270 @@
+//! dnsview validates DNS queries against one server with the
+//! chain-of-trust verifier and prints each result as one line of JSON.
+//! It is a diagnostic tool, and a port of dnsdata-go's `cmd/dnsview`:
+//! the same flags, the same lines, the same exit status.
+//!
+//! ```text
+//! dnsview -server ADDR [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-timeout 10s] NAME...
+//! ```
+//!
+//! Each NAME is queried for each `-type`, in order, and produces one line:
+//!
+//! ```text
+//! {"query":{"name":"…","type":"A"},"server":"…","error":"…","result":{…}}
+//! ```
+//!
+//! "error" is present only when validation could not run to completion;
+//! "result" is the verifier's result as it serialises itself (dnsdata-go
+//! DESIGN.md MUST 10), or null when none was produced. Queries go to the
+//! server over UDP, retried over TCP when the answer is truncated.
+//! Without `-anchors` the built-in IANA root anchors are used.
+//!
+//! With `-opkey`, `-type` defaults to TLSA, and a line whose validated
+//! answer is a TLSA RRset also carries the records read as OPKEY RDATA,
+//! each marked usable or not with the reason (see [`OpkeyView`]).
+//!
+//! Exit status: 0 when every query produced a result without error (and,
+//! under `-opkey`, every OPKEY view decoded), 1 when at least one did
+//! not, 2 on a usage error.
+//!
+//! The transport is the one seam: [`Env::new_resolver`] makes the
+//! resolver for each validation. [`auth_resolver`] is plain DNS; DoT
+//! and DoH resolvers can be chosen there later without touching the
+//! rest.
+#![cfg(not(target_arch = "wasm32"))]
+
+mod args;
+mod opkey;
+
+use std::io::{self, Write};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use dnsdata::dnssec::RootAnchors;
+use dnsdata::verifier::{QueryFuture, Resolver, ValidationResult, Verifier};
+use dnsdata_net::auth::Client;
+use serde::Serialize;
+
+pub use args::{
+    DEFAULT_TIMEOUT, Parsed, cross_queries, load_anchors, parse_args, parse_duration, parse_types,
+    type_name,
+};
+pub use opkey::{OpkeyRecord, OpkeyView, carries_opkey, read_opkey};
+
+/// Every query produced a result without error.
+pub const EXIT_OK: u8 = 0;
+/// At least one query did not.
+pub const EXIT_QUERY_ERROR: u8 = 1;
+/// The command line was not usable.
+pub const EXIT_USAGE: u8 = 2;
+
+/// What the command line configured.
+#[derive(Debug, Clone)]
+pub struct Config {
+    /// The server, normalised to `ip:port`.
+    pub server: String,
+    /// The root trust anchors.
+    pub anchors: RootAnchors,
+    /// Set the CD bit on queries.
+    pub cd: bool,
+    /// Read TLSA answers as OPKEY RDATA.
+    pub opkey: bool,
+    /// The time limit of each query's validation.
+    pub timeout: Duration,
+    /// Each NAME with each type, in output order.
+    pub queries: Vec<Query>,
+}
+
+/// One (name, type) to validate, and the "query" member of its line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Query {
+    /// The name as given on the command line.
+    pub name: String,
+    /// The type's mnemonic, or `TYPE<n>`.
+    #[serde(rename = "type")]
+    pub type_name: String,
+    /// The type code.
+    #[serde(skip)]
+    pub qtype: u16,
+}
+
+/// The source of "now" in Unix seconds.
+pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
+
+/// Makes the resolver of one validation, bounded by its deadline.
+pub type ResolverFactory = Box<dyn Fn(&Config, Option<Instant>) -> Box<dyn Resolver>>;
+
+/// What [`run`] needs from the outside, so tests can swap the transport
+/// and the clock.
+pub struct Env<'a> {
+    /// Where the lines go.
+    pub stdout: &'a mut dyn Write,
+    /// Where usage and errors go.
+    pub stderr: &'a mut dyn Write,
+    /// The verifier's clock.
+    pub now: Clock,
+    /// The transport.
+    pub new_resolver: ResolverFactory,
+}
+
+/// Plain DNS to `cfg.server`: UDP with the client's default
+/// retransmissions, then TCP on truncation. `deadline` bounds the whole
+/// validation, not each attempt.
+pub fn auth_resolver(cfg: &Config, deadline: Option<Instant>) -> Box<dyn Resolver> {
+    let client = Client::builder()
+        .servers([cfg.server.as_str()])
+        .checking_disabled(cfg.cd)
+        .build();
+    Box::new(client.resolver(deadline))
+}
+
+/// One output line.
+#[derive(Debug, Serialize)]
+struct Line {
+    query: Query,
+    server: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    error: String,
+    result: Option<ValidationResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    opkey: Option<OpkeyView>,
+}
+
+impl Line {
+    /// Whether the line counts against the exit status.
+    fn failed(&self) -> bool {
+        !self.error.is_empty() || self.opkey.as_ref().is_some_and(|o| !o.error.is_empty())
+    }
+}
+
+/// Runs dnsview on `args` (without the program name) and answers the
+/// exit status.
+pub async fn run(args: &[String], env: Env<'_>) -> u8 {
+    let Env {
+        stdout,
+        stderr,
+        now,
+        new_resolver,
+    } = env;
+    let cfg = match parse_args(args, stderr) {
+        Parsed::Run(cfg) => cfg,
+        Parsed::Help => return EXIT_OK,
+        Parsed::Usage => return EXIT_USAGE,
+    };
+    let mut status = EXIT_OK;
+    for q in &cfg.queries {
+        let line = match validate(&cfg, q, &now, &new_resolver).await {
+            Ok(line) => line,
+            Err(e) => {
+                let _ = writeln!(stderr, "dnsview: {e}");
+                return EXIT_USAGE;
+            }
+        };
+        if line.failed() {
+            status = EXIT_QUERY_ERROR;
+        }
+        if let Err(e) = write_line(stdout, &line) {
+            let _ = writeln!(stderr, "dnsview: {e}");
+            return EXIT_QUERY_ERROR;
+        }
+    }
+    status
+}
+
+/// Validates one query with a verifier of its own, whose resolver is
+/// bounded by the query's deadline.
+async fn validate(
+    cfg: &Config,
+    q: &Query,
+    now: &Clock,
+    new_resolver: &ResolverFactory,
+) -> Result<Line, dnsdata::verifier::Error> {
+    let deadline = Instant::now().checked_add(cfg.timeout);
+    let clock = Arc::clone(now);
+    let verifier = Verifier::builder()
+        .resolver(Boxed(new_resolver(cfg, deadline)))
+        .trust_anchors(cfg.anchors.clone())
+        .clock(move || clock())
+        .build()?;
+    let (result, error) = match verifier.validate(&q.name, q.qtype).await {
+        Ok(res) => (Some(res), String::new()),
+        Err(e) => (e.result.map(|r| *r), e.error.to_string()),
+    };
+    let opkey = if cfg.opkey {
+        read_opkey(result.as_ref())
+    } else {
+        None
+    };
+    Ok(Line {
+        query: q.clone(),
+        server: cfg.server.clone(),
+        error,
+        result,
+        opkey,
+    })
+}
+
+/// Writes `line` as Go's `json.Encoder` with `SetEscapeHTML(false)`
+/// does: `<`, `>`, `&` as they are, U+2028 and U+2029 escaped.
+fn write_line(out: &mut dyn Write, line: &Line) -> io::Result<()> {
+    let json = serde_json::to_string(line).map_err(io::Error::other)?;
+    let json = json
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029");
+    writeln!(out, "{json}")
+}
+
+/// A boxed resolver as a resolver.
+struct Boxed(Box<dyn Resolver>);
+
+impl Resolver for Boxed {
+    fn query<'a>(&'a self, name: &'a str, qtype: u16) -> QueryFuture<'a> {
+        self.0.query(name, qtype)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(error: &str, opkey: Option<OpkeyView>) -> Line {
+        Line {
+            query: Query {
+                name: "_k._op.example.test.".to_string(),
+                type_name: "TLSA".to_string(),
+                qtype: dnsdata::types::TYPE_TLSA,
+            },
+            server: "192.0.2.53:53".to_string(),
+            error: error.to_string(),
+            result: None,
+            opkey,
+        }
+    }
+
+    fn view(error: &str) -> OpkeyView {
+        OpkeyView {
+            records: Vec::new(),
+            error: error.to_string(),
+        }
+    }
+
+    #[test]
+    fn a_line_fails_on_an_error_or_an_unreadable_opkey_rrset() {
+        assert!(!line("", None).failed());
+        assert!(!line("", Some(view(""))).failed());
+        assert!(line("resolver: unreachable", None).failed());
+        assert!(line("", Some(view("record 0: too short"))).failed());
+    }
+
+    #[test]
+    fn a_line_writes_its_members_in_go_order() {
+        let mut out = Vec::new();
+        write_line(&mut out, &line("", Some(view("record 0: x <&> \u{2028}")))).expect("write");
+        assert_eq!(
+            String::from_utf8(out).expect("utf-8"),
+            "{\"query\":{\"name\":\"_k._op.example.test.\",\"type\":\"TLSA\"},\
+             \"server\":\"192.0.2.53:53\",\"result\":null,\
+             \"opkey\":{\"records\":[],\"error\":\"record 0: x <&> \\u2028\"}}\n"
+        );
+    }
+}

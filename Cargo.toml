@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dnsdata", "crates/dnsdata-net", "crates/dnsdata-wasm"]
+members = ["crates/dnsdata", "crates/dnsdata-net", "crates/dnsdata-wasm", "crates/dnsview"]
 
 [workspace.package]
 version = "0.0.0"

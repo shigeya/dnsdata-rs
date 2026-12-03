@@ -1,0 +1,22 @@
+[package]
+name = "dnsview"
+description = "Validates DNS queries against one server with the dnsdata verifier and prints each result as one line of JSON"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+# A native program: on wasm32-unknown-unknown the library is empty and the
+# binary does nothing, so the workspace still builds for wasm32.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+dnsdata = { path = "../dnsdata" }
+dnsdata-net = { path = "../dnsdata-net" }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt", "net", "time"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+tokio = { version = "1", features = ["net", "time", "io-util", "rt", "macros"] }

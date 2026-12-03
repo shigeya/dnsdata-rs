@@ -220,6 +220,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "dnsview"
+version = "0.0.0"
+dependencies = [
+ "dnsdata",
+ "dnsdata-net",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "ecdsa"
 version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
