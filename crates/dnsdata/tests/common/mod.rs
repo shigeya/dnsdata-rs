@@ -1,0 +1,52 @@
+//! Helpers shared by the integration tests.
+
+#![allow(dead_code)]
+
+use dnsdata::types::CLASS_IN;
+use dnsdata::wire::{Builder, domain_name_to_wire, parse_message};
+
+/// Decodes a hex string; panics on malformed input (test data only).
+pub fn hex(s: &str) -> Vec<u8> {
+    assert!(s.len().is_multiple_of(2), "odd hex length: {s}");
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).expect("hex digit"))
+        .collect()
+}
+
+/// A minimal response: one question and one answer of the given type and
+/// RDATA (dnsdata-go `buildResponseAH`).
+pub fn build_response(
+    qname: &str,
+    qtype: u16,
+    ans_name: &str,
+    ans_type: u16,
+    ttl: u32,
+    rdata: &[u8],
+) -> Vec<u8> {
+    let mut b = Builder::new();
+    b.append_u16(0x4242); // ID
+    b.append_u16(0x8180); // flags: QR=1, RD=1, RA=1
+    b.append_u16(1); // QDCOUNT
+    b.append_u16(1); // ANCOUNT
+    b.append_u16(0); // NSCOUNT
+    b.append_u16(0); // ARCOUNT
+    b.append_bytes(&domain_name_to_wire(qname).expect("qname"));
+    b.append_u16(qtype);
+    b.append_u16(CLASS_IN);
+    b.append_bytes(&domain_name_to_wire(ans_name).expect("answer name"));
+    b.append_u16(ans_type);
+    b.append_u16(CLASS_IN);
+    b.append_u32(ttl);
+    b.append_u16(u16::try_from(rdata.len()).expect("rdata length"));
+    b.append_bytes(rdata);
+    b.into_bytes()
+}
+
+/// `rdata` as the answer of a synthetic response for `x.`, with the
+/// offset of the RDATA in it (dnsdata-go `rrInMessage`).
+pub fn rr_in_message(rr_type: u16, rdata: &[u8]) -> (Vec<u8>, usize) {
+    let msg = build_response("x.", rr_type, "x.", rr_type, 60, rdata);
+    let start = parse_message(&msg).expect("parse").answer[0].rdata_start;
+    (msg, start)
+}

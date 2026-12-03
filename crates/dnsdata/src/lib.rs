@@ -12,9 +12,13 @@
 //! system clock or a random source by itself, and never writes to stdout,
 //! stderr or the file system.
 //!
-//! This is the initial scaffold; the modules (`types`, `wire`, `zone`,
-//! `dnssec`, `verifier`, `resolver`) mirror the packages of dnsdata-go and
-//! are added one by one.
+//! The modules mirror the packages of dnsdata-go and are added one by
+//! one: `types` and `wire` so far; `zone`, `dnssec`, `verifier` and
+//! `resolver` follow.
+
+mod codec;
+pub mod types;
+pub mod wire;
 
 /// The version of this crate.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
