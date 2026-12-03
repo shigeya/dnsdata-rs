@@ -545,21 +545,14 @@ fn apply_records(
         z.add_rr(rr.clone());
         let ev = &mut result.evidence;
         match rr.rr_type {
-            TYPE_DNSKEY => ev
-                .dnskeys
-                .entry(rr.label.clone())
-                .or_default()
-                .push(rr.value.clone()),
-            TYPE_DS => ev
-                .dses
-                .entry(rr.label.clone())
-                .or_default()
-                .push(rr.value.clone()),
-            TYPE_RRSIG => ev
-                .rrsigs
-                .entry(format!("{}/{}", rr.label, rr_type_name(qtype)))
-                .or_default()
-                .push(rr.value.clone()),
+            TYPE_DNSKEY => add_evidence(ev.dnskeys.entry(rr.label.clone()).or_default(), &rr.value),
+            TYPE_DS => add_evidence(ev.dses.entry(rr.label.clone()).or_default(), &rr.value),
+            TYPE_RRSIG => add_evidence(
+                ev.rrsigs
+                    .entry(format!("{}/{}", rr.label, rr_type_name(qtype)))
+                    .or_default(),
+                &rr.value,
+            ),
             _ => {}
         }
         if rr.rr_type == qtype && equal_canonical_names(&rr.label, name) {
@@ -567,6 +560,17 @@ fn apply_records(
         }
     }
     count
+}
+
+/// Appends `value` to an evidence list unless the list already holds it.
+/// A list stands for an RRset, which never holds the same record twice
+/// (RFC 2181 §5), but the walk sees the same record more than once: each
+/// alias hop walks again from the root, and two answers can carry the
+/// same NSEC / NSEC3 and its RRSIG. dnsdata-go UF-011.
+fn add_evidence(list: &mut Vec<String>, value: &str) {
+    if !list.iter().any(|v| v == value) {
+        list.push(value.to_string());
+    }
 }
 
 /// Every root DNSKEY whose DS digest matches a trust anchor (the SEP flag

@@ -443,6 +443,43 @@ fn alias_verdicts() {
     }
 }
 
+/// Go `TestHierarchy_EvidenceHoldsEachRecordOnce` (UF-011): each evidence
+/// list holds a record once, though the walk sees some records twice:
+/// again after an alias hop (each hop walks from the root), and in two
+/// answers that carry the same NSEC3 (the denials of DS at
+/// wild.example.test. and x.wild.example.test.).
+#[test]
+fn evidence_holds_each_record_once() {
+    let h = build_hierarchy(None);
+    let aliases = verifier(&h, &alias_leaf(&h), NOW);
+    let n3 = build_hierarchy(Some(Nsec3Options::default()));
+    let nsec3 = verifier(&n3, &n3.leaf, NOW);
+    let cases = [
+        (&aliases, "x.sub.wc.example.test.", TYPE_TXT),
+        (&aliases, "www.old.example.test.", TYPE_TXT),
+        (&nsec3, "x.wild.example.test.", TYPE_A),
+    ];
+    for (v, qname, qtype) in cases {
+        let ev = validate(v, qname, qtype).evidence;
+        let keys = ev.dnskeys.get("example.test.").map(Vec::len);
+        assert_eq!(keys, Some(2), "{qname}: DNSKEYs of example.test.");
+        for (part, lists) in [
+            ("dnskeys", &ev.dnskeys),
+            ("dses", &ev.dses),
+            ("rrsigs", &ev.rrsigs),
+        ] {
+            for (key, values) in lists {
+                let distinct: std::collections::HashSet<_> = values.iter().collect();
+                assert_eq!(
+                    distinct.len(),
+                    values.len(),
+                    "{qname}: {part}[{key}] = {values:?}"
+                );
+            }
+        }
+    }
+}
+
 /// Go `TestHierarchy_DNAMEUnderOptOut`: a name below a DNAME is not a
 /// zone cut (RFC 6672 §2.4), so an opt-out NSEC3 covering its hash must
 /// not prove "no DS" for it. The DNAME hop is followed and the missing
