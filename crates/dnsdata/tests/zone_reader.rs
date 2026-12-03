@@ -188,7 +188,8 @@ www IN A 93.184.216.35
 #[test]
 fn lines_that_do_not_parse_are_skipped() {
     // No owner to inherit; no TTL and no $TTL; an unknown mnemonic; the
-    // unallocated OPKEY mnemonic. Only the fourth line is a record.
+    // OPKEY mnemonic, which is not an RR type. Only the fourth line is a
+    // record.
     let z = read(
         "  3600 IN A 1.2.3.4
 x.example. IN A 1.2.3.4

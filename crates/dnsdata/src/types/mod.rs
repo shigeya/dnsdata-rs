@@ -9,7 +9,6 @@
 mod algorithm;
 mod error;
 mod opcode;
-mod opkey;
 mod rcode;
 mod rfc3597;
 mod rrclass;
@@ -18,7 +17,6 @@ mod rrtype;
 pub use algorithm::*;
 pub use error::Error;
 pub use opcode::*;
-pub use opkey::{OPKEY_MNEMONIC, opkey_type};
 pub use rcode::*;
 pub use rfc3597::{rr_class_name, rr_type_name};
 pub use rrclass::*;

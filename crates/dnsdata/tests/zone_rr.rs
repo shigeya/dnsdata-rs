@@ -50,13 +50,11 @@ fn unknown_mnemonic_is_a_presentation_error() {
 }
 
 #[test]
-fn opkey_mnemonic_is_unallocated() {
+fn opkey_mnemonic_is_an_unknown_rr_type() {
     let err =
         ResourceRecord::from_mnemonics("k.example.", 3600, "IN", "OPKEY", "3 1 1 aa").unwrap_err();
-    assert!(
-        err.types_error()
-            .is_some_and(|e| e.is_opkey_type_unallocated())
-    );
+    assert!(err.is_presentation_format());
+    assert!(err.types_error().is_some_and(|e| e.is_unknown_rr_type()));
 }
 
 #[test]

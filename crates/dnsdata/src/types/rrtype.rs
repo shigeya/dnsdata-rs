@@ -1,6 +1,5 @@
 //! RR type constants per the IANA "Resource Record (RR) TYPEs" registry.
 
-use super::opkey::{OPKEY_MNEMONIC, is_opkey_type, opkey_from_mnemonic};
 use super::rfc3597::{GENERIC_TYPE_PREFIX, parse_generic_mnemonic};
 use super::{Error, name_of, value_of};
 
@@ -121,9 +120,6 @@ const QTYPES_FOR_REQUEST: &[u16] = &[
 /// The canonical mnemonic for an RR type code, or
 /// [`Error::UnknownRRType`] for a value without one.
 pub fn rr_type_to_string(t: u16) -> Result<&'static str, Error> {
-    if is_opkey_type(t) {
-        return Ok(OPKEY_MNEMONIC);
-    }
     name_of(RR_TYPES, t).ok_or_else(|| Error::UnknownRRType(t.to_string()))
 }
 
@@ -133,15 +129,11 @@ pub fn string_to_rr_type(s: &str) -> Result<u16, Error> {
     if let Some(t) = parse_generic_mnemonic(s, GENERIC_TYPE_PREFIX) {
         return Ok(t);
     }
-    if s == OPKEY_MNEMONIC {
-        return opkey_from_mnemonic();
-    }
     value_of(RR_TYPES, s).ok_or_else(|| Error::UnknownRRType(format!("{s:?}")))
 }
 
 /// Whether `t` is acceptable in the qtype field of a DNS request.
-/// Meta-types (OPT) and obsolete types return false, and so does OPKEY
-/// until its type value is allocated.
+/// Meta-types (OPT) and obsolete types return false.
 pub fn qtype_valid_for_request(t: u16) -> bool {
-    is_opkey_type(t) || QTYPES_FOR_REQUEST.contains(&t)
+    QTYPES_FOR_REQUEST.contains(&t)
 }

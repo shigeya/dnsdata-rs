@@ -35,9 +35,8 @@ const SHA512_LENGTH: usize = 64;
 /// than fail on its RRset (draft §2.1). Readers filter with
 /// [`Opkey::usable`]; writers build with [`Opkey::new`].
 ///
-/// The type value is not allocated yet ([`types::opkey_type`]); until it
-/// is, OPKEY RDATA is published as a TLSA RRset, and
-/// [`opkey_from_tlsa`] reads it back.
+/// There is no OPKEY RR type: the RDATA is published as a TLSA RRset,
+/// and [`opkey_from_tlsa`] reads it back.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Opkey {
     /// The certificate usage.

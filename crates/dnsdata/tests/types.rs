@@ -266,26 +266,18 @@ fn algorithm_supported() {
     }
 }
 
-// While the OPKEY type value is not allocated, nothing hands out a
-// number for it: opkey_type fails, the mnemonic does not parse, and type
-// 0 stays INVALID and is not a valid qtype.
+// There is no OPKEY RR type: the mnemonic is an unknown RR type, and
+// type 0 stays INVALID and is not a valid qtype.
 
 #[test]
-fn opkey_type_is_unallocated() {
-    let err = types::opkey_type().unwrap_err();
-    assert!(err.is_opkey_type_unallocated());
-    assert!(!err.is_unknown_rr_type());
-}
-
-#[test]
-fn opkey_mnemonic_is_unallocated_and_unknown() {
-    let err = types::string_to_rr_type(types::OPKEY_MNEMONIC).unwrap_err();
-    assert!(err.is_opkey_type_unallocated());
+fn opkey_mnemonic_is_an_unknown_rr_type() {
+    let err = types::string_to_rr_type("OPKEY").unwrap_err();
+    assert_eq!(err, types::Error::UnknownRRType("\"OPKEY\"".to_owned()));
     assert!(err.is_unknown_rr_type());
 }
 
 #[test]
-fn type_zero_is_unchanged_while_opkey_is_unallocated() {
+fn type_zero_is_invalid() {
     assert_eq!(types::rr_type_to_string(0), Ok("INVALID"));
     assert!(!types::qtype_valid_for_request(0));
 }

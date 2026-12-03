@@ -1,8 +1,8 @@
 //! OPKEY RDATA (draft-shigeya-dns-opkey-00) through the TLSA codec
-//! (ported from dnsdata-go `zone/opkey_test.go`). The type value is not
-//! allocated, so the transitional form (a TLSA RRset) and RFC 3597
-//! generic RDATA under a test-local type number are the only ways it
-//! appears here. No test uses a private-use type value.
+//! (ported from dnsdata-go `zone/opkey_test.go`). There is no OPKEY RR
+//! type, so a TLSA RRset and RFC 3597 generic RDATA under a test-local
+//! type number are the only ways it appears here. No test uses a
+//! private-use type value.
 
 mod common;
 
