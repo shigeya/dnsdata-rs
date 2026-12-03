@@ -53,7 +53,7 @@ const DIGEST_INFO_SHA512: &[u8] = &[
 ];
 
 /// Whether signatures of the DNSSEC `algorithm` can be verified here
-/// (dnsdata-go `SupportsAlgorithm`): the algorithms [`verify`] handles.
+/// (dnsdata-go `SupportsAlgorithm`): the algorithms `verify` handles.
 pub fn supports_algorithm(algorithm: u8) -> bool {
     matches!(
         algorithm,
