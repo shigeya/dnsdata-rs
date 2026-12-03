@@ -1,0 +1,1799 @@
+{
+  "keys": {
+    "o1": {
+      "type": "P-256",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "UIxCQ2YNeTIw8RBdc6XE51W8d43rZADgiiZ60Hfpo-A",
+        "y": "dT42CymS5y_CVktJUnHvxayLLbi87bIHdy_Dsy0c5Rk"
+      },
+      "spki_der": "3059301306072a8648ce3d020106082a8648ce3d03010703420004508c4243660d793230f1105d73a5c4e755bc778deb6400e08a267ad077e9a3e0753e360b2992e72fc2564b495271efc5ac8b2db8bcedb207772fc3b32d1ce519",
+      "key_identifier": {
+        "1": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+        "2": "cc8da654c785b0a375252e8a7353100b249dc7df5f3ff4fca71b8d067999c57fb10964b702c3d3fc119b25af96b9530b1f9bb9893cf5c4d5cc3f4752d50a133f"
+      }
+    },
+    "o2": {
+      "type": "P-256",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "P4rB_JP95w8aVbqgqcGopmkKGCsdOxgY2EXz51meZ-w",
+        "y": "55tAoEpCpwupUnGn7D2R-BBrCw79rQB9JV96IXJmJbY"
+      },
+      "spki_der": "3059301306072a8648ce3d020106082a8648ce3d030107034200043f8ac1fc93fde70f1a55baa0a9c1a8a6690a182b1d3b1818d845f3e7599e67ece79b40a04a42a70ba95271a7ec3d91f8106b0b0efdad007d255f7a21726625b6",
+      "key_identifier": {
+        "1": "dbbd7362f1151961be2acc61e90d48ac8dea9df8b2cc29d898d1b9e21cfbd0ed",
+        "2": "fe68924ae3454fed86262f48495a266af5501cec450841e16557943175ee87c386ddbf79e0b9b8d7aba6ab0e490c816c766c2ae090d60b0c84de950983e5e531"
+      }
+    },
+    "i1": {
+      "type": "P-256",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "tQ85geCNNwJDwp9V13y9IdVFGe98v9_PD1Fiqf6wMVQ",
+        "y": "AS3AaV_WuurRLmQygOuvftas0suAv6iqLqQkru9abXA"
+      },
+      "spki_der": "3059301306072a8648ce3d020106082a8648ce3d03010703420004b50f3981e08d370243c29f55d77cbd21d54519ef7cbfdfcf0f5162a9feb03154012dc0695fd6baead12e643280ebaf7ed6acd2cb80bfa8aa2ea424aeef5a6d70",
+      "key_identifier": {
+        "1": "a4a96845aad16db5ab6d7b0dba3559d9ffab4801173d267028c7ee03dd0fae25",
+        "2": "c0eaad9f8b715c131e75906bdaa0ebe9c0c5360d10e9f9fb64e2f482c99f2982e6cec8c1ce92554165171f13c45fd38b45aabf244cfc80936bbe1573e1d4d278"
+      }
+    },
+    "e1": {
+      "type": "Ed25519",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "cnDv__Sm6ulfFHjKIjUDixjw6spGa6ofg8xYG26XLG4"
+      },
+      "spki_der": "302a300506032b65700321007270effff4a6eae95f1478ca2235038b18f0eaca466baa1f83cc581b6e972c6e",
+      "key_identifier": {
+        "1": "c79bb832254069fbef077f8b8ff8d4274671c43e703f818614ecadf37ce22443",
+        "2": "79a2762b0b103b55be2a3bfc067b94604bd32b18eab9b7dbf836086899d3fabbb0e8ed226e2a9e6b4bcd446eb271e9e347c9ce78bdb298f0b58db4fb05963fe3"
+      }
+    },
+    "r1": {
+      "type": "RSA-2048",
+      "jwk": {
+        "kty": "RSA",
+        "n": "pbY5_1gtgHrIqruodN6UNARvHnM7CK8prtg8zO-t5QjHhH90EDlUcX94fp6_RmeoypeYAGQzq0LIewjesoG6exxucF85vvFdgUOxXWDOuddh03z0PT8rsnemhNNM8QiRZ92yTvAgeZ8W89IPXPCy7if_wFnLPD83oEefzCY_mLxc2oIKQm9qYnRLavLaU3xAj9h8BKnHF5AJdS9Eeg8S53AnnB-BkUFQVN_kgykqyisAYig48YtTCaDLXGNRZFcw0PydsQi-AAkiO9j4uA8iPiAIYxUr278uNXLeMP_-W7iZA3SXLi8RQsXh4QqQaS-Cg647FchnhTwM5gOL8BJw1Q",
+        "e": "AQAB"
+      },
+      "spki_der": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100a5b639ff582d807ac8aabba874de9434046f1e733b08af29aed83cccefade508c7847f74103954717f787e9ebf4667a8ca9798006433ab42c87b08deb281ba7b1c6e705f39bef15d8143b15d60ceb9d761d37cf43d3f2bb277a684d34cf1089167ddb24ef020799f16f3d20f5cf0b2ee27ffc059cb3c3f37a0479fcc263f98bc5cda820a426f6a62744b6af2da537c408fd87c04a9c7179009752f447a0f12e770279c1f8191415054dfe483292aca2b00622838f18b5309a0cb5c6351645730d0fc9db108be0009223bd8f8b80f223e200863152bdbbf2e3572de30fffe5bb8990374972e2f1142c5e1e10a90692f8283ae3b15c867853c0ce6038bf01270d50203010001",
+      "key_identifier": {
+        "1": "be6ab3a22e687abcafa8d55c5b0a60b02dcc8c61959ae7c7a4779cdf09a18433",
+        "2": "709c53f663b5a8d9488d44a279227879af8c777d6007ad0a037a906a51fc1179ece91514ed802963a9421934b310664ff4dc31d097a7810f745e8be95d1745c2"
+      }
+    }
+  },
+  "vectors": [
+    {
+      "id": "KI-01",
+      "group": "KI",
+      "input": {
+        "key": "o1",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "UIxCQ2YNeTIw8RBdc6XE51W8d43rZADgiiZ60Hfpo-A",
+          "y": "dT42CymS5y_CVktJUnHvxayLLbi87bIHdy_Dsy0c5Rk"
+        }
+      },
+      "expected": {
+        "spki_der": "3059301306072a8648ce3d020106082a8648ce3d03010703420004508c4243660d793230f1105d73a5c4e755bc778deb6400e08a267ad077e9a3e0753e360b2992e72fc2564b495271efc5ac8b2db8bcedb207772fc3b32d1ce519",
+        "key_identifier": {
+          "1": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+          "2": "cc8da654c785b0a375252e8a7353100b249dc7df5f3ff4fca71b8d067999c57fb10964b702c3d3fc119b25af96b9530b1f9bb9893cf5c4d5cc3f4752d50a133f"
+        }
+      }
+    },
+    {
+      "id": "KI-02",
+      "group": "KI",
+      "input": {
+        "key": "o2",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "P4rB_JP95w8aVbqgqcGopmkKGCsdOxgY2EXz51meZ-w",
+          "y": "55tAoEpCpwupUnGn7D2R-BBrCw79rQB9JV96IXJmJbY"
+        }
+      },
+      "expected": {
+        "spki_der": "3059301306072a8648ce3d020106082a8648ce3d030107034200043f8ac1fc93fde70f1a55baa0a9c1a8a6690a182b1d3b1818d845f3e7599e67ece79b40a04a42a70ba95271a7ec3d91f8106b0b0efdad007d255f7a21726625b6",
+        "key_identifier": {
+          "1": "dbbd7362f1151961be2acc61e90d48ac8dea9df8b2cc29d898d1b9e21cfbd0ed",
+          "2": "fe68924ae3454fed86262f48495a266af5501cec450841e16557943175ee87c386ddbf79e0b9b8d7aba6ab0e490c816c766c2ae090d60b0c84de950983e5e531"
+        }
+      }
+    },
+    {
+      "id": "KI-03",
+      "group": "KI",
+      "input": {
+        "key": "i1",
+        "jwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "tQ85geCNNwJDwp9V13y9IdVFGe98v9_PD1Fiqf6wMVQ",
+          "y": "AS3AaV_WuurRLmQygOuvftas0suAv6iqLqQkru9abXA"
+        }
+      },
+      "expected": {
+        "spki_der": "3059301306072a8648ce3d020106082a8648ce3d03010703420004b50f3981e08d370243c29f55d77cbd21d54519ef7cbfdfcf0f5162a9feb03154012dc0695fd6baead12e643280ebaf7ed6acd2cb80bfa8aa2ea424aeef5a6d70",
+        "key_identifier": {
+          "1": "a4a96845aad16db5ab6d7b0dba3559d9ffab4801173d267028c7ee03dd0fae25",
+          "2": "c0eaad9f8b715c131e75906bdaa0ebe9c0c5360d10e9f9fb64e2f482c99f2982e6cec8c1ce92554165171f13c45fd38b45aabf244cfc80936bbe1573e1d4d278"
+        }
+      }
+    },
+    {
+      "id": "KI-04",
+      "group": "KI",
+      "input": {
+        "key": "e1",
+        "jwk": {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "cnDv__Sm6ulfFHjKIjUDixjw6spGa6ofg8xYG26XLG4"
+        }
+      },
+      "expected": {
+        "spki_der": "302a300506032b65700321007270effff4a6eae95f1478ca2235038b18f0eaca466baa1f83cc581b6e972c6e",
+        "key_identifier": {
+          "1": "c79bb832254069fbef077f8b8ff8d4274671c43e703f818614ecadf37ce22443",
+          "2": "79a2762b0b103b55be2a3bfc067b94604bd32b18eab9b7dbf836086899d3fabbb0e8ed226e2a9e6b4bcd446eb271e9e347c9ce78bdb298f0b58db4fb05963fe3"
+        }
+      }
+    },
+    {
+      "id": "KI-05",
+      "group": "KI",
+      "input": {
+        "key": "r1",
+        "jwk": {
+          "kty": "RSA",
+          "n": "pbY5_1gtgHrIqruodN6UNARvHnM7CK8prtg8zO-t5QjHhH90EDlUcX94fp6_RmeoypeYAGQzq0LIewjesoG6exxucF85vvFdgUOxXWDOuddh03z0PT8rsnemhNNM8QiRZ92yTvAgeZ8W89IPXPCy7if_wFnLPD83oEefzCY_mLxc2oIKQm9qYnRLavLaU3xAj9h8BKnHF5AJdS9Eeg8S53AnnB-BkUFQVN_kgykqyisAYig48YtTCaDLXGNRZFcw0PydsQi-AAkiO9j4uA8iPiAIYxUr278uNXLeMP_-W7iZA3SXLi8RQsXh4QqQaS-Cg647FchnhTwM5gOL8BJw1Q",
+          "e": "AQAB"
+        }
+      },
+      "expected": {
+        "spki_der": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100a5b639ff582d807ac8aabba874de9434046f1e733b08af29aed83cccefade508c7847f74103954717f787e9ebf4667a8ca9798006433ab42c87b08deb281ba7b1c6e705f39bef15d8143b15d60ceb9d761d37cf43d3f2bb277a684d34cf1089167ddb24ef020799f16f3d20f5cf0b2ee27ffc059cb3c3f37a0479fcc263f98bc5cda820a426f6a62744b6af2da537c408fd87c04a9c7179009752f447a0f12e770279c1f8191415054dfe483292aca2b00622838f18b5309a0cb5c6351645730d0fc9db108be0009223bd8f8b80f223e200863152bdbbf2e3572de30fffe5bb8990374972e2f1142c5e1e10a90692f8283ae3b15c867853c0ce6038bf01270d50203010001",
+        "key_identifier": {
+          "1": "be6ab3a22e687abcafa8d55c5b0a60b02dcc8c61959ae7c7a4779cdf09a18433",
+          "2": "709c53f663b5a8d9488d44a279227879af8c777d6007ad0a037a906a51fc1179ece91514ed802963a9421934b310664ff4dc31d097a7810f745e8be95d1745c2"
+        }
+      }
+    },
+    {
+      "id": "MATCH-01",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-02",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "cc8da654c785b0a375252e8a7353100b249dc7df5f3ff4fca71b8d067999c57fb10964b702c3d3fc119b25af96b9530b1f9bb9893cf5c4d5cc3f4752d50a133f",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-03",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "cc8da654c785b0a375252e8a7353100b249dc7df5f3ff4fca71b8d067999c57fb10964b702c3d3fc119b25af96b9530b1f9bb9893cf5c4d5cc3f4752d50a133f",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-04",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "dbbd7362f1151961be2acc61e90d48ac8dea9df8b2cc29d898d1b9e21cfbd0ed",
+            "of": "o2"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-05",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "fe68924ae3454fed86262f48495a266af5501cec450841e16557943175ee87c386ddbf79e0b9b8d7aba6ab0e490c816c766c2ae090d60b0c84de950983e5e531",
+            "of": "o2"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-06",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "fe68924ae3454fed86262f48495a266af5501cec450841e16557943175ee87c386ddbf79e0b9b8d7aba6ab0e490c816c766c2ae090d60b0c84de950983e5e531",
+            "of": "o2"
+          }
+        ],
+        "verifier_matching_types": [
+          1
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-07",
+      "group": "MATCH",
+      "input": {
+        "key": "o2",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "fe68924ae3454fed86262f48495a266af5501cec450841e16557943175ee87c386ddbf79e0b9b8d7aba6ab0e490c816c766c2ae090d60b0c84de950983e5e531",
+            "of": "o2"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-08",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 0,
+            "data": "3059301306072a8648ce3d020106082a8648ce3d03010703420004508c4243660d793230f1105d73a5c4e755bc778deb6400e08a267ad077e9a3e0753e360b2992e72fc2564b495271efc5ac8b2db8bcedb207772fc3b32d1ce519",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-09",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 0,
+            "data": "3059301306072a8648ce3d020106082a8648ce3d03010703420004508c4243660d793230f1105d73a5c4e755bc778deb6400e08a267ad077e9a3e0753e360b2992e72fc2564b495271efc5ac8b2db8bcedb207772fc3b32d1ce519",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-10",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 0,
+            "data": "3059301306072a8648ce3d020106082a8648ce3d03010703420004508c4243660d793230f1105d73a5c4e755bc778deb6400e08a267ad077e9a3e0753e360b2992e72fc2564b495271efc5ac8b2db8bcedb207772fc3b32d1ce519",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "dbbd7362f1151961be2acc61e90d48ac8dea9df8b2cc29d898d1b9e21cfbd0ed",
+            "of": "o2"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-11",
+      "group": "MATCH",
+      "input": {
+        "key": "o2",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "cc8da654c785b0a375252e8a7353100b249dc7df5f3ff4fca71b8d067999c57fb10964b702c3d3fc119b25af96b9530b1f9bb9893cf5c4d5cc3f4752d50a133f",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "dbbd7362f1151961be2acc61e90d48ac8dea9df8b2cc29d898d1b9e21cfbd0ed",
+            "of": "o2"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "fe68924ae3454fed86262f48495a266af5501cec450841e16557943175ee87c386ddbf79e0b9b8d7aba6ab0e490c816c766c2ae090d60b0c84de950983e5e531",
+            "of": "o2"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-12",
+      "group": "MATCH",
+      "input": {
+        "key": "e1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "c79bb832254069fbef077f8b8ff8d4274671c43e703f818614ecadf37ce22443",
+            "of": "e1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "79a2762b0b103b55be2a3bfc067b94604bd32b18eab9b7dbf836086899d3fabbb0e8ed226e2a9e6b4bcd446eb271e9e347c9ce78bdb298f0b58db4fb05963fe3",
+            "of": "e1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-13",
+      "group": "MATCH",
+      "input": {
+        "key": "r1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "be6ab3a22e687abcafa8d55c5b0a60b02dcc8c61959ae7c7a4779cdf09a18433",
+            "of": "r1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-14",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "cc8da654c785b0a375252e8a7353100b249dc7df5f3ff4fca71b8d067999c57fb10964b702c3d3fc119b25af96b9530b1f9bb9893cf5c4d5cc3f4752d50a133f",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-15",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 2,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-16",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 0,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-17",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 3,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-18",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          },
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 2,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "MATCH-19",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "cc8da654c785b0a375252e8a7353100b249dc7df5f3ff4fca71b8d067999c57fb10964b702c3d3fc119b25af96b9530b1f9bb9893cf5c4d5cc3f4752d50a133f",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": false
+      }
+    },
+    {
+      "id": "MATCH-20",
+      "group": "MATCH",
+      "input": {
+        "key": "o1",
+        "rrset": [
+          {
+            "usage": 3,
+            "selector": 1,
+            "mt": 1,
+            "data": "112d884691d5f6c190cda4d819d2e0539f4c2cc0cc6bb4ad01d8ff57e08f8da4",
+            "of": "o1"
+          },
+          {
+            "usage": 2,
+            "selector": 1,
+            "mt": 2,
+            "data": "cc8da654c785b0a375252e8a7353100b249dc7df5f3ff4fca71b8d067999c57fb10964b702c3d3fc119b25af96b9530b1f9bb9893cf5c4d5cc3f4752d50a133f",
+            "of": "o1"
+          }
+        ],
+        "verifier_matching_types": [
+          1,
+          2
+        ]
+      },
+      "expected": {
+        "current": true
+      }
+    },
+    {
+      "id": "NAME-01",
+      "group": "NAME",
+      "input": {
+        "kind": "issuer-key",
+        "identity": "cpi-n.test"
+      },
+      "expected": {
+        "result": "ok",
+        "name": "_issuer-key._op.cpi-n.test"
+      }
+    },
+    {
+      "id": "NAME-02",
+      "group": "NAME",
+      "input": {
+        "kind": "pin",
+        "identity": "orig-n.test"
+      },
+      "expected": {
+        "result": "ok",
+        "name": "_op.orig-n.test"
+      }
+    },
+    {
+      "id": "NAME-03",
+      "group": "NAME",
+      "input": {
+        "kind": "permitted-host",
+        "identity": "orig-n.test",
+        "host": "www.orig-n.test"
+      },
+      "expected": {
+        "result": "ok",
+        "name": "www.orig-n.test._site._op.orig-n.test"
+      }
+    },
+    {
+      "id": "NAME-04",
+      "group": "NAME",
+      "input": {
+        "kind": "pin",
+        "identity": "exa_mple.test"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "NAME-05",
+      "group": "NAME",
+      "input": {
+        "kind": "permitted-host",
+        "identity": "orig-n.test",
+        "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddd.orig-n.test"
+      },
+      "expected": {
+        "result": "cannot-be-permitted"
+      }
+    },
+    {
+      "id": "NAME-06",
+      "group": "NAME",
+      "input": {
+        "kind": "permitted-host",
+        "identity": "orig-n.test",
+        "host": "a_b.orig-n.test"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "RECNAME-01",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "6b1d9f3e-2c4a-4f7b-8e5d-1a2b3c4d5e01._originator-key._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "originator-key"
+      },
+      "expected": {
+        "result": "ok"
+      }
+    },
+    {
+      "id": "RECNAME-02",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "cp-2026-0007.s1._originator-key._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "originator-key"
+      },
+      "expected": {
+        "result": "ok"
+      }
+    },
+    {
+      "id": "RECNAME-03",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "6b1d9f3e-2c4a-4f7b-8e5d-1a2b3c4d5e01._originator-key._op.cpi-n.test.evil.test",
+        "issuer": "cpi-n.test",
+        "kind": "originator-key"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "RECNAME-04",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "6b1d9f3e-2c4a-4f7b-8e5d-1a2b3c4d5e01._originator-key._op.xcpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "originator-key"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "RECNAME-05",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "6b1d9f3e-2c4a-4f7b-8e5d-1a2b3c4d5e01._originator-key._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "revocation"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "RECNAME-06",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "a_b._revocation._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "revocation"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "RECNAME-07",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "_x._revocation._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "revocation"
+      },
+      "expected": {
+        "result": "ok"
+      }
+    },
+    {
+      "id": "RECNAME-08",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "a.._revocation._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "revocation"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "RECNAME-09",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "9a7c3e51-4b2d-4c8e-a1f6-0e9d8c7b6a01._revocation._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "revocation"
+      },
+      "expected": {
+        "result": "ok"
+      }
+    },
+    {
+      "id": "RECNAME-10",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "_revocation._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "revocation"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "RECNAME-11",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "_originator-key._op.cpi-n.test",
+        "issuer": "cpi-n.test",
+        "kind": "originator-key"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
+      "id": "PIN-01",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-02",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1;issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-03",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1 ;\tissuer=cpi.example  "
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-04",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=cpi.example; "
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-05",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=CPI.Example."
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-06",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+          ]
+        ],
+        "cp_issuer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-07",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=-cpi-.example"
+          ]
+        ],
+        "cp_issuer": "-cpi-.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "-cpi-.example"
+          }
+        ],
+        "result": "pinned"
+      },
+      "open": {
+        "question": "label-hyphen-at-ends",
+        "text": "The ABNF of Section 7.2 (label = 1*63( ALPHA / DIGIT / \"-\" )) admits a label that begins or ends with \"-\". The expected value follows the ABNF as written; if labels come to be restricted to the LDH form without a hyphen at either end, the RR is unusable and the expected value becomes the one under if_changed.",
+        "if_changed": {
+          "forms": [
+            {
+              "form": "unusable"
+            }
+          ],
+          "result": "fail"
+        }
+      }
+    },
+    {
+      "id": "PIN-08",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; iss",
+            "uer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-09",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=o",
+            "p1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-10",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=."
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "no-issuer"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-11",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=other.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "other.example"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-12",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-13",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1;"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-14",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer="
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-15",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; Issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-16",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=a.example; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-17",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=cpi.example; x=y"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-18",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; x=y; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-19",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=_x.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-20",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=a..example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-21",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-22",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=cpi.example extra"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-23",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=cpi.example;;"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-24",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1 issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-25",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      },
+      "open": {
+        "question": "name-length",
+        "text": "The ABNF of Section 7.2 does not bound the length of domain-name. The expected value reads a name longer than a DNS name can be (more than 255 octets in wire form) as unusable."
+      }
+    },
+    {
+      "id": "PIN-26",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=spf1 -all"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "unpinned"
+      }
+    },
+    {
+      "id": "PIN-27",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "V=OP1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "unpinned"
+      }
+    },
+    {
+      "id": "PIN-28",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op2; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "unpinned"
+      }
+    },
+    {
+      "id": "PIN-29",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op10; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "unpinned"
+      },
+      "open": {
+        "question": "version-tag-as-token",
+        "text": "Section 7.2 does not say whether an RR that begins with \"v=op10\" begins with the version tag. The expected value reads the tag as a token of the op-record ABNF (followed by the end, WSP or \";\"), so the RR is disregarded; read as a prefix, it is unusable.",
+        "if_changed": {
+          "forms": [
+            {
+              "form": "unusable"
+            }
+          ],
+          "result": "fail"
+        }
+      }
+    },
+    {
+      "id": "PIN-30",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            " v=op1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "unpinned"
+      }
+    },
+    {
+      "id": "PIN-31",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            ""
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "unpinned"
+      }
+    },
+    {
+      "id": "PIN-32",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=other.example"
+          ],
+          [
+            "v=op1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "other.example"
+          },
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-33",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=cpi.example"
+          ],
+          [
+            "v=op1; issuer=."
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          },
+          {
+            "form": "no-issuer"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-34",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=."
+          ],
+          [
+            "v=spf1 -all"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "no-issuer"
+          },
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-35",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=_x.example"
+          ],
+          [
+            "v=op1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          },
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-36",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=spf1 -all"
+          ],
+          [
+            "v=op1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          },
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-37",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=spf1 -all"
+          ],
+          [
+            "v=op1; issuer=_x.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          },
+          {
+            "form": "unusable"
+          }
+        ],
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-38",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=spf1 -all"
+          ],
+          [
+            "v=spf1 ~all"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          },
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "unpinned"
+      }
+    },
+    {
+      "id": "PIN-39",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1"
+          ],
+          [
+            "v=op1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "unusable"
+          },
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    }
+  ]
+}
