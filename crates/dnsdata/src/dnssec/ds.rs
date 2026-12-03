@@ -37,6 +37,17 @@ pub struct Ds {
 }
 
 impl Ds {
+    /// A record from its fields (dnsdata-go `NewDS`). To derive one from a
+    /// key, use `signer::Key::ds` (the `signer` feature).
+    pub fn new(key_tag: u16, algorithm: u8, digest_type: u8, digest: Vec<u8>) -> Self {
+        Self {
+            key_tag,
+            algorithm,
+            digest_type,
+            digest,
+        }
+    }
+
     /// Parses the presentation form `key-tag algorithm digest-type hex`
     /// (the hex may be split by whitespace). Malformed text is a
     /// presentation-form error.

@@ -220,6 +220,22 @@ These are deliberate; results on the shared vectors are the same.
   853, certificate checked against the host); with `doh`, an `https://`
   URL. Without the flag the arguments and lines are Go's; the usage text
   differs.
+- A private key lives in `dnssec::signer::Key`, not in `dnssec::Dnskey`
+  (which stays plain data with `Eq`): Go's `DNSKey.SetPrivateKey` +
+  `DNSKey.Sign` is `Key::sign`, and `Key::dnskey()` is the public key.
+  Go's `NewKey(…, crypto.PrivateKey)` is `signer::parse_pkcs8_der`, so no
+  RustCrypto type appears in the API. Go's `DNSKey.PublicKey()` returns a
+  Go crypto key and has no counterpart: `Dnskey::key_data` is the public
+  key field, and `Dnskey::verify` checks a signature under it.
+  `dnssec::Zone::sign_rr` (Go `Zone.SignRR`) needs the `signer` feature.
+- `Rrsig::new` (Go `NewRRSig`) counts the Labels field as RFC 4034 §3.1.3
+  does, without the root and a leading wildcard, as both signers do; Go's
+  `NewRRSig` counts the dots, which gives one more for `.` and for a
+  wildcard owner. So `Zone::sign_rr` signs those two owners correctly,
+  where Go's `Zone.SignRR` does not.
+- `Zone.AddSEP` / `IsSecureEntryPoint` are not provided: deprecated in Go
+  since v0.9.1, they authenticate nothing. Use `Zone::add_trusted_key`;
+  the SEP flag of a key is `Dnskey::is_secure_entry_point`.
 - `dnsview` exits 1 when stdout is closed (Go dies of SIGPIPE), and quotes
   `-type` values with Rust's `{:?}`, which differs from Go's `%q` for
   non-ASCII input. Only stderr and abnormal exits differ.

@@ -4,11 +4,11 @@ use std::collections::{HashMap, HashSet};
 
 use super::key::Key;
 use super::nsec::{
-    DEFAULT_TTL, ZoneView, build_nsec, is_at_or_below, is_generated_type, labels_of, same_name,
-    soa_at,
+    DEFAULT_TTL, ZoneView, build_nsec, is_at_or_below, is_generated_type, same_name, soa_at,
 };
 use super::nsec3::{Nsec3Options, build_nsec3};
 use super::{Error, registry, signer_err};
+use crate::dnssec::canon::rrsig_label_count;
 use crate::dnssec::{self, Rrsig};
 use crate::types::{
     CLASS_IN, TYPE_DNSKEY, TYPE_DS, TYPE_NSEC, TYPE_NSEC3, TYPE_NSEC3PARAM, TYPE_RRSIG,
@@ -250,7 +250,7 @@ fn sign_rrset(
     let mut sig = Rrsig {
         type_covered: rr_type,
         algorithm: k.algorithm(),
-        labels: rrsig_labels(owner),
+        labels: rrsig_label_count(owner),
         original_ttl: ttl,
         expire: window.expiration,
         inception: window.inception,
@@ -273,11 +273,36 @@ fn sign_rrset(
     ))
 }
 
-/// The RRSIG Labels field for `owner` (RFC 4034 §3.1.3): the label count
-/// without the root, and without a leading wildcard.
-fn rrsig_labels(owner: &str) -> u8 {
-    let labels = labels_of(owner);
-    let n = labels.len() - usize::from(labels.first().is_some_and(|l| l == "*"));
-    // A name has at most 127 labels.
-    n as u8
+impl dnssec::Zone {
+    /// Signs the (`name`, `type_covered`) RRset with `key` and returns the
+    /// RRSIG record, ready to be added to the zone (dnsdata-go
+    /// `Zone.SignRR`). The RRSIG is [`Rrsig::new`] with the original TTL
+    /// `ttl`, the signer `key`'s owner and the validity
+    /// `inception..=expire` (Unix seconds); the record's TTL is `ttl` too.
+    /// `Ok(None)` when the zone has no such RRset. Whole zones are signed
+    /// with [`sign_zone`].
+    ///
+    /// Needs the `signer` feature.
+    pub fn sign_rr(
+        &self,
+        name: &str,
+        ttl: u32,
+        type_covered: u16,
+        key: &Key,
+        inception: i64,
+        expire: i64,
+    ) -> Result<Option<ResourceRecord>, Error> {
+        let mut sig = Rrsig::new(name, ttl, type_covered, inception, expire, &key.dnskey());
+        let Some(digest) = self.create_digest_target(&sig, name, type_covered)? else {
+            return Ok(None);
+        };
+        sig.signature = key.sign(&digest)?;
+        Ok(Some(ResourceRecord::new(
+            name,
+            ttl,
+            CLASS_IN,
+            TYPE_RRSIG,
+            sig.value_string(),
+        )))
+    }
 }

@@ -304,10 +304,28 @@ impl Key {
             .map_err(|e| key_format(format!("PEM: {e}")))
     }
 
-    /// Signs `data` with the private key under the key's algorithm.
-    pub(super) fn sign(&self, data: &[u8]) -> Result<Vec<u8>, Error> {
+    /// The private key as PKCS #8 DER, the form [`parse_pkcs8_der`] reads.
+    pub fn pkcs8_der(&self) -> Result<Vec<u8>, Error> {
+        self.private.pkcs8_der()
+    }
+
+    /// Signs `data` with the private key under the key's algorithm
+    /// (dnsdata-go `DNSKey.Sign`): PKCS #1 v1.5 for RSA, `r || s` for
+    /// ECDSA, the 64-octet form for Ed25519. [`Key::dnskey`]'s
+    /// [`Dnskey::verify`] checks the result.
+    pub fn sign(&self, data: &[u8]) -> Result<Vec<u8>, Error> {
         self.private.sign(self.algorithm, data)
     }
+}
+
+/// Wraps a PKCS #8 DER private key (Ed25519, ECDSA P-256 / P-384, or RSA)
+/// as a [`Key`] for `owner`: the counterpart of dnsdata-go `NewKey`, which
+/// takes a Go `crypto.PrivateKey`. `algorithm` 0 infers it from the key:
+/// 13 / 14 from the curve, 15 for Ed25519, 8 for RSA. A key that does not
+/// suit `algorithm` is a key-format error; an owner that is not fully
+/// qualified is a signer error.
+pub fn parse_pkcs8_der(owner: &str, flags: u16, algorithm: u8, der: &[u8]) -> Result<Key, Error> {
+    Key::new(owner, flags, algorithm, PrivateKey::from_pkcs8_der(der)?)
 }
 
 /// Loads a PEM-encoded PKCS #8 private key (Ed25519, ECDSA P-256 /
@@ -325,7 +343,7 @@ pub fn parse_pkcs8_pem(
     if label != PEM_LABEL_PKCS8 {
         return Err(key_format(format!("no {PEM_LABEL_PKCS8:?} PEM block")));
     }
-    Key::new(owner, flags, algorithm, PrivateKey::from_pkcs8_der(&der)?)
+    parse_pkcs8_der(owner, flags, algorithm, &der)
 }
 
 /// The modulus size [`generate_key`] uses for RSA algorithms.

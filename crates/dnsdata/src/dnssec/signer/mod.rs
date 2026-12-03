@@ -18,8 +18,11 @@
 //! Differences of shape from Go: the record handlers are installed in a
 //! registry the signer builds for itself (there is no process-wide one);
 //! a [`Key`] is read through accessors; dnsdata-go's `NewKey`, which wraps
-//! a Go `crypto.PrivateKey`, has no counterpart (load keys with
-//! [`parse_bind_private`] or [`parse_pkcs8_pem`]).
+//! a Go `crypto.PrivateKey`, is [`parse_pkcs8_der`] here (or load keys
+//! with [`parse_bind_private`] or [`parse_pkcs8_pem`]). A [`Key`] also
+//! stands for dnsdata-go's `DNSKey` with `SetPrivateKey`: [`Key::sign`]
+//! signs, [`Key::dnskey`] is the public [`crate::dnssec::Dnskey`]. One
+//! RRset is signed with [`crate::dnssec::Zone::sign_rr`].
 
 mod bind;
 mod ds;
@@ -37,7 +40,7 @@ pub use bind::parse_bind_private;
 pub use ds::{DIGEST_SHA256, DIGEST_SHA384, root_anchors};
 #[cfg(all(feature = "keygen", not(target_arch = "wasm32")))]
 pub use key::generate_key;
-pub use key::{FLAG_SEP, FLAG_ZONE, FLAGS_KSK, FLAGS_ZSK, Key, parse_pkcs8_pem};
+pub use key::{FLAG_SEP, FLAG_ZONE, FLAGS_KSK, FLAGS_ZSK, Key, parse_pkcs8_der, parse_pkcs8_pem};
 pub use nsec::build_nsec;
 pub use nsec3::{Nsec3Options, build_nsec3};
 pub use sign::{Options, sign_zone};

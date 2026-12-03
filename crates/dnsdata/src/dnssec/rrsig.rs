@@ -2,9 +2,9 @@
 
 use std::any::Any;
 
-use super::Error;
-use super::canon::number;
+use super::canon::{number, rrsig_label_count};
 use super::error::presentation;
+use super::{Dnskey, Error};
 use crate::codec::{base64_std, base64_std_decode};
 use crate::types::{rr_type_name, string_to_rr_type};
 use crate::wire::{self, Builder, domain_name_to_wire};
@@ -43,6 +43,32 @@ pub struct Rrsig {
 }
 
 impl Rrsig {
+    /// An RRSIG prepared for signing the (`owner`, `type_covered`) RRset
+    /// with `key`, the signature still empty (dnsdata-go `NewRRSig`). The
+    /// signer is the key's owner name; the label count follows RFC 4034
+    /// §3.1.3, without the root and without a leading wildcard (Go's
+    /// `NewRRSig` counts the dots, which differs for those two).
+    pub fn new(
+        owner: &str,
+        original_ttl: u32,
+        type_covered: u16,
+        inception: i64,
+        expire: i64,
+        key: &Dnskey,
+    ) -> Self {
+        Self {
+            type_covered,
+            algorithm: key.algorithm,
+            labels: rrsig_label_count(owner),
+            original_ttl,
+            expire,
+            inception,
+            key_tag: key.key_tag,
+            signer: key.label().to_owned(),
+            signature: Vec::new(),
+        }
+    }
+
     /// Parses the presentation form `type algorithm labels ttl expire
     /// inception key-tag signer base64` (the base64 may be split by
     /// whitespace). Malformed text is a presentation-form error.
