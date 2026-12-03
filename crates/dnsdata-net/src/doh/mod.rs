@@ -18,12 +18,12 @@
 //!
 //! # Default providers
 //!
-//! Cloudflare, then Google, then Quad9, as in dnsdata-go (whose package
-//! documentation gives the reasons): Quad9 filters names on its threat
-//! feed, so it is tried last. This client speaks HTTP/1.1 only, and
-//! Quad9's endpoint answers HTTP/1.1 with 505 (HTTP Version Not
-//! Supported), so with the defaults it is never reached. Each provider
-//! gets [`DEFAULT_TIMEOUT`]
+//! Cloudflare, then Google, as in dnsdata-wasm's `dohResolver`.
+//! dnsdata-go tries Quad9 third; it is left out here because this client
+//! speaks HTTP/1.1 only and Quad9's endpoint answers HTTP/1.1 with 505
+//! (HTTP Version Not Supported), so it could never answer.
+//! [`DEFAULT_QUAD9`] stays for callers whose own list reaches it through
+//! an HTTP/1.1 relay. Each provider gets [`DEFAULT_TIMEOUT`]
 //! (10 s, dnsdata-go's HTTP client timeout) before the next is tried;
 //! the whole query is bounded by the caller's deadline.
 //!
@@ -57,7 +57,7 @@ use crate::tls::Connector;
 pub const DEFAULT_CLOUDFLARE: &str = "https://cloudflare-dns.com/dns-query";
 /// Google's endpoint.
 pub const DEFAULT_GOOGLE: &str = "https://dns.google/dns-query";
-/// Quad9's endpoint.
+/// Quad9's endpoint. Not among the defaults: it answers HTTP/1.1 with 505.
 pub const DEFAULT_QUAD9: &str = "https://dns.quad9.net/dns-query";
 
 /// The media type of DoH messages (RFC 8484 §6).
@@ -78,10 +78,11 @@ const MAX_RESPONSE: usize = 64 * 1024;
 /// that is all this client speaks.
 const ALPN_HTTP11: &[u8] = b"http/1.1";
 
-/// The default providers in the order they are tried: Cloudflare, Google,
-/// Quad9.
+/// The default providers in the order they are tried: Cloudflare, then
+/// Google (dnsdata-go's `DefaultProviders` without Quad9; see the module
+/// documentation).
 pub fn default_providers() -> Vec<String> {
-    [DEFAULT_CLOUDFLARE, DEFAULT_GOOGLE, DEFAULT_QUAD9]
+    [DEFAULT_CLOUDFLARE, DEFAULT_GOOGLE]
         .map(str::to_owned)
         .to_vec()
 }
@@ -394,9 +395,6 @@ mod tests {
     fn empty_providers_are_the_defaults() {
         let c = Client::builder().providers(Vec::<String>::new()).build();
         assert_eq!(c.providers(), default_providers());
-        assert_eq!(
-            default_providers(),
-            [DEFAULT_CLOUDFLARE, DEFAULT_GOOGLE, DEFAULT_QUAD9]
-        );
+        assert_eq!(default_providers(), [DEFAULT_CLOUDFLARE, DEFAULT_GOOGLE]);
     }
 }

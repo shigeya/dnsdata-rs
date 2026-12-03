@@ -52,8 +52,8 @@ connection, `Content-Length` or chunked bodies, 64 KiB at most) rather than
 depending on an HTTP library: a DoH exchange is a single request and
 response. TLS is rustls, used only in `src/tls.rs`; DoH offers ALPN
 `http/1.1` only. A provider that requires HTTP/2 answers 505 and the client
-moves on to the next one: Quad9's endpoint does this, so with the default
-list it is never reached.
+moves on to the next one. Quad9's endpoint does this, so it is not among
+the native defaults (§5).
 
 ### Features of `dnsdata`
 
@@ -133,8 +133,8 @@ section with the other DESIGN files.
    root-anchors JSON the caller has loaded; `builtin_root_anchors()` is the
    default. The library reads no file.
 8. *DoH providers as a list.* Native:
-   `dnsdata_net::doh::ClientBuilder::providers`, POST, default Cloudflare,
-   Google, Quad9 (Quad9 answers HTTP/1.1 with 505, see §2). Browser:
+   `dnsdata_net::doh::ClientBuilder::providers`, POST, default Cloudflare
+   then Google (Quad9 answers HTTP/1.1 with 505, see §2 and §5). Browser:
    `dohResolver({ providers })`, GET, default Cloudflare then Google
    (Quad9's endpoint does not answer cross-origin requests from a page).
 9. *Direct-to-authoritative mode.* `dnsdata_net::auth::Client` (UDP / TCP)
@@ -210,6 +210,11 @@ These are deliberate; results on the shared vectors are the same.
   the earliest address's. Go's `net.Dialer` races the first family
   against the other after 300 ms, and tries the addresses of one family
   in turn. UDP queries go to the first address, as in Go.
+- The default DoH providers are Cloudflare then Google, natively as in the
+  browser; Go and JS try Quad9 third. Quad9's endpoint answers HTTP/1.1
+  with 505 (HTTP Version Not Supported), and `dnsdata-net` speaks
+  HTTP/1.1 only (no HTTP/2), so Quad9 could never answer here.
+  `doh::DEFAULT_QUAD9` remains for a caller's own list.
 - `dnsview` exits 1 when stdout is closed (Go dies of SIGPIPE), and quotes
   `-type` values with Rust's `{:?}`, which differs from Go's `%q` for
   non-ASCII input. Only stderr and abnormal exits differ.
