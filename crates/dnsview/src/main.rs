@@ -5,7 +5,7 @@ fn main() -> std::process::ExitCode {
     use std::sync::Arc;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    use dnsview::{EXIT_USAGE, Env, auth_resolver, run};
+    use dnsview::{EXIT_USAGE, Env, net_resolver, run};
 
     let args: Vec<String> = std::env::args_os()
         .skip(1)
@@ -34,7 +34,7 @@ fn main() -> std::process::ExitCode {
             stdout: &mut stdout,
             stderr: &mut stderr,
             now: Arc::new(now),
-            new_resolver: Box::new(auth_resolver),
+            new_resolver: Box::new(net_resolver),
         },
     ));
     code.into()

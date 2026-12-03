@@ -8,9 +8,9 @@ use std::time::Duration;
 
 use dnsdata::dnssec::{RootAnchors, builtin_root_anchors, read_anchors};
 use dnsdata::types::{rr_type_to_string, string_to_rr_type};
-use dnsdata_net::auth::normalize_addr;
+use dnsdata_net::{auth, dot};
 
-use crate::{Config, Query};
+use crate::{Config, Query, Transport};
 
 /// How long one query's validation may take unless `-timeout` says.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -19,7 +19,7 @@ const DEFAULT_TYPES: &str = "A";
 const OPKEY_DEFAULT_TYPES: &str = "TLSA";
 
 /// The synopsis and the flags in the layout of Go's `PrintDefaults`.
-const USAGE: &str = "usage: dnsview -server ADDR [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-timeout 10s] NAME...
+const USAGE: &str = "usage: dnsview -server ADDR [-transport udp|dot|doh] [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-timeout 10s] NAME...
   -anchors string
     \troot trust anchors JSON (default: built-in IANA root anchors)
   -cd
@@ -27,9 +27,11 @@ const USAGE: &str = "usage: dnsview -server ADDR [-type A,AAAA] [-anchors FILE] 
   -opkey
     \tread TLSA answers as OPKEY RDATA (draft-shigeya-dns-opkey); -type defaults to TLSA
   -server string
-    \tserver to query, ip or ip:port (required)
+    \tserver to query: ip or ip:port (udp), host or host:port (dot), https:// URL (doh) (required)
   -timeout duration
     \ttime limit for each query's validation (default 10s)
+  -transport string
+    \tudp (TCP on truncation), dot (DNS over TLS) or doh (DNS over HTTPS) (default \"udp\")
   -type string
     \tcomma-separated RR types; mnemonics or TYPE<n>, any case (default \"A\")
 ";
@@ -49,6 +51,7 @@ pub enum Parsed {
 #[derive(Debug, Default)]
 struct Flags {
     server: String,
+    transport: Option<String>,
     anchors: String,
     types: Option<String>,
     cd: bool,
@@ -131,7 +134,10 @@ fn take_value(args: &[String], i: &mut usize, name: &str) -> Result<String, Flag
     if matches!(name, "h" | "help") {
         return Err(FlagError::Help);
     }
-    if !matches!(name, "server" | "anchors" | "type" | "timeout") {
+    if !matches!(
+        name,
+        "server" | "transport" | "anchors" | "type" | "timeout"
+    ) {
         return Err(FlagError::Bad(format!(
             "flag provided but not defined: -{name}"
         )));
@@ -163,6 +169,7 @@ fn set_bool(flags: &mut Flags, name: &str, value: Option<&str>) -> Result<(), Fl
 fn set_value(flags: &mut Flags, name: &str, value: String) -> Result<(), FlagError> {
     match name {
         "server" => flags.server = value,
+        "transport" => flags.transport = Some(value),
         "anchors" => flags.anchors = value,
         "type" => flags.types = Some(value),
         "timeout" => {
@@ -201,6 +208,12 @@ fn config(flags: Flags, names: &[String]) -> Result<Config, String> {
     if names.is_empty() {
         return Err("at least one NAME is required".to_string());
     }
+    let transport = match flags.transport.as_deref() {
+        None => Transport::Udp,
+        Some(t) => Transport::from_flag(t)
+            .ok_or_else(|| format!("-transport must be udp, dot or doh, got {t:?}"))?,
+    };
+    let server = server_for(transport, &flags.server)?;
     let timeout = match &flags.timeout {
         None => DEFAULT_TIMEOUT,
         Some((text, nanos)) => positive(text, *nanos)?,
@@ -212,13 +225,27 @@ fn config(flags: Flags, names: &[String]) -> Result<Config, String> {
     };
     let qtypes = parse_types(flags.types.as_deref().unwrap_or(default_types))?;
     Ok(Config {
-        server: normalize_addr(&flags.server),
+        transport,
+        server,
         anchors: load_anchors(&flags.anchors)?,
         cd: flags.cd,
         opkey: flags.opkey,
         timeout,
         queries: cross_queries(names, &qtypes),
     })
+}
+
+/// `server` as `transport` reaches it: port 53 or 853 added when none is
+/// given; a DoH server must be an `https://` URL.
+fn server_for(transport: Transport, server: &str) -> Result<String, String> {
+    match transport {
+        Transport::Udp => Ok(auth::normalize_addr(server)),
+        Transport::Dot => Ok(dot::normalize_addr(server)),
+        Transport::Doh if server.starts_with("https://") => Ok(server.to_string()),
+        Transport::Doh => Err(format!(
+            "-transport doh needs an https:// URL as -server, got {server:?}"
+        )),
+    }
 }
 
 fn positive(text: &str, nanos: i128) -> Result<Duration, String> {

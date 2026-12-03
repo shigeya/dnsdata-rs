@@ -27,10 +27,18 @@
 //! under `-opkey`, every OPKEY view decoded), 1 when at least one did
 //! not, 2 on a usage error.
 //!
+//! `-transport` chooses how the queries reach the server: `udp` (the
+//! default: plain DNS, UDP then TCP on truncation; `-server` is `ip` or
+//! `ip:port`, port 53), `dot` (DNS over TLS; `-server` is `host` or
+//! `host:port`, port 853, and the certificate must match the host) or
+//! `doh` (DNS over HTTPS; `-server` is an `https://` URL). The line's
+//! "server" is the server as normalised for its transport. dnsdata-go's
+//! dnsview has no `-transport` yet; without it the two take the same
+//! arguments and print the same lines.
+//!
 //! The transport is the one seam: [`Env::new_resolver`] makes the
-//! resolver for each validation. [`auth_resolver`] is plain DNS; DoT
-//! and DoH resolvers can be chosen there later without touching the
-//! rest.
+//! resolver for each validation. [`net_resolver`] makes the one
+//! `-transport` names; tests put a resolver of their own there.
 #![cfg(not(target_arch = "wasm32"))]
 
 mod args;
@@ -42,7 +50,7 @@ use std::time::{Duration, Instant};
 
 use dnsdata::dnssec::RootAnchors;
 use dnsdata::verifier::{QueryFuture, Resolver, ValidationResult, Verifier};
-use dnsdata_net::auth::Client;
+use dnsdata_net::{auth, doh, dot};
 use serde::Serialize;
 
 pub use args::{
@@ -61,7 +69,10 @@ pub const EXIT_USAGE: u8 = 2;
 /// What the command line configured.
 #[derive(Debug, Clone)]
 pub struct Config {
-    /// The server, normalised to `ip:port`.
+    /// How the queries reach the server.
+    pub transport: Transport,
+    /// The server, normalised for the transport: `ip:port` (udp),
+    /// `host:port` (dot) or the URL as given (doh).
     pub server: String,
     /// The root trust anchors.
     pub anchors: RootAnchors,
@@ -73,6 +84,30 @@ pub struct Config {
     pub timeout: Duration,
     /// Each NAME with each type, in output order.
     pub queries: Vec<Query>,
+}
+
+/// How the queries reach the server (`-transport`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Transport {
+    /// Plain DNS: UDP, then TCP when the answer is truncated.
+    #[default]
+    Udp,
+    /// DNS over TLS (RFC 7858).
+    Dot,
+    /// DNS over HTTPS (RFC 8484).
+    Doh,
+}
+
+impl Transport {
+    /// The transport a `-transport` value names: `udp`, `dot` or `doh`.
+    pub fn from_flag(s: &str) -> Option<Self> {
+        match s {
+            "udp" => Some(Self::Udp),
+            "dot" => Some(Self::Dot),
+            "doh" => Some(Self::Doh),
+            _ => None,
+        }
+    }
 }
 
 /// One (name, type) to validate, and the "query" member of its line.
@@ -111,11 +146,33 @@ pub struct Env<'a> {
 /// retransmissions, then TCP on truncation. `deadline` bounds the whole
 /// validation, not each attempt.
 pub fn auth_resolver(cfg: &Config, deadline: Option<Instant>) -> Box<dyn Resolver> {
-    let client = Client::builder()
+    let client = auth::Client::builder()
         .servers([cfg.server.as_str()])
         .checking_disabled(cfg.cd)
         .build();
     Box::new(client.resolver(deadline))
+}
+
+/// The resolver of `cfg.transport` to `cfg.server`, with the CD bit as
+/// configured. `deadline` bounds the whole validation.
+pub fn net_resolver(cfg: &Config, deadline: Option<Instant>) -> Box<dyn Resolver> {
+    match cfg.transport {
+        Transport::Udp => auth_resolver(cfg, deadline),
+        Transport::Dot => {
+            let client = dot::Client::builder()
+                .servers([cfg.server.as_str()])
+                .checking_disabled(cfg.cd)
+                .build();
+            Box::new(client.resolver(deadline))
+        }
+        Transport::Doh => {
+            let client = doh::Client::builder()
+                .providers([cfg.server.as_str()])
+                .checking_disabled(cfg.cd)
+                .build();
+            Box::new(client.resolver(deadline))
+        }
+    }
 }
 
 /// One output line.

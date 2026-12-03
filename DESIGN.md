@@ -215,6 +215,11 @@ These are deliberate; results on the shared vectors are the same.
   with 505 (HTTP Version Not Supported), and `dnsdata-net` speaks
   HTTP/1.1 only (no HTTP/2), so Quad9 could never answer here.
   `doh::DEFAULT_QUAD9` remains for a caller's own list.
+- `dnsview` takes `-transport udp|dot|doh` (default `udp`), which Go's
+  dnsview does not have yet: with `dot`, `-server` is `host[:port]` (port
+  853, certificate checked against the host); with `doh`, an `https://`
+  URL. Without the flag the arguments and lines are Go's; the usage text
+  differs.
 - `dnsview` exits 1 when stdout is closed (Go dies of SIGPIPE), and quotes
   `-type` values with Rust's `{:?}`, which differs from Go's `%q` for
   non-ASCII input. Only stderr and abnormal exits differ.

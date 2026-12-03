@@ -31,7 +31,7 @@ error `enum` instead of sentinel errors, `async` resolvers).
 | `crates/dnsdata` | The library. Modules mirror dnsdata-go's packages (`types`, `wire`, `zone`, `dnssec`, `verifier`, `resolver`). Builds natively and for wasm32. |
 | `crates/dnsdata-net` | Network resolvers for native programs (tokio): plain DNS over UDP / TCP with retransmission, DNS over TLS, and DNS over HTTPS (POST over HTTP/1.1, written here; no HTTP library). TLS is rustls with the ring provider, kept behind one internal module. Empty on wasm32. |
 | `crates/dnsdata-wasm` | Browser bindings (wasm-bindgen). |
-| `crates/dnsview` | The `dnsview` command (dnsdata-go's `cmd/dnsview`): validates queries against one server and prints each result as one line of JSON. Plain DNS over UDP / TCP for now. |
+| `crates/dnsview` | The `dnsview` command (dnsdata-go's `cmd/dnsview`): validates queries against one server and prints each result as one line of JSON. `-transport udp\|dot\|doh` (plain DNS over UDP / TCP by default). |
 | `testdata/` | Shared test vectors, byte-identical to dnsdata-go's `testdata/`. |
 
 ## Design rules

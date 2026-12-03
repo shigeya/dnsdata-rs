@@ -16,8 +16,8 @@ use dnsdata::resolver::Error as ResolverError;
 use dnsdata::resolver::memory::Authority;
 use dnsdata::verifier::{QueryFuture, Resolver, ResolverFn, Verifier};
 use dnsview::{
-    Config, EXIT_OK, EXIT_QUERY_ERROR, EXIT_USAGE, Env, ResolverFactory, auth_resolver, run,
-    type_name,
+    Config, EXIT_OK, EXIT_QUERY_ERROR, EXIT_USAGE, Env, ResolverFactory, Transport, auth_resolver,
+    net_resolver, run, type_name,
 };
 use serde_json::{Map, Value};
 
@@ -157,8 +157,9 @@ async fn signed_vectors_over_udp() {
             &typ,
             &c.qname,
         ];
+        // The command's own factory: without -transport, plain DNS.
         let out = run_with(
-            Box::new(auth_resolver),
+            Box::new(net_resolver),
             common::unix_seconds(&c.clock),
             &args,
         )
@@ -413,6 +414,7 @@ async fn the_config_reaches_the_resolver() {
     )
     .await;
     let cfg = got.borrow_mut().take().expect("resolver made");
+    assert_eq!(cfg.transport, Transport::Udp);
     assert_eq!(cfg.server, "[2001:db8::53]:53");
     assert!(cfg.cd);
     assert_eq!(cfg.timeout, Duration::from_secs(3));
@@ -420,11 +422,43 @@ async fn the_config_reaches_the_resolver() {
     assert_eq!(cfg.queries[0].type_name, "A");
 }
 
+/// Each transport normalises -server in its own way, and the line's
+/// "server" is the normalised form.
+#[tokio::test]
+async fn the_transport_and_its_server_reach_the_resolver() {
+    let cases = [
+        ("udp", "192.0.2.53", Transport::Udp, "192.0.2.53:53"),
+        ("dot", "dns.example", Transport::Dot, "dns.example:853"),
+        ("dot", "2001:db8::53", Transport::Dot, "[2001:db8::53]:853"),
+        ("dot", "192.0.2.53:8853", Transport::Dot, "192.0.2.53:8853"),
+        (
+            "doh",
+            "https://dns.example/dns-query",
+            Transport::Doh,
+            "https://dns.example/dns-query",
+        ),
+    ];
+    for (flag, server, transport, normalised) in cases {
+        let got: Rc<RefCell<Option<Config>>> = Rc::default();
+        let out = run_with(
+            recording(Rc::clone(&got)),
+            vector_clock(),
+            &["-transport", flag, "-server", server, "x.test."],
+        )
+        .await;
+        let cfg = got.borrow_mut().take().expect("resolver made");
+        assert_eq!(cfg.transport, transport, "{flag} {server}");
+        assert_eq!(cfg.server, normalised, "{flag} {server}");
+        let lines = lines(&out.stdout);
+        assert_eq!(lines[0]["server"], normalised, "{flag} {server}");
+    }
+}
+
 #[tokio::test]
 async fn usage_errors() {
     let missing = std::env::temp_dir().join("dnsview-no-such-anchors.json");
     let missing = missing.to_str().expect("path");
-    let cases: [(&str, &[&str]); 8] = [
+    let cases: [(&str, &[&str]); 11] = [
         ("no server", &["x.test."]),
         ("no name", &["-server", "192.0.2.53"]),
         (
@@ -454,6 +488,24 @@ async fn usage_errors() {
             ],
         ),
         ("unknown flag", &["-bogus"]),
+        (
+            "unknown transport",
+            &["-server", "192.0.2.53", "-transport", "tcp", "x.test."],
+        ),
+        (
+            "doh without a URL",
+            &["-server", "192.0.2.53", "-transport", "doh", "x.test."],
+        ),
+        (
+            "doh over http",
+            &[
+                "-server",
+                "http://192.0.2.53/dns-query",
+                "-transport",
+                "doh",
+                "x.test.",
+            ],
+        ),
     ];
     for (name, args) in cases {
         let out = run_with(unreachable(), vector_clock(), args).await;
