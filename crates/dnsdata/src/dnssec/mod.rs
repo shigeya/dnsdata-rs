@@ -38,8 +38,9 @@ pub use anchors::{
     AnchorDnskey, AnchorDs, RootAnchors, builtin_root_anchors, read_anchors, write_anchors,
 };
 pub use canon::{equal_canonical_names, label_count, last_n_labels};
+pub use crypto::supports_algorithm;
 pub use dnskey::Dnskey;
-pub use ds::{DIGEST_SHA1, DIGEST_SHA256, DIGEST_SHA384, Ds};
+pub use ds::{DIGEST_SHA1, DIGEST_SHA256, DIGEST_SHA384, Ds, supports_digest_type};
 pub use error::Error;
 pub use nsec::{Nsec, decode_bitmap};
 pub use nsec3::{NSEC3_HASH_SHA1, Nsec3, Nsec3Param, compute_nsec3_hash, owner_hash_from_name};

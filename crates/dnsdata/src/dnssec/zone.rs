@@ -5,7 +5,7 @@ use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
 use super::canon::{equal_canonical_names, label_count, last_n_labels};
-use super::ds::digest_type_supported;
+use super::ds::supports_digest_type;
 use super::{Dnskey, Ds, Error, Rrsig};
 use crate::types::{self, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
 use crate::wire::{Builder, domain_name_to_wire};
@@ -333,7 +333,7 @@ impl Zone {
             let Some(ds) = self.handler_as::<Ds>(rr) else {
                 continue;
             };
-            if !digest_type_supported(ds.digest_type) || ds.algorithm != key.algorithm {
+            if !supports_digest_type(ds.digest_type) || ds.algorithm != key.algorithm {
                 continue;
             }
             if ds.verify_digest(&key.ds_digest_data()?)? {
