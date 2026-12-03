@@ -3,11 +3,11 @@
 DNS wire format, zone data and DNSSEC chain validation in Rust, for native
 programs and for the browser (`wasm32-unknown-unknown`).
 
-> **Status: pre-release (`0.0.0`).** The library, the network resolvers
-> (plain DNS, DNS over TLS and DNS over HTTPS), the browser bindings and
-> `dnsview` are ported from dnsdata-go and have its features; the version
-> becomes that of dnsdata-go and dnsdata-js when the three are released
-> together. Not published to crates.io; depend on the git repository.
+> **Status: 0.15.0.** The library, the network resolvers (plain DNS, DNS
+> over TLS and DNS over HTTPS), the browser bindings and `dnsview` are
+> ported from dnsdata-go and have its features. Released together with
+> dnsdata-go and dnsdata-js 0.15.0; the three keep the same version
+> numbers. Not published to crates.io; depend on the git repository.
 
 See [DESIGN.md](./DESIGN.md) for the API and how it meets the shared
 contract, and [CHANGELOG.md](./CHANGELOG.md) for the changes.
@@ -19,8 +19,8 @@ repository:
 
 ```toml
 [dependencies]
-dnsdata = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.14.0" }
-dnsdata-net = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.14.0" }
+dnsdata = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.15.0" }
+dnsdata-net = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.15.0" }
 ```
 
 `dnsdata-net` is needed only for the native network resolvers. The
@@ -30,7 +30,7 @@ default; `keygen` (fresh keys, native only) is off.
 Install `dnsview` with:
 
 ```sh
-cargo install --git https://github.com/shigeya/dnsdata-rs dnsview
+cargo install --git https://github.com/shigeya/dnsdata-rs --tag v0.15.0 dnsview
 ```
 
 ## Usage

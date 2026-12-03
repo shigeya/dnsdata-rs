@@ -4,7 +4,7 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.15.0]
 
 The first release. It is released together with dnsdata-go and
 dnsdata-js 0.15.0, and from then on the three are released together:
@@ -59,6 +59,9 @@ first release.
   encode, and canonical order compares the octets with only the ASCII
   letters lower-cased. `wire::split_labels`, `wire::unescape_label`,
   `wire::is_fully_qualified` and `wire::Error::BadEscape`.
+- The default DoH providers are asked Cloudflare first, then Google, the
+  order of dnsdata-go, which dnsdata-js now follows too (UF-018; it
+  asked Google first). dnsdata-rs leaves Quad9 out (below).
 
 ### Differences from dnsdata-go
 
