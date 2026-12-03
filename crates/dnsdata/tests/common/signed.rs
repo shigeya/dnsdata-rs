@@ -15,7 +15,7 @@ use std::task::{Context, Poll, Waker};
 use dnsdata::dnssec::{AnchorDs, Dnskey, RootAnchors, Rrsig, Zone, label_count};
 use dnsdata::resolver::{Error, Response};
 use dnsdata::types::{CLASS_IN, TYPE_A, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG};
-use dnsdata::verifier::{QueryFuture, Resolver, Verifier, VerifierBuilder};
+use dnsdata::verifier::{QueryFuture, Resolver, ValidationResult, Verifier, VerifierBuilder};
 use dnsdata::zone::ResourceRecord;
 use p256::ecdsa::signature::Signer;
 use p256::ecdsa::{Signature, SigningKey};
@@ -121,10 +121,27 @@ impl SignedZone {
         expire: i64,
     ) -> Rrsig {
         let wildcard = usize::from(owner.starts_with("*."));
+        let labels = u8::try_from(label_count(owner) - wildcard).expect("labels");
+        self.rrsig_with_labels(owner, ttl, rr_type, labels, (inception, expire))
+    }
+
+    /// As [`SignedZone::rrsig_over`] with the RRSIG's label count given:
+    /// fewer labels than `owner` has make the digest over the wildcard
+    /// owner (RFC 4034 §3.1.3), as a server that expanded a wildcard
+    /// signs it. `window` is (inception, expiration).
+    pub fn rrsig_with_labels(
+        &self,
+        owner: &str,
+        ttl: u32,
+        rr_type: u16,
+        labels: u8,
+        window: (i64, i64),
+    ) -> Rrsig {
+        let (inception, expire) = window;
         let mut rrsig = Rrsig {
             type_covered: rr_type,
             algorithm: ALG_ECDSAP256SHA256,
-            labels: u8::try_from(label_count(owner) - wildcard).expect("labels"),
+            labels,
             original_ttl: ttl,
             expire,
             inception,
@@ -140,6 +157,30 @@ impl SignedZone {
         let sig: Signature = self.signing.sign(&data);
         rrsig.signature = sig.to_bytes().to_vec();
         rrsig
+    }
+
+    /// dnsdata-go `addWildcardSynthesisedRR`: adds a record at `synth`
+    /// and an RRSIG over it with `labels` labels, the closest encloser's
+    /// count (2 for `*.example.com.`), so the answer reads as expanded
+    /// from the wildcard.
+    pub fn add_wildcard_synthesised(
+        &mut self,
+        synth: &str,
+        ttl: u32,
+        rr_type: u16,
+        value: &str,
+        labels: u8,
+    ) {
+        self.zone
+            .add_rr(ResourceRecord::new(synth, ttl, CLASS_IN, rr_type, value));
+        let rrsig = self.rrsig_with_labels(synth, ttl, rr_type, labels, (INCEPTION, EXPIRE));
+        self.zone.add_rr(ResourceRecord::new(
+            synth,
+            ttl,
+            CLASS_IN,
+            TYPE_RRSIG,
+            rrsig.value_string(),
+        ));
     }
 
     /// Adds and signs a SHA-256 DS for `child_key` at `child`.
@@ -331,6 +372,69 @@ impl Default for Chain {
     }
 }
 
+/// dnsdata-go `twoBranchChain`: two leaf zones under different TLDs, so
+/// an alias can cross from `example.com.` (`src`) to `example.net.`
+/// (`dst`). [`TwoBranch::new`] serves the delegations; tests add the
+/// leaf answers.
+pub struct TwoBranch {
+    pub resolver: MockResolver,
+    pub anchors: RootAnchors,
+    pub root: SignedZone,
+    pub com: SignedZone,
+    pub net: SignedZone,
+    pub src: SignedZone,
+    pub dst: SignedZone,
+}
+
+impl TwoBranch {
+    pub fn new() -> Self {
+        let mut root = SignedZone::new(".", 1);
+        let mut com = SignedZone::new("com.", 2);
+        let mut net = SignedZone::new("net.", 4);
+        let src = SignedZone::new("example.com.", 3);
+        let dst = SignedZone::new("example.net.", 5);
+        root.add_ds("com.", &com.key.clone());
+        root.add_ds("net.", &net.key.clone());
+        com.add_ds("example.com.", &src.key.clone());
+        net.add_ds("example.net.", &dst.key.clone());
+        let c = Self {
+            resolver: MockResolver::default(),
+            anchors: trust_anchor(&root.key),
+            root,
+            com,
+            net,
+            src,
+            dst,
+        };
+        let r = &c.resolver;
+        r.set(".", TYPE_DNSKEY, c.root.rrset_with_sigs(".", TYPE_DNSKEY));
+        for (tld, z) in [("com.", &c.com), ("net.", &c.net)] {
+            r.set(tld, TYPE_DS, c.root.rrset_with_sigs(tld, TYPE_DS));
+            r.set(tld, TYPE_DNSKEY, z.rrset_with_sigs(tld, TYPE_DNSKEY));
+        }
+        for (parent, leaf) in [(&c.com, &c.src), (&c.net, &c.dst)] {
+            let name = leaf.name.as_str();
+            r.set(name, TYPE_DS, parent.rrset_with_sigs(name, TYPE_DS));
+            r.set(name, TYPE_DNSKEY, leaf.rrset_with_sigs(name, TYPE_DNSKEY));
+        }
+        c
+    }
+
+    /// Validates (`qname`, `qtype`) at [`NOW`]; panics on an error.
+    pub fn validate(&self, qname: &str, qtype: u16) -> ValidationResult {
+        let v = builder(&self.resolver, self.anchors.clone())
+            .build()
+            .expect("verifier");
+        block_on(v.validate(qname, qtype)).unwrap_or_else(|e| panic!("validate {qname}: {e}"))
+    }
+}
+
+impl Default for TwoBranch {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// `rr` with the first octet of its RRSIG signature flipped.
 pub fn tamper_rrsig(rr: &ResourceRecord) -> ResourceRecord {
     let mut sig = Rrsig::parse(&rr.value).expect("RRSIG");
@@ -342,6 +446,67 @@ pub fn tamper_rrsig(rr: &ResourceRecord) -> ResourceRecord {
         rr.rr_type,
         sig.value_string(),
     )
+}
+
+/// `rrs` without its RRSIG records.
+pub fn without_rrsigs(rrs: &[ResourceRecord]) -> Vec<ResourceRecord> {
+    rrs.iter()
+        .filter(|rr| rr.rr_type != TYPE_RRSIG)
+        .cloned()
+        .collect()
+}
+
+/// The RRSIG records of `rrs`.
+pub fn rrsigs_only(rrs: &[ResourceRecord]) -> Vec<ResourceRecord> {
+    rrs.iter()
+        .filter(|rr| rr.rr_type == TYPE_RRSIG)
+        .cloned()
+        .collect()
+}
+
+/// `rrs` with the signature of its first RRSIG tampered
+/// ([`tamper_rrsig`]).
+pub fn tamper_first_rrsig(rrs: &[ResourceRecord]) -> Vec<ResourceRecord> {
+    let mut done = false;
+    rrs.iter()
+        .map(|rr| {
+            if rr.rr_type == TYPE_RRSIG && !done {
+                done = true;
+                tamper_rrsig(rr)
+            } else {
+                rr.clone()
+            }
+        })
+        .collect()
+}
+
+/// RFC 4648 §7 base32hex without padding, as NSEC3 owner labels use it.
+pub fn base32hex(data: &[u8]) -> String {
+    const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHIJKLMNOPQRSTUV";
+    let mut out = String::new();
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for &b in data {
+        acc = (acc << 8) | u32::from(b);
+        bits += 8;
+        while bits >= 5 {
+            bits -= 5;
+            out.push(char::from(ALPHABET[((acc >> bits) & 0x1f) as usize]));
+        }
+    }
+    if bits > 0 {
+        out.push(char::from(ALPHABET[((acc << (5 - bits)) & 0x1f) as usize]));
+    }
+    out
+}
+
+/// The SHA-1 NSEC3 hash of `name` with no salt and no extra iterations.
+pub fn nsec3_hash(name: &str) -> Vec<u8> {
+    dnsdata::dnssec::compute_nsec3_hash(name, 1, 0, &[]).expect("NSEC3 hash")
+}
+
+/// `h<i>.example.com.` (dnsdata-go `chainName`).
+pub fn chain_name(i: usize) -> String {
+    format!("h{i}.example.com.")
 }
 
 /// Standard base64 with padding.
