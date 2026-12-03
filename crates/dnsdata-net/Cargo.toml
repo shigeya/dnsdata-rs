@@ -23,7 +23,8 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["ring",
 rustls-native-certs = "0.8"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-tokio = { version = "1", features = ["net", "time", "io-util", "rt", "macros"] }
+# test-util: paused time for the Happy Eyeballs tests of src/dial.rs.
+tokio = { version = "1", features = ["net", "time", "io-util", "rt", "macros", "test-util"] }
 serde.workspace = true
 serde_json.workspace = true
 # Self-signed certificates for the loopback TLS servers of the tests.
