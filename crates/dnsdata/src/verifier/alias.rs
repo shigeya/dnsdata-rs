@@ -7,6 +7,16 @@ use super::{AliasStep, AliasType, Error, ReasonCode, ValidationResult, Verdict, 
 use crate::dnssec::{KeyVerifyMode, Zone, equal_canonical_names};
 use crate::types::{TYPE_CNAME, TYPE_DNAME};
 
+/// Whether a normalised CNAME / DNAME target cannot be chased: the root,
+/// which is also what [`normalize_qname`] makes of an empty or blank
+/// value. A CNAME to the root is legal on the wire but never useful, and
+/// treating it as the root would hide an empty target, so both are Bogus
+/// with [`ReasonCode::AliasTargetInvalid`], as in dnsdata-go and
+/// dnsdata-js.
+fn is_invalid_alias_target(normalised: &str) -> bool {
+    normalised == "."
+}
+
 impl Verifier {
     /// A CNAME RRset at `qname` in `zone`, verified under its keys, as a
     /// hop to chase; `None` when there is none. A CNAME that does not
@@ -22,7 +32,7 @@ impl Verifier {
             return Ok(None);
         };
         let target = normalize_qname(&first.value);
-        if target.is_empty() {
+        if is_invalid_alias_target(&target) {
             return Ok(Some(bogus_outcome(
                 qname,
                 "CNAME target is empty",
@@ -60,7 +70,7 @@ impl Verifier {
                 continue;
             };
             let target = normalize_qname(&first.value);
-            if target.is_empty() {
+            if is_invalid_alias_target(&target) {
                 return Ok(Some(bogus_outcome(
                     anc,
                     "DNAME target is empty",

@@ -1,5 +1,5 @@
 {
-  "description": "Signed hierarchy shared by dnsdata-go and dnsdata-js: a private root (trust anchor in root-anchors.json), test., and example.test., signed with the BIND keys in keys/ for 2026-01-01..2036-01-01. Serve the three zone files from an in-memory authority, validate each case at its clock, and expect the verdict. Keep these files byte-identical in both repositories.",
+  "description": "Signed hierarchy shared by dnsdata-go, dnsdata-js, and dnsdata-rs: a private root (trust anchor in root-anchors.json), test., and example.test., signed with the BIND keys in keys/ for 2026-01-01..2036-01-01. Serve the three zone files from an in-memory authority, validate each case at its clock, and expect the verdict and, where given, the reasonCode. Keep these files byte-identical in every repository.",
   "cases": [
     {
       "qname": "www.example.test.",
@@ -54,6 +54,20 @@
       "qtype": 1,
       "clock": "2025-06-01T00:00:00Z",
       "verdict": "bogus"
+    },
+    {
+      "qname": "toroot.example.test.",
+      "qtype": 1,
+      "clock": "2026-06-01T00:00:00Z",
+      "verdict": "bogus",
+      "reasonCode": "alias-target-invalid"
+    },
+    {
+      "qname": "x.dn.example.test.",
+      "qtype": 1,
+      "clock": "2026-06-01T00:00:00Z",
+      "verdict": "bogus",
+      "reasonCode": "alias-target-invalid"
     }
   ]
 }

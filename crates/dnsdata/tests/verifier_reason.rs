@@ -8,7 +8,9 @@ use common::signed::{
     tamper_first_rrsig, trust_anchor, without_rrsigs,
 };
 use dnsdata::dnssec::{Dnskey, RootAnchors, Rrsig};
-use dnsdata::types::{CLASS_IN, TYPE_A, TYPE_CNAME, TYPE_DNSKEY, TYPE_DS, TYPE_NSEC, TYPE_RRSIG};
+use dnsdata::types::{
+    CLASS_IN, TYPE_A, TYPE_CNAME, TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_NSEC, TYPE_RRSIG,
+};
 use dnsdata::verifier::{
     Error, MAX_ALIAS_HOPS, ReasonCode, ValidateError, ValidationResult, Verdict,
 };
@@ -126,6 +128,47 @@ fn alias_limit(c: &mut Chain) -> (String, Opt) {
     (chain_name(0), Opt::None)
 }
 
+/// An alias of `rr_type` at `owner` pointing at `target`, answering
+/// `qname`/A (dnsdata-go `aliasTargetSetup`). An empty or blank target
+/// cannot be signed, so it is served without an RRSIG; the target check
+/// comes before the signature check, so the verdict does not depend on it.
+fn alias_target(
+    c: &mut Chain,
+    qname: &str,
+    owner: &str,
+    rr_type: u16,
+    target: &str,
+) -> (String, Opt) {
+    let rrset = if target.trim().is_empty() {
+        vec![ResourceRecord::new(owner, 300, CLASS_IN, rr_type, target)]
+    } else {
+        c.leaf.add_signed(owner, 300, rr_type, target);
+        c.leaf.rrset_with_sigs(owner, rr_type)
+    };
+    c.resolver.set(qname, TYPE_A, rrset);
+    (qname.to_string(), Opt::None)
+}
+
+fn empty_cname(c: &mut Chain) -> (String, Opt) {
+    alias_target(c, "e.example.com.", "e.example.com.", TYPE_CNAME, "")
+}
+
+fn blank_cname(c: &mut Chain) -> (String, Opt) {
+    alias_target(c, "b.example.com.", "b.example.com.", TYPE_CNAME, "  ")
+}
+
+fn root_cname(c: &mut Chain) -> (String, Opt) {
+    alias_target(c, "r.example.com.", "r.example.com.", TYPE_CNAME, ".")
+}
+
+fn empty_dname(c: &mut Chain) -> (String, Opt) {
+    alias_target(c, "x.e.example.com.", "e.example.com.", TYPE_DNAME, "")
+}
+
+fn root_dname(c: &mut Chain) -> (String, Opt) {
+    alias_target(c, "x.d.example.com.", "d.example.com.", TYPE_DNAME, ".")
+}
+
 fn wildcard_without_proof(c: &mut Chain) -> (String, Opt) {
     let synth = "foo.example.com.";
     c.leaf
@@ -143,6 +186,15 @@ fn cases() -> Vec<Case> {
         code,
         sentinel,
         at: at.to_string(),
+    };
+    let alias_invalid = |name, setup, at: &str| {
+        bogus(
+            name,
+            setup,
+            ReasonCode::AliasTargetInvalid,
+            Error::is_bogus,
+            at,
+        )
     };
     vec![
         bogus(
@@ -230,6 +282,13 @@ fn cases() -> Vec<Case> {
             Error::is_bogus,
             &chain_name(MAX_ALIAS_HOPS + 1),
         ),
+        // UF-010: an empty, blank or root CNAME / DNAME target is
+        // invalid, not chased as the root.
+        alias_invalid("empty CNAME target", empty_cname, "e.example.com."),
+        alias_invalid("blank CNAME target", blank_cname, "b.example.com."),
+        alias_invalid("CNAME to the root", root_cname, "r.example.com."),
+        alias_invalid("empty DNAME target", empty_dname, "e.example.com."),
+        alias_invalid("DNAME to the root", root_dname, "d.example.com."),
         bogus(
             "wildcard without proof",
             wildcard_without_proof,

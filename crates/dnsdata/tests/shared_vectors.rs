@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 
-const EXPECTED_SIGNED_CASES: usize = 9;
+const EXPECTED_SIGNED_CASES: usize = 11;
 const VERDICTS: [&str; 6] = [
     "secure",
     "secure-nodata",
@@ -26,6 +26,9 @@ struct SignedCase {
     qtype: u16,
     clock: String,
     verdict: String,
+    /// The Result's reasonCode the case expects, when given.
+    #[serde(rename = "reasonCode")]
+    reason_code: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -75,6 +78,13 @@ fn signed_cases_are_well_formed() {
             "unknown verdict {}",
             case.verdict
         );
+        if let Some(code) = &case.reason_code {
+            assert!(
+                !code.is_empty() && code.bytes().all(|b| b.is_ascii_lowercase() || b == b'-'),
+                "reasonCode {code:?} in {}",
+                case.qname
+            );
+        }
     }
 }
 

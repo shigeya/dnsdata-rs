@@ -44,7 +44,7 @@ fn every_rrsig_of_the_signed_zones_verifies() {
     for (file, want) in [
         ("signed/root.zone", 6),
         ("signed/test.zone", 9),
-        ("signed/example.test.zone", 15),
+        ("signed/example.test.zone", 19),
     ] {
         let z = zone_from(file);
         assert_eq!(verify_every_rrsig(&z, file).len(), want, "{file}");

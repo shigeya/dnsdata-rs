@@ -102,6 +102,9 @@ struct VectorCase {
     qtype: u16,
     clock: String,
     verdict: String,
+    /// The Result's reasonCode the case expects, when given.
+    #[serde(rename = "reasonCode")]
+    reason_code: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -110,16 +113,20 @@ struct Cases {
 }
 
 /// dnsdata-go `TestSignedVectors`: every case of `cases.json` at its
-/// clock.
+/// clock, with its reasonCode where the case gives one.
 #[test]
 fn signed_vectors() {
     let doc: Cases = serde_json::from_str(&read_testdata("signed/cases.json")).expect("cases");
-    assert_eq!(doc.cases.len(), 9);
+    assert_eq!(doc.cases.len(), 11);
     for c in doc.cases {
         let v = verifier(authority(), unix_seconds(&c.clock));
         let res = validate(&v, &c.qname, c.qtype);
         let (q, why) = ((&c.qname, c.qtype, &c.clock), &res.bogus_reason);
         assert_eq!(res.verdict.as_str(), c.verdict, "{q:?}: {why}");
+        if let Some(want) = &c.reason_code {
+            let got = res.reason_code.map(|r| r.as_str());
+            assert_eq!(got, Some(want.as_str()), "{q:?}: {why}");
+        }
     }
 }
 
