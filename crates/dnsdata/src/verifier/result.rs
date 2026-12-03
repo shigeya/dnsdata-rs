@@ -272,7 +272,8 @@ pub struct Evidence {
     /// Zone name → DS values.
     #[serde(rename = "dses", skip_serializing_if = "BTreeMap::is_empty")]
     pub dses: BTreeMap<String, Vec<String>>,
-    /// `"<name>/<type mnemonic of the query>"` → RRSIG values.
+    /// `"<name>/<type mnemonic>"` → RRSIG values, where the type is the
+    /// one the RRSIG covers (its first field; dnsdata-go UF-012).
     #[serde(rename = "rrsigs", skip_serializing_if = "BTreeMap::is_empty")]
     pub rrsigs: BTreeMap<String, Vec<String>>,
 }

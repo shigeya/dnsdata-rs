@@ -178,7 +178,9 @@ impl ResourceRecord {
     /// there is one, else the built-in encoder for A, NS, CNAME, SOA,
     /// PTR, DNAME, MX, TXT, AAAA, SRV and CAA. For any other type a
     /// record built by [`Self::with_rdata`] writes the octets it was
-    /// received as, and any other record writes nothing.
+    /// received as. Any other record fails with an RDATA format error
+    /// when `reg` has a factory for the type (the factory rejected the
+    /// value), and writes nothing when it has none.
     pub fn wire_body(&self, reg: &Registry, b: &mut Builder) -> Result<(), Error> {
         if let Some(raw) = self.generic_rdata()? {
             write_generic(b, &raw);
@@ -186,6 +188,16 @@ impl ResourceRecord {
         }
         if let Some(h) = self.handler(reg) {
             return h.wire_body(b);
+        }
+        if reg.lookup(self.rr_type).is_some() && self.received.is_none() {
+            // The registry knows the type but its factory rejected the
+            // value (a DNSKEY without key data, a DS without digest, …):
+            // writing nothing would make an empty RDATA out of it.
+            return Err(rdata(format!(
+                "{} value does not parse: {:?}",
+                rr_type_name(self.rr_type),
+                self.value
+            )));
         }
         let v = self.value.as_str();
         match self.rr_type {

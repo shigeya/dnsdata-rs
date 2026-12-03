@@ -364,14 +364,14 @@ fn rdata_mutants_do_not_panic() {
 }
 
 /// An RDATA the reader accepts reaches a fixed point after one round
-/// trip. Two kinds fail today, in all three siblings unless noted: a
+/// trip. One kind fails today, in all three siblings unless noted: a
 /// name with a label octet that presentation does not escape (white
 /// space, `.`; in dnsdata-rs also every octet above 0x7f, which becomes
-/// U+FFFD), and a DNSKEY / DS / NSEC3 whose key, digest or next hash is
-/// empty, which the handler encodes to no RDATA at all. Ignored until
-/// that is decided; run it to list them.
+/// U+FFFD). (A DNSKEY / DS / NSEC3 whose key, digest or next hash is
+/// empty no longer encodes to no RDATA: `wire_body` fails, so the round
+/// trip stops there.) Ignored until that is decided; run it to list them.
 #[test]
-#[ignore = "round-trip drift of unescaped label octets and empty key / digest / hash; undecided"]
+#[ignore = "round-trip drift of unescaped label octets; undecided"]
 fn rdata_round_trip_is_stable() {
     let (_, drift, inputs) = run_rdata_mutants();
     let report = drift.report("round-trip drift", inputs);
