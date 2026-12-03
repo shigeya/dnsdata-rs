@@ -9,8 +9,9 @@
 //!
 //! The crate builds both natively and for `wasm32-unknown-unknown`, so the
 //! same validator runs in a browser. It has no global state, never reads the
-//! system clock or a random source by itself, and never writes to stdout,
-//! stderr or the file system.
+//! system clock or a random source by itself (the one exception is DNSSEC
+//! key generation, behind the native-only `keygen` feature), and never
+//! writes to stdout, stderr or the file system.
 //!
 //! The modules mirror the packages of dnsdata-go: `types`, `wire`,
 //! `zone`, `dnssec`, `verifier`, and `resolver` (the response shape; the

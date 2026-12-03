@@ -11,12 +11,13 @@ repository = "https://github.com/shigeya/dnsdata-rs"
 authors = ["Shigeya Suzuki"]
 
 [workspace.dependencies]
-# Signature verification only: no default features, so no RNG
+# Verification and deterministic signing (RFC 6979 ECDSA, Ed25519, RSA
+# PKCS#1 v1.5), and PKCS#8 / PEM keys: no default features, so no RNG
 # (getrandom) is pulled in. Checked for wasm32-unknown-unknown.
-rsa = { version = "0.10", default-features = false, features = ["pkcs1v15"] }
-p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
-p384 = { version = "0.14", default-features = false, features = ["ecdsa"] }
-ed25519-dalek = { version = "3", default-features = false, features = ["fast"] }
+rsa = { version = "0.10", default-features = false, features = ["pkcs1v15", "encoding"] }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "alloc", "pkcs8", "pem"] }
+p384 = { version = "0.14", default-features = false, features = ["ecdsa", "alloc", "pkcs8", "pem"] }
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "pkcs8", "pem"] }
 sha1 = { version = "0.11", default-features = false }
 sha2 = { version = "0.11", default-features = false }
 serde = { version = "1", features = ["derive"] }

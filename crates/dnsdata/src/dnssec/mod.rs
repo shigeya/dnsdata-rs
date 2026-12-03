@@ -1,12 +1,13 @@
 //! DNSSEC records and their checks: DNSKEY, DS, RRSIG, NSEC, NSEC3 and
 //! NSEC3PARAM handlers, signature verification (RSA, ECDSA P-256 / P-384,
 //! Ed25519), DS digests, NSEC3 hashing, the RFC 4034 §6.2 digest target,
-//! key-mode checks over a [`Zone`] and its parent, and the root trust
-//! anchors.
+//! key-mode checks over a [`Zone`] and its parent, the root trust
+//! anchors, and in [`signer`] whole-zone signing.
 //!
-//! Mirrors dnsdata-go's `dnssec` package, for validation only: there is
-//! no signing, so nothing here needs a random source. Other differences
-//! of shape: the handlers are installed in a caller-owned [`Registry`]
+//! Mirrors dnsdata-go's `dnssec` package. Signing is deterministic
+//! (RFC 6979 ECDSA, Ed25519, RSA PKCS#1 v1.5), so nothing here needs a
+//! random source except key generation, which is behind the native-only
+//! `keygen` feature. Other differences of shape: the handlers are installed in a caller-owned [`Registry`]
 //! ([`Registry::register_dnssec_handlers`]) rather than a process-wide
 //! one; the [`Zone`] owns its registry and holds its parent as an `Arc`;
 //! the caller passes a clock as a function rather than the crate reading
@@ -27,6 +28,7 @@ mod nsec;
 mod nsec3;
 mod rrsig;
 mod sigcheck;
+pub mod signer;
 mod zone;
 
 pub use crate::zone::compare_canonical_names;

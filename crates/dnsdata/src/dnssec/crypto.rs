@@ -1,5 +1,5 @@
-//! Signature verification for the DNSSEC algorithms (verification only:
-//! nothing here needs a random source).
+//! Signature verification for the DNSSEC algorithms (nothing here needs
+//! a random source; signing is in [`super::signer`]).
 //!
 //! The outcome follows dnsdata-go's `DNSKey.Verify`: `Err` when the key
 //! data or the signature does not fit the algorithm in a way Go reports
