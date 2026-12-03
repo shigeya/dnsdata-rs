@@ -128,7 +128,12 @@ section with the other DESIGN files.
    `resolver::Error::Timeout` once it passes; the walk turns that into
    `Error::ChainTimeout`. When a deadline passes during failover between
    servers, the network clients report `Timeout` rather than an earlier
-   server's error.
+   server's error. The verifier keeps no deadline of its own (it has no
+   timer, which wasm32 would need from the host): a caller's own
+   `Resolver` or `ResolverFn` that has no deadline never answers
+   `Timeout`, so its validations do not end in `ChainTimeout`. Such a
+   caller bounds the walk itself, by its resolver answering
+   `resolver::Error::Timeout` or by dropping the future.
 7. *Caller-supplied trust anchors.* `dnssec::read_anchors(&str)` reads
    root-anchors JSON the caller has loaded; `builtin_root_anchors()` is the
    default. The library reads no file.
@@ -220,6 +225,11 @@ These are deliberate; results on the shared vectors are the same.
   853, certificate checked against the host); with `doh`, an `https://`
   URL. Without the flag the arguments and lines are Go's; the usage text
   differs.
+- `wire` has no `BuildQuery` / `RandomQueryID`: `dnsdata` reads no random
+  source (on wasm32 it must not depend on `getrandom`), so
+  `build_query_with_id` / `build_query_with_options` take the ID from the
+  caller. `dnsdata-net` draws a random ID per query; the browser's DoH
+  GET uses ID 0 (RFC 8484 §4.1).
 - A private key lives in `dnssec::signer::Key`, not in `dnssec::Dnskey`
   (which stays plain data with `Eq`): Go's `DNSKey.SetPrivateKey` +
   `DNSKey.Sign` is `Key::sign`, and `Key::dnskey()` is the public key.
