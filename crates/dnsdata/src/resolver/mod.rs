@@ -9,7 +9,10 @@
 //! with [`Response::rcode`] set.
 //!
 //! The network backends live outside this crate, which never touches a
-//! socket.
+//! socket. [`memory`] is an in-memory authority for tests and offline
+//! validation.
+
+pub mod memory;
 
 use std::fmt;
 
