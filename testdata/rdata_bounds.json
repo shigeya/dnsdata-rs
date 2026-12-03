@@ -1,0 +1,21 @@
+{
+  "description": "RDATA bounds vectors shared by dnsdata-go, dnsdata-js and dnsdata-rs. Each vector calls RDataToString(message, type, rdata, rdata_start) with message, rdata and rdata_start as given (rdata need not be a slice of message). A name in RDATA that runs past the end of the RDATA, and RDATA that does not lie within the message, must give an RDATA decode error and must not crash; an error vector has no presentation. Keep this file byte-identical in all three repositories.",
+  "vectors": [
+    {"name": "NS name past RDATA", "type": 2, "message": "016200", "rdata": "01", "rdata_start": 0, "error": true},
+    {"name": "CNAME name past RDATA", "type": 5, "message": "016200", "rdata": "01", "rdata_start": 0, "error": true},
+    {"name": "PTR name past RDATA", "type": 12, "message": "016200", "rdata": "01", "rdata_start": 0, "error": true},
+    {"name": "DNAME name past RDATA", "type": 39, "message": "016200", "rdata": "01", "rdata_start": 0, "error": true},
+    {"name": "MX exchange past RDATA", "type": 15, "message": "000a016200", "rdata": "000a01", "rdata_start": 0, "error": true},
+    {"name": "SRV target past RDATA", "type": 33, "message": "000100020003016200", "rdata": "00010002000301", "rdata_start": 0, "error": true},
+    {"name": "SOA rname past RDATA", "type": 6, "message": "0001620000000000000000000000000000000000000000", "rdata": "0001", "rdata_start": 0, "error": true},
+    {"name": "RRSIG signer past RDATA", "type": 46, "message": "00010d0200000e106a000000690000003039016200", "rdata": "00010d0200000e106a00000069000000303901", "rdata_start": 0, "error": true},
+    {"name": "NSEC next name past RDATA", "type": 47, "message": "016200", "rdata": "01", "rdata_start": 0, "error": true},
+    {"name": "RRSIG RDATA past message end", "type": 46, "message": "00010d0200000e106a00000069000000303900", "rdata": "00010d0200000e106a00000069000000303900aabb", "rdata_start": 0, "error": true},
+    {"name": "SOA RDATA past message end", "type": 6, "message": "00000000000100001c20", "rdata": "00000000000100001c2000000e10001275000000012c", "rdata_start": 0, "error": true},
+    {"name": "NSEC RDATA past message end", "type": 47, "message": "00", "rdata": "000006400000000003", "rdata_start": 0, "error": true},
+    {"name": "NS RDATA start past message end", "type": 2, "message": "00", "rdata": "00", "rdata_start": 5, "error": true},
+    {"name": "NS compressed to an earlier name", "type": 2, "message": "076578616d706c6500026e73c000", "rdata": "026e73c000", "rdata_start": 9, "presentation": "ns.example.", "error": false},
+    {"name": "MX exchange ends at RDATA end", "type": 15, "message": "000a046d61696c00", "rdata": "000a046d61696c00", "rdata_start": 0, "presentation": "10 mail.", "error": false},
+    {"name": "NSEC next name compressed", "type": 47, "message": "016200c00000064000000000030000", "rdata": "c0000006400000000003", "rdata_start": 3, "presentation": "b. A RRSIG NSEC", "error": false}
+  ]
+}

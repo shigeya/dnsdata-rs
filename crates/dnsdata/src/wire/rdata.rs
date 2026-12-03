@@ -84,26 +84,46 @@ struct RData<'a> {
 }
 
 impl RData<'_> {
-    /// The message offset `offset` octets into the RDATA; an error rather
-    /// than an overflow when the caller passes an impossible start.
-    fn offset(&self, offset: usize, what: &str) -> Result<usize, Error> {
+    /// The offset just past the RDATA in the message, or an error when the
+    /// RDATA does not lie within the message.
+    fn end(&self) -> Result<usize, Error> {
         self.start
-            .checked_add(offset)
-            .ok_or_else(|| Error::RData(format!("{what}: rdata offset out of range")))
+            .checked_add(self.rdata.len())
+            .filter(|&end| end <= self.msg.len())
+            .ok_or_else(|| {
+                Error::RData(format!(
+                    "rdata at offset {} ({} octets) outside the {}-octet message",
+                    self.start,
+                    self.rdata.len(),
+                    self.msg.len()
+                ))
+            })
     }
 
-    /// The name at `offset` into the RDATA, and the message offset after it.
+    /// The name at `offset` into the RDATA, and the message offset after
+    /// it. The name may follow compression pointers out of the RDATA, but
+    /// as it appears in the RDATA it must end within it.
     fn name(&self, offset: usize, what: &str) -> Result<(String, usize), Error> {
-        parse_domain_name(self.msg, self.offset(offset, what)?)
-            .map_err(|e| Error::RData(format!("{what}: {e}")))
+        // end() first: once the RDATA lies within the message, start +
+        // offset (offset never past the RDATA) cannot overflow.
+        self.end()?;
+        self.name_at(self.start + offset, what)
     }
 
-    /// The message octets from `from` to the end of the RDATA.
-    fn tail(&self, from: usize, what: &str) -> Result<&[u8], Error> {
-        let end = self.offset(self.rdata.len(), what)?;
-        self.msg
-            .get(from..end)
-            .ok_or_else(|| Error::RData(format!("{what} extends past rdata")))
+    /// [`Self::name`] at message offset `pos`.
+    fn name_at(&self, pos: usize, what: &str) -> Result<(String, usize), Error> {
+        let end = self.end()?;
+        let (name, next) =
+            parse_domain_name(self.msg, pos).map_err(|e| Error::RData(format!("{what}: {e}")))?;
+        if next > end {
+            return Err(Error::RData(format!("{what} extends past rdata")));
+        }
+        Ok((name, next))
+    }
+
+    /// The message octets from `from` (within the RDATA) to its end.
+    fn tail(&self, from: usize) -> Result<&[u8], Error> {
+        Ok(&self.msg[from..self.end()?])
     }
 }
 
@@ -183,12 +203,10 @@ pub(crate) fn txt_quote(s: &[u8]) -> String {
 
 fn decode_soa(at: &RData<'_>) -> Result<String, Error> {
     let (mname, next) = at.name(0, "SOA mname")?;
-    let (rname, next) =
-        parse_domain_name(at.msg, next).map_err(|e| Error::RData(format!("SOA rname: {e}")))?;
+    let (rname, next) = at.name_at(next, "SOA rname")?;
     let fixed = at
-        .tail(next, "SOA fixed fields")
-        .ok()
-        .and_then(|t| t.get(..SOA_FIXED_LENGTH))
+        .tail(next)?
+        .get(..SOA_FIXED_LENGTH)
         .ok_or_else(|| Error::RData("SOA fixed fields truncated".to_owned()))?;
     let [serial, refresh, retry, expire, minimum] = [0, 4, 8, 12, 16].map(|off| be32(fixed, off));
     Ok(format!(
@@ -254,7 +272,7 @@ fn decode_rrsig(at: &RData<'_>) -> Result<String, Error> {
         return Err(too_short("RRSIG", r.len()));
     }
     let (signer, next) = at.name(RRSIG_FIXED_LENGTH, "RRSIG signer")?;
-    let signature = at.tail(next, "RRSIG signer")?;
+    let signature = at.tail(next)?;
     Ok(format!(
         "{} {} {} {} {} {} {} {signer} {}",
         rr_type_name(be16(r, 0)),
@@ -268,11 +286,9 @@ fn decode_rrsig(at: &RData<'_>) -> Result<String, Error> {
     ))
 }
 
-/// Unlike dnsdata-go, a next name that runs past the RDATA is an error
-/// here; Go indexes out of range in that case.
 fn decode_nsec(at: &RData<'_>) -> Result<String, Error> {
     let (next_domain, next) = at.name(0, "NSEC next")?;
-    let bitmap = at.tail(next, "NSEC next")?;
+    let bitmap = at.tail(next)?;
     let rr_types =
         decode_type_bitmap(bitmap).map_err(|e| Error::RData(format!("NSEC bitmap: {e}")))?;
     let mut parts = vec![next_domain];
