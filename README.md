@@ -3,10 +3,90 @@
 DNS wire format, zone data and DNSSEC chain validation in Rust, for native
 programs and for the browser (`wasm32-unknown-unknown`).
 
-**Status: in progress.** The library, the network resolvers (plain DNS,
-DNS over TLS and DNS over HTTPS), the browser bindings and `dnsview` are
-ported from dnsdata-go. See [DESIGN.md](./DESIGN.md) for the API and how it
-meets the shared contract.
+> **Status: pre-release (`0.0.0`).** The library, the network resolvers
+> (plain DNS, DNS over TLS and DNS over HTTPS), the browser bindings and
+> `dnsview` are ported from dnsdata-go and have its features; the version
+> becomes that of dnsdata-go and dnsdata-js when the three are released
+> together. Not published to crates.io; depend on the git repository.
+
+See [DESIGN.md](./DESIGN.md) for the API and how it meets the shared
+contract, and [CHANGELOG.md](./CHANGELOG.md) for the changes.
+
+## Installation
+
+The crates are not published to crates.io. Depend on a tag of this
+repository:
+
+```toml
+[dependencies]
+dnsdata = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.14.0" }
+dnsdata-net = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.14.0" }
+```
+
+`dnsdata-net` is needed only for the native network resolvers. The
+`signer` feature of `dnsdata` (zone signing and PKCS #8 keys) is on by
+default; `keygen` (fresh keys, native only) is off.
+
+Install `dnsview` with:
+
+```sh
+cargo install --git https://github.com/shigeya/dnsdata-rs dnsview
+```
+
+## Usage
+
+### Native
+
+Validate a name over DNS over HTTPS (the default providers are Cloudflare,
+then Google) against the built-in IANA root anchors. The verifier's
+futures are not `Send`, so one thread runs them. The full program is
+[`crates/dnsdata-net/examples/validate.rs`](./crates/dnsdata-net/examples/validate.rs).
+
+```rust
+use std::time::{Duration, Instant};
+
+use dnsdata::types::TYPE_A;
+use dnsdata::verifier::Verifier;
+use dnsdata_net::doh;
+
+let client = doh::Client::builder().build();
+let verifier = Verifier::builder()
+    .resolver(client.resolver(Some(Instant::now() + Duration::from_secs(10))))
+    .clock(unix_seconds) // the caller's clock, Unix seconds
+    .build()?;
+let result = verifier.validate("example.com.", TYPE_A).await?;
+println!("{}", result.to_json()); // dnsdata-go's Result JSON
+```
+
+`dnsdata_net::auth::Client` queries named servers over UDP / TCP instead,
+and `dnsdata_net::dot::Client` over TLS.
+
+### Browser
+
+`crates/dnsdata-wasm` exports `Verifier` and `dohResolver` to JavaScript
+(wasm-bindgen), with the option names of dnsdata-js's `VerifierOptions`.
+Queries are `fetch` GETs (RFC 8484).
+
+```js
+const verifier = new Verifier({ resolver: dohResolver({}) });
+const result = await verifier.validate("example.com.", 1); // 1 = A
+console.log(result.verdict); // "secure", "insecure", "bogus", …
+```
+
+`trustAnchors` (root-anchors JSON), `now` (`() => Date`) and
+`zoneHandlers` are optional; `validate` takes an `AbortSignal` third, and
+`validateJson` resolves to the JSON text.
+
+### dnsview
+
+```
+dnsview -server ADDR [-transport udp|dot|doh] [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-timeout 10s] NAME...
+```
+
+Validates each NAME against one server and prints each result as one line
+of JSON, as dnsdata-go's `dnsview` does. `-server` is `ip[:port]` for
+`udp` (TCP on truncation), `host[:port]` for `dot`, and an `https://` URL
+for `doh`. `dnsview -h` lists the flags.
 
 ## Sibling implementations
 

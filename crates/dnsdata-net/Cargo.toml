@@ -7,6 +7,8 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+# Not published to crates.io: depend on the git repository by tag.
+publish = false
 
 # Sockets do not exist on wasm32-unknown-unknown: there the crate is empty
 # (the browser resolver is dnsdata-wasm's fetch-based DoH), so the

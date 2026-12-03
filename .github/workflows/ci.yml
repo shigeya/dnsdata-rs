@@ -48,7 +48,6 @@ jobs:
         with:
           repository: shigeya/dnsdata-go
           path: dnsdata-go
-      # testdata/ must stay byte-identical to dnsdata-go's copy.
-      - run: cmp dnsdata-go/testdata/rdata_roundtrip.json testdata/rdata_roundtrip.json
-      - run: diff -r dnsdata-go/testdata/signed testdata/signed
-      - run: diff -r dnsdata-go/testdata/bind testdata/bind
+      # testdata/ must stay byte-identical to dnsdata-go's copy: the same
+      # files (all twelve are shared), with the same bytes.
+      - run: diff -r dnsdata-go/testdata testdata
