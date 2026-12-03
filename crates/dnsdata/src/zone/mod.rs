@@ -18,7 +18,7 @@ mod records;
 mod registry;
 mod rr;
 mod svcb;
-mod text;
+pub(crate) mod text;
 mod tlsa;
 
 pub use canonical::compare_canonical_names;

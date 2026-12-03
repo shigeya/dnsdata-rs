@@ -13,10 +13,11 @@
 //! stderr or the file system.
 //!
 //! The modules mirror the packages of dnsdata-go and are added one by
-//! one: `types`, `wire` and `zone` so far; `dnssec`, `verifier` and
+//! one: `types`, `wire`, `zone` and `dnssec` so far; `verifier` and
 //! `resolver` follow.
 
 mod codec;
+pub mod dnssec;
 pub mod types;
 pub mod wire;
 pub mod zone;

@@ -6,14 +6,14 @@ use std::net::IpAddr;
 
 /// RE2's `\s`: space, tab, LF, FF, CR (the same set as
 /// `u8::is_ascii_whitespace`).
-pub(super) fn is_re_space(c: char) -> bool {
+pub(crate) fn is_re_space(c: char) -> bool {
     c.is_ascii_whitespace()
 }
 
 /// Go's `strings.ToLower`: each character mapped on its own to its
 /// simple lower case. `str::to_lowercase` differs: it maps U+0130 to two
 /// characters and a word-final Σ to ς.
-pub(super) fn go_to_lower(s: &str) -> String {
+pub(crate) fn go_to_lower(s: &str) -> String {
     s.chars()
         .map(|c| c.to_lowercase().next().unwrap_or(c))
         .collect()
@@ -22,7 +22,7 @@ pub(super) fn go_to_lower(s: &str) -> String {
 /// `strconv.ParseUint(s, 10, bits)` with `max` = 2^bits - 1: `None` for
 /// an empty string, a character that is not an ASCII digit (a sign
 /// included), or a value above `max`.
-pub(super) fn parse_decimal(s: &str, max: u64) -> Option<u64> {
+pub(crate) fn parse_decimal(s: &str, max: u64) -> Option<u64> {
     if !is_digits(s) {
         return None;
     }
@@ -63,7 +63,7 @@ pub(super) fn ipv6_octets(ip: IpAddr) -> Option<[u8; 16]> {
 /// Splits `s` as the RE2 pattern `^(\S+)\s+` does: a token that starts
 /// `s`, then at least one `\s`. Returns the token and the text after the
 /// run of `\s` (which starts with a non-space or is empty).
-pub(super) fn take_token(s: &str) -> Option<(&str, &str)> {
+pub(crate) fn take_token(s: &str) -> Option<(&str, &str)> {
     let end = s.find(is_re_space)?;
     if end == 0 {
         return None;
@@ -88,7 +88,7 @@ pub(super) fn leading_digits(s: &str) -> Option<&str> {
 }
 
 /// Whether `s` is a non-empty run of ASCII digits (`^\d+$` on a token).
-pub(super) fn is_digits(s: &str) -> bool {
+pub(crate) fn is_digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit())
 }
 
@@ -100,7 +100,7 @@ pub(super) fn first_field(s: &str) -> &str {
 
 /// `s` without ASCII spaces, tabs, CR and LF: undoes the soft wrapping
 /// of long hex or base64 values.
-pub(super) fn strip_ascii_whitespace(s: &str) -> String {
+pub(crate) fn strip_ascii_whitespace(s: &str) -> String {
     s.chars()
         .filter(|c| !matches!(c, ' ' | '\t' | '\n' | '\r'))
         .collect()

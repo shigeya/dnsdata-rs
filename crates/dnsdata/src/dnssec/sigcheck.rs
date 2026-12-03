@@ -1,0 +1,216 @@
+//! The outcome of checking one RRSIG, and why it failed.
+
+use std::fmt;
+
+use super::error::join;
+use super::{Dnskey, Error, KeyVerifyMode, Rrsig, Zone};
+
+/// The outcome of checking one RRSIG ([`Zone::check_rrsig`]). Its string
+/// form is the kebab-case name the verifier writes in JSON.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SigStatus {
+    /// The signature verified (in the requested key mode).
+    Verified,
+    /// The zone's clock is after the expiration.
+    Expired,
+    /// The zone's clock is before the inception.
+    NotYetValid,
+    /// The signing key's algorithm is not implemented.
+    UnsupportedAlgorithm,
+    /// No DNSKEY at the signer has the RRSIG's key tag and algorithm, or
+    /// none of them is accepted in the requested [`KeyVerifyMode`].
+    NoMatchingKey,
+    /// The signature does not verify under any accepted key, or the key
+    /// or signature is malformed, or the covered RRset is absent.
+    Invalid,
+}
+
+impl SigStatus {
+    /// `"verified"`, `"expired"`, `"not-yet-valid"`,
+    /// `"unsupported-algorithm"`, `"no-matching-key"` or `"invalid"`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Verified => "verified",
+            Self::Expired => "expired",
+            Self::NotYetValid => "not-yet-valid",
+            Self::UnsupportedAlgorithm => "unsupported-algorithm",
+            Self::NoMatchingKey => "no-matching-key",
+            Self::Invalid => "invalid",
+        }
+    }
+
+    /// Whether this is [`SigStatus::Verified`].
+    pub fn is_verified(self) -> bool {
+        self == Self::Verified
+    }
+}
+
+impl fmt::Display for SigStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// The outcome of checking one RRSIG of an RRset
+/// ([`Zone::check_rrset`]); `error` is set when the check could not be
+/// carried out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SigResult {
+    /// The RRSIG checked.
+    pub rrsig: Rrsig,
+    /// Its status.
+    pub status: SigStatus,
+    /// The error met, if any.
+    pub error: Option<Error>,
+}
+
+/// RFC 4035 §5.3.3 "any valid" over `results`: `Ok(true)` when one
+/// verified, otherwise the first error met, or `Ok(false)`. This is what
+/// [`Zone::verify_rrset`] gives for the same RRset.
+pub fn rrset_verified(results: &[SigResult]) -> Result<bool, Error> {
+    if results.iter().any(|r| r.status.is_verified()) {
+        return Ok(true);
+    }
+    match results.iter().find_map(|r| r.error.clone()) {
+        Some(e) => Err(e),
+        None => Ok(false),
+    }
+}
+
+impl Zone {
+    /// Checks one RRSIG against the RRset it covers and says why it
+    /// failed. The checks run in this order, the first failing one
+    /// deciding: the validity window (only with a clock); the keys at the
+    /// signer with the key tag and algorithm; the key mode, which keeps
+    /// the keys it accepts ([`SigStatus::NoMatchingKey`] when none is
+    /// left); the signature, which verifies under any one of the
+    /// remaining keys, or else takes the status and error of the first.
+    pub fn check_rrsig(
+        &self,
+        name: &str,
+        type_covered: u16,
+        rrsig: &Rrsig,
+        mode: KeyVerifyMode,
+    ) -> (SigStatus, Option<Error>) {
+        if let Some(s) = self.validity_status(rrsig) {
+            return (s, None);
+        }
+        let candidates = self.find_dnskeys(&rrsig.signer, rrsig.key_tag, rrsig.algorithm);
+        let (keys, err) = self.keys_for_mode(candidates, mode);
+        if keys.is_empty() {
+            return (SigStatus::NoMatchingKey, err);
+        }
+        match self.create_digest_target(rrsig, name, type_covered) {
+            Err(e) => (SigStatus::Invalid, Some(e)),
+            Ok(None) => (SigStatus::Invalid, None),
+            Ok(Some(target)) => verify_with_any(&keys, &target, &rrsig.signature),
+        }
+    }
+
+    /// Checks every RRSIG over (`name`, `type_covered`), from `signer`
+    /// only when given, and returns one result per RRSIG in zone order.
+    /// Unlike [`Zone::verify_rrset`] it does not stop at the first that
+    /// verifies.
+    pub fn check_rrset(
+        &self,
+        name: &str,
+        type_covered: u16,
+        mode: KeyVerifyMode,
+        signer: Option<&str>,
+    ) -> Vec<SigResult> {
+        self.find_rrsigs(name, type_covered, signer)
+            .into_iter()
+            .map(|rrsig| {
+                let (status, error) = self.check_rrsig(name, type_covered, &rrsig, mode);
+                SigResult {
+                    rrsig,
+                    status,
+                    error,
+                }
+            })
+            .collect()
+    }
+
+    /// Where the clock stands against the RRSIG's window (both ends
+    /// inclusive): `None` inside it, or without a clock.
+    fn validity_status(&self, rrsig: &Rrsig) -> Option<SigStatus> {
+        let now = self.now()?;
+        if now < rrsig.inception {
+            Some(SigStatus::NotYetValid)
+        } else if now > rrsig.expire {
+            Some(SigStatus::Expired)
+        } else {
+            None
+        }
+    }
+
+    /// The candidate keys `mode` accepts as signers, with the first error
+    /// met while deciding. No key's SEP flag is consulted.
+    ///
+    /// - `None`: every key.
+    /// - `Ksk`: the authenticated KSKs.
+    /// - `Zsk`: every key, when the DNSKEY RRset at the signer (which
+    ///   holds them all) verifies in `Ksk` mode; otherwise none.
+    /// - `Csk`: as `Zsk`, or else the authenticated KSKs.
+    fn keys_for_mode(
+        &self,
+        keys: Vec<Dnskey>,
+        mode: KeyVerifyMode,
+    ) -> (Vec<Dnskey>, Option<Error>) {
+        let Some(first) = keys.first() else {
+            return (keys, None);
+        };
+        match mode {
+            KeyVerifyMode::None => (keys, None),
+            KeyVerifyMode::Ksk => self.authenticated_ksks(keys),
+            KeyVerifyMode::Zsk => match self.verify_zsk(first) {
+                Ok(true) => (keys, None),
+                Ok(false) => (Vec::new(), None),
+                Err(e) => (Vec::new(), Some(e)),
+            },
+            KeyVerifyMode::Csk => {
+                let zsk_err = match self.verify_zsk(first) {
+                    Ok(true) => return (keys, None),
+                    Ok(false) => None,
+                    Err(e) => Some(e),
+                };
+                let (ksks, err) = self.authenticated_ksks(keys);
+                (ksks, join(zsk_err, err))
+            }
+        }
+    }
+
+    /// The keys that are authenticated KSKs, with the first error met.
+    fn authenticated_ksks(&self, keys: Vec<Dnskey>) -> (Vec<Dnskey>, Option<Error>) {
+        let mut first_err = None;
+        let ksks = keys
+            .into_iter()
+            .filter(|k| match self.verify_ksk(k) {
+                Ok(ok) => ok,
+                Err(e) => {
+                    first_err.get_or_insert(e);
+                    false
+                }
+            })
+            .collect();
+        (ksks, first_err)
+    }
+}
+
+/// Checks `signature` over `data` under each key in turn: verified as
+/// soon as one verifies, otherwise the status and error of the first.
+fn verify_with_any(keys: &[Dnskey], data: &[u8], signature: &[u8]) -> (SigStatus, Option<Error>) {
+    let mut first = None;
+    for k in keys {
+        let outcome = k.verify(data, signature);
+        if outcome == Ok(true) {
+            return (SigStatus::Verified, None);
+        }
+        first.get_or_insert(outcome);
+    }
+    match first {
+        Some(Err(e)) if e.is_unsupported_algorithm() => (SigStatus::UnsupportedAlgorithm, Some(e)),
+        Some(Err(e)) => (SigStatus::Invalid, Some(e)),
+        _ => (SigStatus::Invalid, None),
+    }
+}

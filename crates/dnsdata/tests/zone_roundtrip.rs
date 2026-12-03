@@ -12,17 +12,9 @@ use dnsdata::zone::{Registry, ResourceRecord};
 use serde::Deserialize;
 
 /// Types whose presentation form needs a handler this crate does not
-/// have yet: the DNSSEC types (the `dnssec` module) and the extended
-/// zone types. Their generic form is still checked.
-const TYPES_WITHOUT_HANDLER: [u16; 13] = [
-    types::TYPE_DNSKEY,
-    types::TYPE_CDNSKEY,
-    types::TYPE_DS,
-    types::TYPE_CDS,
-    types::TYPE_RRSIG,
-    types::TYPE_NSEC,
-    types::TYPE_NSEC3,
-    types::TYPE_NSEC3PARAM,
+/// have yet: the extended zone types. Their generic form is still
+/// checked.
+const TYPES_WITHOUT_HANDLER: [u16; 5] = [
     types::TYPE_SSHFP,
     types::TYPE_OPENPGPKEY,
     types::TYPE_URI,
@@ -31,7 +23,7 @@ const TYPES_WITHOUT_HANDLER: [u16; 13] = [
 ];
 /// The vectors whose presentation form is checked now (all but the
 /// types above).
-const PRESENTATION_CHECKED: usize = 26;
+const PRESENTATION_CHECKED: usize = 37;
 
 #[derive(Deserialize)]
 struct Vectors {
@@ -60,7 +52,8 @@ fn round_trip(v: &Vector, value: String, reg: &Registry) -> String {
 
 #[test]
 fn rdata_round_trips_through_presentation_and_generic_forms() {
-    let reg = Registry::with_zone_handlers();
+    let mut reg = Registry::with_zone_handlers();
+    reg.register_dnssec_handlers();
     let mut presentation_checked = 0;
     for v in vectors() {
         let data = hex(&v.rdata);

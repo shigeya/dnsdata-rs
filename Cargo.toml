@@ -13,7 +13,7 @@ authors = ["Shigeya Suzuki"]
 [workspace.dependencies]
 # Signature verification only: no default features, so no RNG
 # (getrandom) is pulled in. Checked for wasm32-unknown-unknown.
-rsa = { version = "0.10", default-features = false }
+rsa = { version = "0.10", default-features = false, features = ["pkcs1v15"] }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 p384 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 ed25519-dalek = { version = "3", default-features = false, features = ["fast"] }

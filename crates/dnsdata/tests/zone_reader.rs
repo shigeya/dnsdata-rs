@@ -317,7 +317,8 @@ fn records_canonical_reports_an_encode_error() {
 /// comments) read in full, and their records encode.
 #[test]
 fn shared_signed_zones_read_and_encode() {
-    let reg = Registry::with_zone_handlers();
+    let mut reg = Registry::with_zone_handlers();
+    reg.register_dnssec_handlers();
     for file in [
         "signed/root.zone",
         "signed/test.zone",
@@ -327,6 +328,8 @@ fn shared_signed_zones_read_and_encode() {
         let lines = text.lines().filter(|l| !l.trim().is_empty()).count();
         let z = read(&text);
         assert_eq!(z.len(), lines, "{file}");
-        assert!(z.records_canonical(&reg).is_ok(), "{file}");
+        // No two records encode alike, so canonical order keeps them all.
+        let canonical = z.records_canonical(&reg).expect(file);
+        assert_eq!(canonical.len(), lines, "{file}");
     }
 }
