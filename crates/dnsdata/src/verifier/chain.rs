@@ -16,7 +16,7 @@ use super::{
     ValidationResult, Verdict, Verifier, WildcardInfo, ZoneStep,
 };
 use crate::codec::hex_decode;
-use crate::dnssec::{Dnskey, Ds, KeyVerifyMode, RootAnchors, Zone, equal_canonical_names};
+use crate::dnssec::{Dnskey, Ds, KeyVerifyMode, RootAnchors, Rrsig, Zone, equal_canonical_names};
 use crate::resolver;
 use crate::types::{TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
 use crate::zone::ResourceRecord;
@@ -549,7 +549,7 @@ fn apply_records(
             TYPE_DS => add_evidence(ev.dses.entry(rr.label.clone()).or_default(), &rr.value),
             TYPE_RRSIG => add_evidence(
                 ev.rrsigs
-                    .entry(format!("{}/{}", rr.label, rr_type_name(qtype)))
+                    .entry(format!("{}/{}", rr.label, rrsig_covered_name(z, rr, qtype)))
                     .or_default(),
                 &rr.value,
             ),
@@ -571,6 +571,17 @@ fn add_evidence(list: &mut Vec<String>, value: &str) {
     if !list.iter().any(|v| v == value) {
         list.push(value.to_string());
     }
+}
+
+/// The type an RRSIG covers, the type part of its evidence key, so that
+/// the signatures of one RRset share a key whatever query carried them
+/// (dnsdata-go UF-012). An RRSIG whose value does not parse keeps the
+/// query type, the key used before.
+fn rrsig_covered_name(z: &Zone, rr: &ResourceRecord, qtype: u16) -> String {
+    let covered = z
+        .handler(rr)
+        .and_then(|h| h.as_any().downcast_ref::<Rrsig>().map(|s| s.type_covered));
+    rr_type_name(covered.unwrap_or(qtype))
 }
 
 /// Every root DNSKEY whose DS digest matches a trust anchor (the SEP flag

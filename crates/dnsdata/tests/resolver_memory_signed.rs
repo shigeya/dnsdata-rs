@@ -480,6 +480,50 @@ fn evidence_holds_each_record_once() {
     }
 }
 
+/// Go `TestHierarchy_EvidenceRRSIGKeyNamesTheCoveredType` (UF-012): an
+/// RRSIG in the evidence is keyed by its owner and the type it covers,
+/// not by the type of the query whose answer carried it.
+#[test]
+fn evidence_rrsig_key_names_the_covered_type() {
+    let h = build_hierarchy(None);
+    let base = verifier(&h, &h.leaf, NOW);
+    let n3 = build_hierarchy(Some(Nsec3Options::default()));
+    let nsec3 = verifier(&n3, &n3.leaf, NOW);
+    let cases = [
+        (
+            &base,
+            "alias.example.test.",
+            TYPE_A,
+            "alias.example.test./CNAME",
+        ),
+        (
+            &base,
+            "www.example.test.",
+            TYPE_MX,
+            "www.example.test./NSEC",
+        ),
+        (&base, "www.example.test.", TYPE_A, "www.example.test./NSEC"),
+        (&nsec3, "nope.example.test.", TYPE_A, ""),
+    ];
+    for (v, qname, qtype, want_key) in cases {
+        let rrsigs = validate(v, qname, qtype).evidence.rrsigs;
+        if !want_key.is_empty() {
+            let keys: Vec<_> = rrsigs.keys().collect();
+            assert!(
+                rrsigs.get(want_key).is_some_and(|v| !v.is_empty()),
+                "{qname}/{qtype}: no RRSIGs under {want_key}; keys {keys:?}"
+            );
+        }
+        for (key, values) in &rrsigs {
+            let covered = key.split_once('/').map(|(_, t)| t);
+            for value in values {
+                let first = value.split(' ').next();
+                assert_eq!(covered, first, "{qname}/{qtype}: {value:?} under {key:?}");
+            }
+        }
+    }
+}
+
 /// Go `TestHierarchy_DNAMEUnderOptOut`: a name below a DNAME is not a
 /// zone cut (RFC 6672 §2.4), so an opt-out NSEC3 covering its hash must
 /// not prove "no DS" for it. The DNAME hop is followed and the missing
