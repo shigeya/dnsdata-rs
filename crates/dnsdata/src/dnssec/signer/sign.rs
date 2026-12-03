@@ -14,6 +14,7 @@ use crate::types::{
     CLASS_IN, TYPE_DNSKEY, TYPE_DS, TYPE_NSEC, TYPE_NSEC3, TYPE_NSEC3PARAM, TYPE_RRSIG,
     rr_type_name,
 };
+use crate::wire::is_fully_qualified;
 use crate::zone::text::go_to_lower;
 use crate::zone::{ResourceRecord, Zone};
 
@@ -94,7 +95,8 @@ pub fn sign_zone(z: &Zone, apex: &str, keys: &[Key], opts: &Options) -> Result<Z
 }
 
 fn check_sign_args(apex: &str, keys: &[Key], opts: &Options) -> Result<Window, Error> {
-    if !apex.ends_with('.') {
+    // `example\.` is relative (UF-014)
+    if !is_fully_qualified(apex) {
         return Err(signer_err(format!("apex {apex:?} is not fully qualified")));
     }
     if keys.is_empty() {

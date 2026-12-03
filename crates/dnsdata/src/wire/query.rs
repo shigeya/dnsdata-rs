@@ -4,7 +4,7 @@
 //! random transaction ID. This crate never reads a random source, so the
 //! caller passes the ID; a resolver that needs a random one draws it.
 
-use super::{Builder, Edns, Error, domain_name_to_wire};
+use super::{Builder, Edns, Error, domain_name_to_wire, is_fully_qualified};
 use crate::types::CLASS_IN;
 
 /// The "recursion desired" header bit (RFC 1035 §4.1.1).
@@ -72,7 +72,8 @@ pub fn build_query_with_options(
 fn ensure_fqdn(name: &str) -> String {
     match name {
         "" => ".".to_owned(),
-        n if n.ends_with('.') => n.to_owned(),
+        // `a\.` is relative (UF-014)
+        n if is_fully_qualified(n) => n.to_owned(),
         n => format!("{n}."),
     }
 }

@@ -3,7 +3,7 @@
 
 use super::Error;
 use super::error::presentation;
-use crate::wire::split_labels;
+use crate::wire::{split_labels, trim_final_dot};
 use crate::zone::text::{go_to_lower, is_digits, parse_decimal, take_token};
 
 /// Whether `a` and `b` are the same name in DNSSEC canonical order:
@@ -58,8 +58,9 @@ pub fn last_n_labels(name: &str, n: usize) -> String {
     format!("{}.", labels[labels.len() - n..].join("."))
 }
 
+/// `name` without a final dot that is not escaped (UF-014).
 fn trim_root(name: &str) -> &str {
-    name.strip_suffix('.').unwrap_or(name)
+    trim_final_dot(name)
 }
 
 /// The labels of `name`, lower-cased, left-most first, split at the dots

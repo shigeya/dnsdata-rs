@@ -58,7 +58,12 @@ first release.
   that is not escaped ends a label. So every name survives decode →
   encode, and canonical order compares the octets with only the ASCII
   letters lower-cased. `wire::split_labels`, `wire::unescape_label`,
-  `wire::is_fully_qualified` and `wire::Error::BadEscape`.
+  `wire::is_fully_qualified` and `wire::Error::BadEscape`. A name whose
+  last label ends in an escaped dot (`a\.`) is relative wherever a name
+  is checked for being absolute (the query builder, `$ORIGIN`, the
+  owners of `Zone::read_string`, key owners, the `sign_zone` apex, the
+  memory authority's apex and `dnssec::equal_canonical_names`);
+  `wire::trim_final_dot`.
 - The default DoH providers are asked Cloudflare first, then Google, the
   order of dnsdata-go, which dnsdata-js now follows too (UF-018; it
   asked Google first). dnsdata-rs leaves Quad9 out (below).

@@ -27,7 +27,7 @@ pub use edns::{
     EDNS_OPTION_NSID, EDNS_OPTION_PADDING, Edns, EdnsOption, OPT_TYPE_CODE, decode_opt,
 };
 pub use error::Error;
-pub use escape::{is_fully_qualified, split_labels, unescape_label};
+pub use escape::{is_fully_qualified, split_labels, trim_final_dot, unescape_label};
 pub use message::{Header, Question, RawMessage, RawRR, parse_message};
 pub use name::{domain_name_to_wire, domain_name_to_wire_preserve_case, wire_to_domain_name};
 pub use name_decompress::parse_domain_name;
