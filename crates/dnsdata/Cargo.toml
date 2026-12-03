@@ -51,6 +51,10 @@ required-features = ["signer"]
 name = "go_parity_signer"
 required-features = ["signer"]
 
+[[test]]
+name = "resolver_memory_signed"
+required-features = ["signer"]
+
 [dev-dependencies]
 # The tests sign fixtures with deterministic P-256 keys (RFC 6979 nonces,
 # no random source), as dnsdata-go's tests sign with fresh keys.

@@ -1,14 +1,14 @@
-//! dnsdata-go `resolver/memory`: `vectors_test.go`, `memory_test.go` and
-//! the NSEC cases of `alias_test.go`.
+//! dnsdata-go `resolver/memory`: `vectors_test.go` and the cases of
+//! `memory_test.go` that the shared vectors can serve.
 //!
 //! dnsdata-go builds its hierarchy with `dnssec/signer` from fixed BIND
 //! keys; the shared vectors in `testdata/signed/` are that same hierarchy,
 //! signed for 2026-01-01..2036-01-01, so the tests here read those files.
-//! Not ported until the signer is (they sign zones at run time): the NSEC3
-//! and opt-out hierarchies, the alias leaf of `alias_test.go`, and the
-//! short-lived signature of `TestHierarchy_ExpiredSignatureIsBogus` (the
-//! shared cases check expiry by the clock instead). Rust has no context,
-//! so `TestAuthority_CanceledContext` has no counterpart.
+//! The tests that sign zones at run time (the NSEC3 and opt-out
+//! hierarchies, `alias_test.go`, the short-lived signature, print and read
+//! back) are in `resolver_memory_signed.rs`, which needs the `signer`
+//! feature. Rust has no context, so `TestAuthority_CanceledContext` has no
+//! counterpart.
 
 mod common;
 
