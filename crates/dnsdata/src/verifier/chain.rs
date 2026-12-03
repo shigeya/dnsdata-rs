@@ -22,6 +22,7 @@ use crate::dnssec::{
 };
 use crate::resolver;
 use crate::types::{TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
+use crate::wire::{is_fully_qualified, split_labels};
 use crate::zone::ResourceRecord;
 
 /// The most CNAME / DNAME redirects one validation follows. RFC 1035
@@ -744,7 +745,7 @@ fn descendant_zones(qname: &str) -> Vec<String> {
     if q == "." {
         return Vec::new();
     }
-    let labels: Vec<&str> = q[..q.len() - 1].split('.').collect();
+    let labels = split_labels(&q); // escaped dots stay in their label (UF-014)
     (0..labels.len())
         .rev()
         .map(|i| format!("{}.", labels[i..].join(".")))
@@ -757,5 +758,6 @@ pub(super) fn normalize_qname(s: &str) -> String {
     if s.is_empty() {
         return ".".to_string();
     }
-    if s.ends_with('.') { s } else { s + "." }
+    // `a\.` is relative (UF-014)
+    if is_fully_qualified(&s) { s } else { s + "." }
 }

@@ -50,6 +50,15 @@ first release.
 - `ResourceRecord::wire_body` fails with an RDATA format error when the
   type's handler rejects the value and the record holds no received
   octets (UF-013), instead of writing no RDATA.
+- Domain names are presented and read with the RFC 1035 §5.1 escapes
+  (UF-014): a label octet `.` or `\` is written `\.` or `\\`, and an
+  octet outside 0x21–0x7e (white space, control octets, 0x80–0xff,
+  which were U+FFFD before) as `\DDD`; the name encoders, the strict
+  zone reader and the label helpers read `\X` and `\DDD`, and only a dot
+  that is not escaped ends a label. So every name survives decode →
+  encode, and canonical order compares the octets with only the ASCII
+  letters lower-cased. `wire::split_labels`, `wire::unescape_label`,
+  `wire::is_fully_qualified` and `wire::Error::BadEscape`.
 
 ### Differences from dnsdata-go
 

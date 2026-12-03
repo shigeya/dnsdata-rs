@@ -8,7 +8,7 @@ mod common;
 use common::{hex, to_hex};
 use dnsdata::dnssec::{
     DIGEST_SHA256, Dnskey, Ds, Nsec, Nsec3, Nsec3Param, Rrsig, compare_canonical_names,
-    compute_nsec3_hash, decode_bitmap, owner_hash_from_name,
+    compute_nsec3_hash, decode_bitmap, label_count, last_n_labels, owner_hash_from_name,
 };
 use dnsdata::types::{self, ALGO_RSASHA1};
 use dnsdata::wire::{Builder, rdata_to_string};
@@ -320,6 +320,30 @@ fn canonical_name_order_of_rfc4034() {
     }
     assert!(compare_canonical_names("com.", "com").is_eq());
     assert!(compare_canonical_names("", ".").is_eq());
+}
+
+/// UF-014: the same order with the octets written as the RFC writes
+/// them, `\001` and `\200`, and with an escaped dot inside a label
+/// (`a\.b.example.` is the label "a.b" under `example.`, so it sorts
+/// before `b.example.`). dnsdata-go `TestCompareCanonicalNames_Escapes`.
+#[test]
+fn canonical_name_order_reads_escapes() {
+    let ordered = [
+        r"a\.b.example.",
+        "b.example.",
+        "z.example.",
+        r"\001.z.example.",
+        "*.z.example.",
+        r"\200.z.example.",
+    ];
+    for pair in ordered.windows(2) {
+        assert!(
+            compare_canonical_names(pair[0], pair[1]).is_lt(),
+            "{pair:?}"
+        );
+    }
+    assert_eq!(label_count(r"a\.b.example."), 2);
+    assert_eq!(last_n_labels(r"x.a\.b.example.", 2), r"a\.b.example.");
 }
 
 #[test]

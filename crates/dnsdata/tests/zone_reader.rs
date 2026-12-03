@@ -237,9 +237,10 @@ fn compare_canonical_names_follows_rfc4034() {
     );
     assert_eq!(compare_canonical_names(".", "com."), Ordering::Less);
     assert_eq!(compare_canonical_names("", "."), Ordering::Equal);
-    // Case folding is Go's strings.ToLower: character by character, so a
-    // final Σ folds to σ, not ς.
-    assert_eq!(
+    // The labels are compared as octets with only the ASCII letters
+    // lower-cased (RFC 4034 §6.2; dnsdata-go since UF-014), so Greek
+    // capitals do not fold.
+    assert_ne!(
         compare_canonical_names("ΑΣ.example.", "ασ.example."),
         Ordering::Equal
     );

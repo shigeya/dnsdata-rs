@@ -465,14 +465,14 @@
     "name": "SVCB target with space",
     "type": 64,
     "rdata": "00010361206200",
-    "presentation": "\\# 7 00010361206200",
+    "presentation": "1 a\\032b.",
     "error": false
   },
   {
     "name": "SVCB target non-UTF-8",
     "type": 64,
     "rdata": "000102ff4100",
-    "presentation": "1 �A.",
+    "presentation": "1 \\255A.",
     "error": false
   },
   {

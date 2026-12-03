@@ -6,25 +6,22 @@ use super::ConfigError;
 use super::nsec3::Nsec3Chain;
 use crate::dnssec::{Nsec, Rrsig};
 use crate::types::{TYPE_DNAME, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_RRSIG};
+use crate::wire::{is_fully_qualified, split_labels};
 use crate::zone::ResourceRecord;
 
 /// `name` in lower case and fully qualified.
 pub(super) fn normalize(name: &str) -> String {
     let mut n = name.trim().to_lowercase();
-    if !n.ends_with('.') {
+    if !is_fully_qualified(&n) {
         n.push('.');
     }
     n
 }
 
-/// The labels of `name`, left-most first; the root has none.
+/// The labels of `name`, left-most first; the root has none. An escaped
+/// dot stays in its label (UF-014).
 pub(super) fn labels(name: &str) -> Vec<&str> {
-    let trimmed = name.strip_suffix('.').unwrap_or(name);
-    if trimmed.is_empty() {
-        Vec::new()
-    } else {
-        trimmed.split('.').collect()
-    }
+    split_labels(name)
 }
 
 /// Whether `name` equals `ancestor` or descends from it. Both must be

@@ -7,6 +7,7 @@ use crate::types::{
     CLASS_IN, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_NSEC3PARAM, TYPE_RRSIG, TYPE_SOA,
     rr_type_name,
 };
+use crate::wire::split_labels;
 use crate::zone::text::go_to_lower;
 use crate::zone::{Registry, ResourceRecord, Zone};
 
@@ -23,12 +24,12 @@ pub(super) fn is_generated_type(t: u16) -> bool {
 }
 
 /// The labels of `name`, lower-cased, right-most last; the root has none.
+/// An escaped dot stays in its label (UF-014).
 pub(super) fn labels_of(name: &str) -> Vec<String> {
-    let name = go_to_lower(name.strip_suffix('.').unwrap_or(name));
-    if name.is_empty() {
-        return Vec::new();
-    }
-    name.split('.').map(str::to_owned).collect()
+    split_labels(&go_to_lower(name))
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Whether `name` equals `ancestor` or is a descendant of it.

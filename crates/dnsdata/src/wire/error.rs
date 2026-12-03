@@ -28,6 +28,10 @@ pub enum Error {
     TypeBitmap(String),
     /// RDATA that cannot be written in presentation form.
     RData(String),
+    /// A backslash escape in a name that RFC 1035 §5.1 does not allow: a
+    /// backslash at the end, or a `\DDD` that is not three decimal digits
+    /// or is above 255 (UF-014).
+    BadEscape(String),
 }
 
 impl fmt::Display for Error {
@@ -44,6 +48,7 @@ impl fmt::Display for Error {
             Self::Opt(d) => ("invalid OPT pseudo-RR", d),
             Self::TypeBitmap(d) => ("invalid RFC 4034 type bitmap", d),
             Self::RData(d) => ("dns rdata decode", d),
+            Self::BadEscape(d) => ("dns name has a bad escape", d),
         };
         write!(f, "{what}: {detail}")
     }

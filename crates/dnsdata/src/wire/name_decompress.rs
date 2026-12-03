@@ -1,6 +1,7 @@
 //! Decoding of possibly-compressed names (RFC 1035 §4.1.4).
 
 use super::Error;
+use super::escape::push_escaped_label;
 use super::name::MAX_LABEL_LENGTH;
 use crate::codec::string_from_octets;
 
@@ -18,7 +19,8 @@ const POINTER_OFFSET_MASK: u8 = 0x3f;
 ///
 /// Errors: [`Error::Truncated`] (also for the reserved 0x40 / 0x80 length
 /// prefixes), [`Error::LabelTooLong`], [`Error::PointerForward`] and
-/// [`Error::PointerLoop`]. Label octets that are not UTF-8 become U+FFFD.
+/// [`Error::PointerLoop`]. Label octets are presented with the RFC 1035
+/// §5.1 escapes (UF-014).
 pub fn parse_domain_name(msg: &[u8], offset: usize) -> Result<(String, usize), Error> {
     let (octets, next) = parse_domain_name_octets(msg, offset)?;
     Ok((string_from_octets(&octets), next))
@@ -87,14 +89,15 @@ pub(crate) fn parse_domain_name_octets(
     }
 }
 
-/// Joins labels into a dotted, absolute name; no labels is the root.
+/// Joins labels into a dotted, absolute name in presentation form; no
+/// labels is the root.
 fn assemble_name(labels: &[&[u8]]) -> Vec<u8> {
     if labels.is_empty() {
         return vec![b'.'];
     }
     let mut out = Vec::with_capacity(labels.iter().map(|l| l.len() + 1).sum());
     for label in labels {
-        out.extend_from_slice(label);
+        push_escaped_label(&mut out, label); // RFC 1035 §5.1 escapes (UF-014)
         out.push(b'.');
     }
     out

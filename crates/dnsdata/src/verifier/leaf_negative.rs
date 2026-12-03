@@ -5,6 +5,7 @@ use std::fmt;
 use super::negative::{Nsec3Candidate, NsecCandidate, nsec_candidates, nsec3_candidates, verifies};
 use crate::dnssec::{Zone, equal_canonical_names};
 use crate::types::{TYPE_NSEC, TYPE_NSEC3, rr_type_name};
+use crate::wire::split_labels;
 
 /// Proves from `z` that `qname` has no `qtype` RRset although it is not
 /// NXDOMAIN. Three shapes, with NSEC and with NSEC3:
@@ -231,7 +232,7 @@ pub(super) fn ancestors_of(qname: &str) -> Vec<String> {
     if q.is_empty() || q == "." {
         return vec![".".to_string()];
     }
-    let labels: Vec<&str> = q.strip_suffix('.').unwrap_or(&q).split('.').collect();
+    let labels = split_labels(&q); // escaped dots stay in their label (UF-014)
     let mut out: Vec<String> = (0..labels.len())
         .map(|i| format!("{}.", labels[i..].join(".")))
         .collect();
@@ -284,12 +285,10 @@ fn longest_common_ancestor(a: &str, b: &str) -> String {
 /// `name`'s labels left to right, in lower case, without the trailing
 /// dot; none for the root.
 pub(super) fn canon_labels_trim(name: &str) -> Vec<String> {
-    let t = name.trim();
-    let t = t.strip_suffix('.').unwrap_or(t).to_lowercase();
-    if t.is_empty() {
-        return Vec::new();
-    }
-    t.split('.').map(str::to_string).collect()
+    split_labels(&name.trim().to_lowercase()) // UF-014
+        .into_iter()
+        .map(str::to_string)
+        .collect()
 }
 
 /// The number of labels in `name` (the root has none).
