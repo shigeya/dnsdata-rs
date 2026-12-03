@@ -183,6 +183,29 @@ impl SignedZone {
         ));
     }
 
+    /// dnsdata-go `injectKey`: adds an attacker's DNSKEY (from `seed`,
+    /// with `flags`) to this zone's DNSKEY RRset, signs the enlarged
+    /// RRset with it, and signs an A at `evil.<zone>` with it alone.
+    /// Returns the attacker's key.
+    pub fn inject_key(&mut self, seed: u8, flags: u16) -> Dnskey {
+        let name = self.name.clone();
+        let mut attacker = Self::with_flags(&name, seed, flags);
+        let key_value = attacker.zone.find_rr_set(&name, TYPE_DNSKEY)[0]
+            .value
+            .clone();
+        // The attacker signs over this zone's records.
+        std::mem::swap(&mut self.zone, &mut attacker.zone);
+        attacker.add_signed(&name, KEY_TTL, TYPE_DNSKEY, &key_value);
+        let evil = if name == "." {
+            "evil.".to_string()
+        } else {
+            format!("evil.{name}")
+        };
+        attacker.add_signed(&evil, 300, TYPE_A, "203.0.113.66");
+        std::mem::swap(&mut self.zone, &mut attacker.zone);
+        attacker.key
+    }
+
     /// Adds and signs a SHA-256 DS for `child_key` at `child`.
     pub fn add_ds(&mut self, child: &str, child_key: &Dnskey) {
         let value = ds_value(child_key);
@@ -327,9 +350,15 @@ pub struct Chain {
 
 impl Chain {
     pub fn new() -> Self {
-        let mut root = SignedZone::new(".", 1);
+        Self::with_flags(257, 257)
+    }
+
+    /// As [`Chain::new`] with the DNSKEY flags of the root's and
+    /// `example.com.`'s only key (dnsdata-go `newKeyAuthChain`).
+    pub fn with_flags(root_flags: u16, leaf_flags: u16) -> Self {
+        let mut root = SignedZone::with_flags(".", 1, root_flags);
         let mut com = SignedZone::new("com.", 2);
-        let mut leaf = SignedZone::new("example.com.", 3);
+        let mut leaf = SignedZone::with_flags("example.com.", 3, leaf_flags);
         root.add_ds("com.", &com.key.clone());
         com.add_ds("example.com.", &leaf.key.clone());
         leaf.add_signed("www.example.com.", 300, TYPE_A, "192.0.2.10");
@@ -452,6 +481,16 @@ pub fn tamper_rrsig(rr: &ResourceRecord) -> ResourceRecord {
 pub fn without_rrsigs(rrs: &[ResourceRecord]) -> Vec<ResourceRecord> {
     rrs.iter()
         .filter(|rr| rr.rr_type != TYPE_RRSIG)
+        .cloned()
+        .collect()
+}
+
+/// `rrs` without the RRSIGs not made by key tag `key_tag`.
+pub fn only_sigs_by(rrs: &[ResourceRecord], key_tag: u16) -> Vec<ResourceRecord> {
+    rrs.iter()
+        .filter(|rr| {
+            rr.rr_type != TYPE_RRSIG || Rrsig::parse(&rr.value).is_ok_and(|s| s.key_tag == key_tag)
+        })
         .cloned()
         .collect()
 }
