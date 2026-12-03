@@ -6,12 +6,13 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-The first release. It is to carry the version of dnsdata-go and
-dnsdata-js whose features it has (0.14.0), and from then on the three
-are released together: the same minor version means the same features.
-It passes the shared test vectors, and gives the same verdicts, the same
-`Result` JSON and the same presentation strings and wire output as
-dnsdata-go.
+The first release. It is released together with dnsdata-go and
+dnsdata-js 0.15.0, and from then on the three are released together:
+the same minor version means the same features. It passes the shared
+test vectors, and gives the same verdicts, the same `Result` JSON and
+the same presentation strings and wire output as dnsdata-go 0.15.0,
+including the fixes below that dnsdata-go and dnsdata-js make in 0.15.0
+(numbered as in dnsdata-go's `UPSTREAM_FEEDBACK.md`).
 
 ### Added
 
@@ -30,6 +31,26 @@ dnsdata-go.
   `dohResolver` (GET).
 - `dnsview`: dnsdata-go's command.
 
+### Shared with dnsdata-go and dnsdata-js 0.15.0
+
+Behaviour that differs from their 0.14.0; dnsdata-rs has it from its
+first release.
+
+- The key of an RRSIG in `Result.evidence.rrsigs` names the type the
+  RRSIG covers, not the type of the query whose answer carried it
+  (UF-012): the RRSIG of an NSEC that denies DS at `www.example.test.`
+  is under `www.example.test./NSEC`, not `www.example.test./DS`.
+- A delegation whose authenticated DS RRset holds no DS with an
+  algorithm and a digest type the library implements is Insecure,
+  reason code `no-ds` (UF-017, RFC 4035 §5.2, RFC 6840 §5.2), not
+  Bogus. `dnssec::supports_algorithm` and
+  `dnssec::supports_digest_type` say what is implemented.
+- `Result.evidence` lists each DNSKEY, DS and RRSIG value once, also
+  after CNAME / DNAME hops (UF-011).
+- `ResourceRecord::wire_body` fails with an RDATA format error when the
+  type's handler rejects the value and the record holds no received
+  octets (UF-013), instead of writing no RDATA.
+
 ### Differences from dnsdata-go
 
 Deliberate; [DESIGN.md](./DESIGN.md) §5 has the full list.
@@ -43,7 +64,7 @@ Deliberate; [DESIGN.md](./DESIGN.md) §5 has the full list.
   client a `server_name`, on their builders, in place of Go's options
   for the HTTP client, dialer and TLS configuration.
 - `dnsview -transport udp|dot|doh` chooses the transport (Go's dnsview
-  speaks plain DNS only).
+  speaks plain DNS only; proposed to the siblings as UP-023).
 - Zone signing and PKCS #8 keys are behind the `signer` feature (on by
   default); generating keys is behind `keygen` (off, native only).
 - No global registry of record handlers: a verifier, a zone or the
