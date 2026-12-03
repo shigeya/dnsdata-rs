@@ -1,10 +1,19 @@
 //! Browser bindings for `dnsdata`, built with wasm-bindgen.
 //!
-//! The validator itself lives in the `dnsdata` crate; this crate only adapts
-//! it to JavaScript (a DoH resolver over `fetch`, the clock from `Date.now()`,
-//! results as plain JSON-shaped objects). The bindings are added together
-//! with the validator.
+//! The validator itself lives in the `dnsdata` crate; this crate only
+//! adapts it to JavaScript, in the shape of dnsdata-js:
+//! `new Verifier({ resolver, trustAnchors?, now?, zoneHandlers? })` and
+//! `verifier.validate(qname, qtype, signal?)`, which resolves to the
+//! result as a plain object (`validateJson` resolves to the JSON text).
+//! The resolver is JavaScript: `query(name, qtype, signal?)` returns the
+//! DNS response message as a `Uint8Array`.
 
+mod errors;
+mod options;
+mod resolver;
+mod verifier;
+
+pub use verifier::Verifier;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 /// The version of the `dnsdata` crate inside this module.
