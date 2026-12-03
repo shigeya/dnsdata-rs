@@ -1,0 +1,724 @@
+//! The chain walk: from the root's DNSKEYs down to the query name, then
+//! the leaf.
+
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use super::answer::build_answer;
+use super::events::StepKind;
+use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
+use super::negative::{handler_as, prove_no_ds};
+use super::reason::bogus_outcome;
+use super::verdict::combine_verdicts;
+use super::wildcard::{detect_wildcard, prove_qname_non_existence};
+use super::{
+    AliasStep, Answer, DsSummary, Error, KeySummary, ReasonCode, SigCheck, ValidateError,
+    ValidationResult, Verdict, Verifier, WildcardInfo, ZoneStep,
+};
+use crate::codec::hex_decode;
+use crate::dnssec::{Dnskey, Ds, KeyVerifyMode, RootAnchors, Zone, equal_canonical_names};
+use crate::resolver;
+use crate::types::{TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
+use crate::zone::ResourceRecord;
+
+/// The most CNAME / DNAME redirects one validation follows. RFC 1035
+/// leaves the limit to implementations; validators settle near 8–16.
+/// A name seen twice is caught earlier as a loop.
+pub const MAX_ALIAS_HOPS: usize = 10;
+
+/// NXDOMAIN, which the walk reads as "no records" and proves itself.
+const RCODE_NXDOMAIN: u8 = 3;
+
+impl Verifier {
+    /// Walks the chain of trust from the root down to (`qname`, `qtype`),
+    /// classifies the outcome, and returns the evidence gathered.
+    ///
+    /// CNAME and DNAME redirects are followed up to [`MAX_ALIAS_HOPS`];
+    /// each is recorded in `aliases` and the verdict is the worst of all
+    /// hops. A name seen twice is Bogus (`alias-loop`).
+    ///
+    /// An error means no verdict could be formed (the resolver failed or
+    /// timed out, the query name is empty, a check could not be carried
+    /// out); a Bogus or Insecure verdict is not an error, and its
+    /// [`ValidationResult::err`] names the cause.
+    pub async fn validate(
+        &self,
+        qname: &str,
+        qtype: u16,
+    ) -> Result<ValidationResult, ValidateError> {
+        if qname.is_empty() {
+            return Err(ValidateError {
+                error: Error::InvalidQName("qname is empty".to_string()),
+                result: None,
+            });
+        }
+        let mut result = ValidationResult::default();
+        match self.walk(qname, qtype, &mut result).await {
+            Ok(()) => Ok(result),
+            Err(error) => Err(ValidateError {
+                error,
+                result: Some(Box::new(result)),
+            }),
+        }
+    }
+
+    /// The hops of a validation, following aliases.
+    async fn walk(
+        &self,
+        qname: &str,
+        qtype: u16,
+        result: &mut ValidationResult,
+    ) -> Result<(), Error> {
+        let mut current = normalize_qname(qname);
+        let mut seen = HashSet::new();
+        let mut combined: Option<Verdict> = None;
+        for _ in 0..=MAX_ALIAS_HOPS {
+            if !seen.insert(current.clone()) {
+                set_bogus(
+                    result,
+                    &current,
+                    "alias loop detected",
+                    Some(ReasonCode::AliasLoop),
+                );
+                self.emit_verdict(result, &current);
+                return Ok(());
+            }
+            let mut outcome = self.validate_one_hop(&current, qtype, result).await?;
+            let verdict =
+                combined.map_or(outcome.verdict, |c| combine_verdicts(c, outcome.verdict));
+            combined = Some(verdict);
+            if let Some(mut alias) = outcome.alias.take() {
+                alias.verdict = outcome.verdict;
+                self.emit_alias(&alias);
+                current = alias.target.clone();
+                result.aliases.push(alias);
+                continue;
+            }
+            apply_outcome(result, outcome, verdict);
+            self.emit_verdict(result, &current);
+            return Ok(());
+        }
+        set_bogus(
+            result,
+            &current,
+            &format!("alias chain exceeded {MAX_ALIAS_HOPS} hops"),
+            Some(ReasonCode::AliasLimit),
+        );
+        self.emit_verdict(result, &current);
+        Ok(())
+    }
+
+    /// One walk from the root to `qname` and its leaf resolution. It adds
+    /// to the chain and evidence of `result` but leaves the verdict and
+    /// aliases to the caller.
+    async fn validate_one_hop(
+        &self,
+        qname: &str,
+        qtype: u16,
+        result: &mut ValidationResult,
+    ) -> Result<HopOutcome, Error> {
+        let Some(root) = self.validate_root(result).await? else {
+            return Ok(bogus_outcome(
+                result.bogus_at.clone(),
+                result.bogus_reason.clone(),
+                result.reason_code,
+            ));
+        };
+        let mut zone = Arc::new(root);
+        let mut zone_name = ".".to_string();
+        for child in descendant_zones(qname) {
+            match self
+                .descend_into(&mut zone, &zone_name, &child, result)
+                .await?
+            {
+                Descent::Descended { zone: z, ksk, sigs } => {
+                    self.add_step(
+                        result,
+                        summarize_zone(&child, Some(&z), Some(&zone), Some(&ksk), sigs),
+                    );
+                    zone = Arc::new(z);
+                    zone_name = child;
+                }
+                Descent::Bogus { zone: z, sigs } => {
+                    self.add_step(
+                        result,
+                        summarize_zone(&child, z.as_ref(), Some(&zone), None, sigs),
+                    );
+                    let reason = if result.bogus_reason.is_empty() {
+                        "DS or DNSKEY verification failed".to_string()
+                    } else {
+                        result.bogus_reason.clone()
+                    };
+                    return Ok(bogus_outcome(child, reason, result.reason_code));
+                }
+                Descent::Insecure => {
+                    return Ok(HopOutcome {
+                        verdict: Verdict::Insecure,
+                        insecure_at: child,
+                        insecure_reason: result.insecure_reason.clone(),
+                        reason_code: Some(ReasonCode::NoDs),
+                        ..HopOutcome::default()
+                    });
+                }
+                // Not a zone cut: most often qname itself, but also an
+                // empty non-terminal between two cuts (e.g. "ad.jp."
+                // between "jp." and "wide.ad.jp."). Deeper names are
+                // tried against the same zone.
+                Descent::NoCut => {}
+            }
+        }
+        self.resolve_leaf(&mut zone, &zone_name, qname, qtype, result)
+            .await
+    }
+
+    /// Loads (`qname`, `qtype`) into the deepest zone and returns a
+    /// terminal verdict, or an alias hop. A CNAME at `qname` and a DNAME
+    /// at an ancestor are followed; without an RRset or an alias, an
+    /// NSEC / NSEC3 proof decides.
+    async fn resolve_leaf(
+        &self,
+        zone: &mut Arc<Zone>,
+        zone_name: &str,
+        qname: &str,
+        qtype: u16,
+        result: &mut ValidationResult,
+    ) -> Result<HopOutcome, Error> {
+        let records = self.fetch(qname, qtype).await?;
+        let added = apply_records(&records, Arc::make_mut(zone), qname, qtype, result);
+        let z: &Zone = zone;
+        if added > 0 {
+            return self.positive_leaf(z, zone_name, qname, qtype, result);
+        }
+        // DNAME first: a DNAME answer also carries the CNAME synthesised
+        // from it, which has no RRSIG of its own (RFC 6672 §5.3.1), so
+        // trying the CNAME first would report the signed DNAME as Bogus.
+        if let Some(hop) = self.try_dname(z, zone_name, qname, result)? {
+            return Ok(hop);
+        }
+        if let Some(hop) = self.try_cname(z, zone_name, qname, result)? {
+            return Ok(hop);
+        }
+        if let Some(reason) = prove_no_data(z, qname, qtype) {
+            return Ok(HopOutcome {
+                verdict: Verdict::SecureNoData,
+                negative_reason: reason,
+                ..HopOutcome::default()
+            });
+        }
+        if let Some(reason) = prove_nx_domain(z, qname) {
+            return Ok(HopOutcome {
+                verdict: Verdict::SecureNxDomain,
+                negative_reason: reason,
+                ..HopOutcome::default()
+            });
+        }
+        Ok(HopOutcome::default())
+    }
+
+    /// The verdict on an RRset that came back: Secure when it verifies
+    /// (and, for a wildcard expansion, the next closer name is proven
+    /// absent, RFC 4035 §5.3.4), Bogus otherwise.
+    fn positive_leaf(
+        &self,
+        z: &Zone,
+        zone_name: &str,
+        qname: &str,
+        qtype: u16,
+        result: &mut ValidationResult,
+    ) -> Result<HopOutcome, Error> {
+        let check = self.check_rrset(z, qname, qtype, KeyVerifyMode::None, result)?;
+        self.add_zone_sigs(result, zone_name, check.sigs);
+        if !check.ok {
+            return Ok(bogus_outcome(
+                zone_name,
+                format!("RRSIG over {qname}/{} did not verify", rr_type_name(qtype)),
+                check.code,
+            ));
+        }
+        let answer = build_answer(z, qname, qtype)?;
+        let Some(mut wc) = detect_wildcard(z, qname, qtype) else {
+            return Ok(HopOutcome {
+                verdict: Verdict::Secure,
+                answer: Some(answer),
+                ..HopOutcome::default()
+            });
+        };
+        let Some(reason) = prove_qname_non_existence(z, &wc.next_closer) else {
+            return Ok(bogus_outcome(
+                zone_name,
+                format!(
+                    "wildcard synthesis at {} lacks non-existence proof for {}",
+                    wc.source, wc.next_closer
+                ),
+                Some(ReasonCode::WildcardProofMissing),
+            ));
+        };
+        wc.proof_reason = reason;
+        Ok(HopOutcome {
+            verdict: Verdict::Secure,
+            wildcard: Some(wc),
+            answer: Some(answer),
+            ..HopOutcome::default()
+        })
+    }
+
+    /// One level of the chain: the DS RRset for `child` in `parent`,
+    /// verified under the parent's keys, then the child's DNSKEY RRset,
+    /// verified under a key that matches a DS.
+    ///
+    /// Without DS records, an NSEC / NSEC3 proof of no DS in the same
+    /// response makes `child` an insecure delegation; without one,
+    /// `child` is taken as no zone cut.
+    async fn descend_into(
+        &self,
+        parent: &mut Arc<Zone>,
+        parent_name: &str,
+        child: &str,
+        result: &mut ValidationResult,
+    ) -> Result<Descent, Error> {
+        let ds_records = self.fetch(child, TYPE_DS).await?;
+        // The parent is not shared yet (a child is made from it only
+        // below), so this does not copy it.
+        let ds_count = apply_records(&ds_records, Arc::make_mut(parent), child, TYPE_DS, result);
+        if ds_count == 0 {
+            return Ok(no_ds_descent(parent, child, result));
+        }
+
+        let ds_check = self.check_rrset(parent, child, TYPE_DS, KeyVerifyMode::None, result)?;
+        let mut sigs = ds_check.sigs;
+        if !ds_check.ok {
+            result.bogus_reason =
+                format!("DS rrset for {child} did not verify under {parent_name}");
+            result.reason_code = ds_check.code;
+            return Ok(Descent::Bogus { zone: None, sigs });
+        }
+
+        // The child's DNSKEYs go into a zone whose parent holds the
+        // validated DS records.
+        let mut zone = self.new_zone();
+        zone.set_parent(Some(Arc::clone(parent)));
+        let key_records = self.fetch(child, TYPE_DNSKEY).await?;
+        apply_records(&key_records, &mut zone, child, TYPE_DNSKEY, result);
+
+        // Trust exactly the keys that match a DS as KSKs: the DNSKEY
+        // RRset must verify under one of them.
+        let ksks = match match_ksk_with_ds(&zone, parent, child) {
+            Ok(k) => k,
+            Err(e) => {
+                result.bogus_reason = e.message;
+                result.reason_code = Some(e.code);
+                return Ok(Descent::Bogus {
+                    zone: Some(zone),
+                    sigs,
+                });
+            }
+        };
+        for k in &ksks {
+            zone.add_trusted_key(k);
+        }
+        let key_check = self.check_rrset(&zone, child, TYPE_DNSKEY, KeyVerifyMode::Ksk, result)?;
+        let ksk = signing_ksk(&ksks, &key_check.sigs);
+        sigs.extend(key_check.sigs);
+        if !key_check.ok {
+            result.bogus_reason =
+                format!("DNSKEY rrset for {child} did not verify under its own KSK");
+            result.reason_code = key_check.code;
+            return Ok(Descent::Bogus {
+                zone: Some(zone),
+                sigs,
+            });
+        }
+        Ok(Descent::Descended { zone, ksk, sigs })
+    }
+
+    /// Loads the root DNSKEY RRset, matches it against the trust anchors
+    /// and verifies its signature. Adds the root's step to the chain;
+    /// `None` (with the Bogus verdict set on `result`) when the root does
+    /// not validate.
+    async fn validate_root(&self, result: &mut ValidationResult) -> Result<Option<Zone>, Error> {
+        let mut root = self.new_zone();
+        let records = self.fetch(".", TYPE_DNSKEY).await?;
+        apply_records(&records, &mut root, ".", TYPE_DNSKEY, result);
+        let ksks = match match_ksk_with_anchors(&root, &self.anchors) {
+            Ok(k) => k,
+            Err(reason) => {
+                self.add_step(
+                    result,
+                    summarize_zone(".", Some(&root), None, None, Vec::new()),
+                );
+                set_bogus(result, ".", &reason, Some(ReasonCode::TrustAnchorMismatch));
+                return Ok(None);
+            }
+        };
+        for k in &ksks {
+            root.add_trusted_key(k);
+        }
+        let check = self.check_rrset(&root, ".", TYPE_DNSKEY, KeyVerifyMode::Ksk, result)?;
+        if !check.ok {
+            self.add_step(
+                result,
+                summarize_zone(".", Some(&root), None, None, check.sigs),
+            );
+            set_bogus(
+                result,
+                ".",
+                "root DNSKEY rrset signature did not verify",
+                check.code,
+            );
+            return Ok(None);
+        }
+        let ksk = signing_ksk(&ksks, &check.sigs);
+        self.add_step(
+            result,
+            summarize_zone(".", Some(&root), None, Some(&ksk), check.sigs),
+        );
+        Ok(Some(root))
+    }
+
+    /// The records for (`name`, `qtype`): from the cache when it has
+    /// them, otherwise from the resolver (and then cached). Resolver
+    /// errors are never cached.
+    async fn fetch(&self, name: &str, qtype: u16) -> Result<Vec<ResourceRecord>, Error> {
+        if let Some(records) = self.cache.as_ref().and_then(|c| c.get(name, qtype)) {
+            self.emit_lookup(StepKind::CacheHit, name, qtype);
+            return Ok(records);
+        }
+        self.emit_lookup(StepKind::Query, name, qtype);
+        let resp = self
+            .resolver
+            .query(name, qtype)
+            .await
+            .map_err(|e| match e {
+                resolver::Error::Timeout(m) => Error::ChainTimeout(m),
+                e => Error::Resolver(e.to_string()),
+            })?;
+        // A non-zero RCODE other than NXDOMAIN (SERVFAIL, REFUSED, …)
+        // proves nothing (RFC 4035 §5). NXDOMAIN and NODATA are "no
+        // records" and need their own proofs.
+        if resp.rcode != 0 && resp.rcode != RCODE_NXDOMAIN {
+            return Err(Error::Resolver(format!("RCODE={}", resp.rcode)));
+        }
+        if let Some(c) = &self.cache {
+            c.put(name, qtype, resp.records.clone());
+        }
+        Ok(resp.records)
+    }
+}
+
+/// The inner outcome of one hop: a terminal verdict, or an alias to
+/// follow when `alias` is set.
+#[derive(Debug, Clone, Default)]
+pub(super) struct HopOutcome {
+    pub(super) verdict: Verdict,
+    pub(super) bogus_at: String,
+    pub(super) bogus_reason: String,
+    pub(super) insecure_at: String,
+    pub(super) insecure_reason: String,
+    pub(super) negative_reason: String,
+    pub(super) reason_code: Option<ReasonCode>,
+    pub(super) alias: Option<AliasStep>,
+    pub(super) wildcard: Option<WildcardInfo>,
+    /// The verified RRset of a terminal positive hop.
+    pub(super) answer: Option<Answer>,
+}
+
+/// The outcome of one descent step.
+enum Descent {
+    /// The child validated.
+    Descended {
+        zone: Zone,
+        ksk: Dnskey,
+        sigs: Vec<SigCheck>,
+    },
+    /// The parent proved there is no DS.
+    Insecure,
+    /// No DS and no proof: the child is not a zone cut.
+    NoCut,
+    /// DS or DNSKEY verification failed. `zone` is the child once its
+    /// DNSKEYs were loaded; `sigs` the checks made.
+    Bogus {
+        zone: Option<Zone>,
+        sigs: Vec<SigCheck>,
+    },
+}
+
+/// Sets the combined verdict and carries over the terminal hop's
+/// diagnostics, which overwrite earlier ones so the reported place
+/// matches the verdict.
+fn apply_outcome(result: &mut ValidationResult, o: HopOutcome, combined: Verdict) {
+    result.verdict = combined;
+    let keep = |dst: &mut String, src: String| {
+        if !src.is_empty() {
+            *dst = src;
+        }
+    };
+    keep(&mut result.bogus_at, o.bogus_at);
+    keep(&mut result.bogus_reason, o.bogus_reason);
+    keep(&mut result.insecure_at, o.insecure_at);
+    keep(&mut result.insecure_reason, o.insecure_reason);
+    keep(&mut result.negative_reason, o.negative_reason);
+    if o.reason_code.is_some() {
+        result.reason_code = o.reason_code;
+    }
+    if o.wildcard.is_some() {
+        result.wildcard = o.wildcard;
+    }
+    if result.verdict == Verdict::Secure {
+        result.answer = o.answer;
+    }
+}
+
+/// Records a Bogus verdict decided outside a hop outcome.
+fn set_bogus(result: &mut ValidationResult, at: &str, reason: &str, code: Option<ReasonCode>) {
+    result.verdict = Verdict::Bogus;
+    result.bogus_at = at.to_string();
+    result.bogus_reason = reason.to_string();
+    result.reason_code = code;
+}
+
+/// Classifies a `child` for which `parent` returned no DS: an insecure
+/// delegation when a no-DS proof verifies, otherwise no zone cut.
+fn no_ds_descent(parent: &Zone, child: &str, result: &mut ValidationResult) -> Descent {
+    // A name below a DNAME is never a zone cut (RFC 6672 §2.4), and the
+    // denial records of the DNAME owner say nothing about it (RFC 6840
+    // §4.1). Leaf resolution follows the DNAME.
+    if below_dname(parent, child) {
+        return Descent::NoCut;
+    }
+    match prove_no_ds(parent, child) {
+        Some(reason) => {
+            result.insecure_reason = reason;
+            Descent::Insecure
+        }
+        None => Descent::NoCut,
+    }
+}
+
+/// Whether `z` holds a DNAME at a proper ancestor of `name`. Whether it
+/// verifies is left to leaf resolution: skipping a no-DS proof can only
+/// make the verdict stricter.
+fn below_dname(z: &Zone, name: &str) -> bool {
+    ancestors_of(name)
+        .iter()
+        .filter(|anc| !equal_canonical_names(anc, name))
+        .any(|anc| !z.find_rr_set(anc, TYPE_DNAME).is_empty())
+}
+
+/// The authenticated KSK that signed a DNSKEY RRset: the first of `ksks`
+/// named by a verified RRSIG in `sigs`, or else the first of `ksks`
+/// (which a verified RRset rules out).
+fn signing_ksk(ksks: &[Dnskey], sigs: &[SigCheck]) -> Dnskey {
+    sigs.iter()
+        .filter(|s| s.result.is_verified())
+        .find_map(|s| {
+            ksks.iter()
+                .find(|k| k.key_tag == s.key_tag && k.algorithm == s.algorithm)
+        })
+        .unwrap_or(&ksks[0])
+        .clone()
+}
+
+/// Appends `records` to `z`, notes the DNSSEC records in the evidence,
+/// and returns how many are of type `qtype` at `name`.
+///
+/// The owner matters with recursive resolvers: they follow a CNAME or
+/// DNAME themselves and put the target's RRset (same type, other owner)
+/// in the same answer.
+///
+/// A DNSKEY is taken only from the answer to the DNSKEY query for its own
+/// owner, the RRset the descent authenticates; one in any other answer is
+/// dropped, as it would otherwise sign data checked without a key mode.
+fn apply_records(
+    records: &[ResourceRecord],
+    z: &mut Zone,
+    name: &str,
+    qtype: u16,
+    result: &mut ValidationResult,
+) -> usize {
+    let mut count = 0;
+    for rr in records {
+        if rr.rr_type == TYPE_DNSKEY
+            && (qtype != TYPE_DNSKEY || !equal_canonical_names(&rr.label, name))
+        {
+            continue;
+        }
+        z.add_rr(rr.clone());
+        let ev = &mut result.evidence;
+        match rr.rr_type {
+            TYPE_DNSKEY => ev
+                .dnskeys
+                .entry(rr.label.clone())
+                .or_default()
+                .push(rr.value.clone()),
+            TYPE_DS => ev
+                .dses
+                .entry(rr.label.clone())
+                .or_default()
+                .push(rr.value.clone()),
+            TYPE_RRSIG => ev
+                .rrsigs
+                .entry(format!("{}/{}", rr.label, rr_type_name(qtype)))
+                .or_default()
+                .push(rr.value.clone()),
+            _ => {}
+        }
+        if rr.rr_type == qtype && equal_canonical_names(&rr.label, name) {
+            count += 1;
+        }
+    }
+    count
+}
+
+/// Every root DNSKEY whose DS digest matches a trust anchor (the SEP flag
+/// is a hint only, RFC 4034 §2.1.1). `Err` holds the Bogus reason.
+fn match_ksk_with_anchors(root: &Zone, anchors: &RootAnchors) -> Result<Vec<Dnskey>, String> {
+    let anchor_ds = anchors.ds.as_deref().unwrap_or_default();
+    if anchor_ds.is_empty() {
+        return Err("no trust anchors configured".to_string());
+    }
+    let ds_set: Vec<Ds> = anchor_ds
+        .iter()
+        .filter_map(|a| {
+            Some(Ds {
+                key_tag: a.key_tag,
+                algorithm: a.algorithm,
+                digest_type: a.digest_type,
+                digest: hex_decode(&a.digest)?,
+            })
+        })
+        .collect();
+    let ksks = keys_matching_ds(root, ".", &ds_set);
+    if ksks.is_empty() {
+        return Err(ReasonCode::TrustAnchorMismatch
+            .sentinel_text()
+            .unwrap_or_default()
+            .to_string());
+    }
+    Ok(ksks)
+}
+
+/// Why no child key matched a DS.
+struct KeyMatchError {
+    code: ReasonCode,
+    message: String,
+}
+
+/// Every DNSKEY of `child` whose DS digest matches a DS in `parent` (the
+/// SEP flag is not consulted).
+fn match_ksk_with_ds(
+    zone: &Zone,
+    parent: &Zone,
+    child: &str,
+) -> Result<Vec<Dnskey>, KeyMatchError> {
+    let fail = |code: ReasonCode, message: String| Err(KeyMatchError { code, message });
+    if zone.find_rr_set(child, TYPE_DNSKEY).is_empty() {
+        let text = ReasonCode::NoDnskey.sentinel_text().unwrap_or_default();
+        return fail(ReasonCode::NoDnskey, format!("{text} at {child}"));
+    }
+    let ds_records = parent.find_rr_set(child, TYPE_DS);
+    if ds_records.is_empty() {
+        let text = ReasonCode::NoDs.sentinel_text().unwrap_or_default();
+        return fail(ReasonCode::NoDs, format!("{text} at {child}"));
+    }
+    let ds_set: Vec<Ds> = ds_records
+        .iter()
+        .filter_map(|rr| handler_as::<Ds>(parent, rr))
+        .collect();
+    let ksks = keys_matching_ds(zone, child, &ds_set);
+    if ksks.is_empty() {
+        return fail(
+            ReasonCode::DsMismatch,
+            format!("no DNSKEY at {child} matched a DS in parent"),
+        );
+    }
+    Ok(ksks)
+}
+
+/// The DNSKEYs at `name` in `z` whose key tag, algorithm and digest
+/// match one of `ds_set`.
+fn keys_matching_ds(z: &Zone, name: &str, ds_set: &[Ds]) -> Vec<Dnskey> {
+    z.find_rr_set(name, TYPE_DNSKEY)
+        .iter()
+        .filter_map(|rr| handler_as::<Dnskey>(z, rr))
+        .filter(|k| {
+            let Ok(data) = k.ds_digest_data() else {
+                return false;
+            };
+            ds_set.iter().any(|ds| {
+                ds.key_tag == k.key_tag
+                    && ds.algorithm == k.algorithm
+                    && matches!(ds.verify_digest(&data), Ok(true))
+            })
+        })
+        .collect()
+}
+
+/// The chain step of `zone_name`: its DNSKEYs from `z` (`None` when the
+/// walk did not load them) and its DS records from `parent` (`None` for
+/// the root).
+fn summarize_zone(
+    zone_name: &str,
+    z: Option<&Zone>,
+    parent: Option<&Zone>,
+    ksk: Option<&Dnskey>,
+    sigs: Vec<SigCheck>,
+) -> ZoneStep {
+    let dnskeys = z.map_or_else(Vec::new, |z| {
+        z.find_rr_set(zone_name, TYPE_DNSKEY)
+            .iter()
+            .filter_map(|rr| handler_as::<Dnskey>(z, rr))
+            .map(|k| key_summary(&k))
+            .collect()
+    });
+    let ds_digests = parent.map_or_else(Vec::new, |p| {
+        p.find_rr_set(zone_name, TYPE_DS)
+            .iter()
+            .filter_map(|rr| handler_as::<Ds>(p, rr))
+            .map(|ds| DsSummary {
+                key_tag: ds.key_tag,
+                algorithm: ds.algorithm,
+                digest_type: ds.digest_type,
+            })
+            .collect()
+    });
+    ZoneStep {
+        zone: zone_name.to_string(),
+        dnskeys,
+        ds_digests,
+        signed_by: ksk.map(key_summary),
+        signatures: sigs,
+    }
+}
+
+fn key_summary(k: &Dnskey) -> KeySummary {
+    KeySummary {
+        key_tag: k.key_tag,
+        algorithm: k.algorithm,
+        sep: k.is_secure_entry_point(),
+    }
+}
+
+/// The names from the shallowest proper suffix of `qname` down to
+/// `qname` itself, without the root: `www.example.com.` gives `com.`,
+/// `example.com.`, `www.example.com.`. `qname` is included so the descent
+/// sees "no DS at qname" and stops one level above.
+fn descendant_zones(qname: &str) -> Vec<String> {
+    let q = normalize_qname(qname);
+    if q == "." {
+        return Vec::new();
+    }
+    let labels: Vec<&str> = q[..q.len() - 1].split('.').collect();
+    (0..labels.len())
+        .rev()
+        .map(|i| format!("{}.", labels[i..].join(".")))
+        .collect()
+}
+
+/// `s` trimmed, in lower case, with a trailing dot; `.` when empty.
+pub(super) fn normalize_qname(s: &str) -> String {
+    let s = s.trim().to_lowercase();
+    if s.is_empty() {
+        return ".".to_string();
+    }
+    if s.ends_with('.') { s } else { s + "." }
+}

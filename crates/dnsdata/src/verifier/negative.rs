@@ -1,0 +1,124 @@
+//! The no-DS proof of an insecure delegation, and the NSEC / NSEC3
+//! candidates every denial proof draws on.
+
+use crate::dnssec::{KeyVerifyMode, Nsec, Nsec3, Zone, compute_nsec3_hash, owner_hash_from_name};
+use crate::types::{TYPE_NSEC, TYPE_NSEC3};
+use crate::zone::ResourceRecord;
+
+/// Proves from `parent` that `child` has no DS (RFC 4035 §5.4 for NSEC,
+/// RFC 5155 §8.9 for NSEC3), with the NSEC / NSEC3 records the resolver
+/// put into `parent`. Accepted shapes:
+///
+/// - an NSEC matching `child` with NS and without DS and SOA;
+/// - an NSEC3 matching H(`child`) with the same bitmap shape;
+/// - an NSEC3 covering H(`child`) with the opt-out flag (RFC 5155 §6).
+///
+/// Every candidate must verify under `parent`'s keys; one that does not
+/// is skipped. `Some(reason)` names the proof.
+pub(super) fn prove_no_ds(parent: &Zone, child: &str) -> Option<String> {
+    prove_no_ds_with_nsec(parent, child).or_else(|| prove_no_ds_with_nsec3(parent, child))
+}
+
+fn prove_no_ds_with_nsec(parent: &Zone, child: &str) -> Option<String> {
+    nsec_candidates(parent)
+        .into_iter()
+        .filter(|c| c.nsec.matches_name(&c.owner, child) && c.nsec.proves_no_ds())
+        .find(|c| verifies(parent, &c.owner, TYPE_NSEC))
+        .map(|c| format!("NSEC at {} asserts NS without DS", c.owner))
+}
+
+fn prove_no_ds_with_nsec3(parent: &Zone, child: &str) -> Option<String> {
+    let candidates = nsec3_candidates(parent);
+    let matching = candidates
+        .iter()
+        .filter(|c| c.hash_of(child).is_some_and(|h| h == c.owner_hash) && c.nsec3.proves_no_ds())
+        .find(|c| verifies(parent, &c.owner, TYPE_NSEC3));
+    if let Some(c) = matching {
+        return Some(format!(
+            "NSEC3 at {} (matching hash) asserts NS without DS",
+            c.owner
+        ));
+    }
+    candidates
+        .iter()
+        .filter(|c| c.nsec3.has_opt_out() && c.covers(child))
+        .find(|c| verifies(parent, &c.owner, TYPE_NSEC3))
+        .map(|c| format!("NSEC3 at {} opt-out covers hash of {child}", c.owner))
+}
+
+/// An NSEC record of a zone with its owner name.
+#[derive(Debug, Clone)]
+pub(super) struct NsecCandidate {
+    pub(super) owner: String,
+    pub(super) nsec: Nsec,
+}
+
+/// Every NSEC in `z`, in zone order.
+pub(super) fn nsec_candidates(z: &Zone) -> Vec<NsecCandidate> {
+    z.all_records()
+        .filter(|rr| rr.rr_type == TYPE_NSEC)
+        .filter_map(|rr| {
+            Some(NsecCandidate {
+                owner: rr.label.clone(),
+                nsec: handler_as::<Nsec>(z, rr)?,
+            })
+        })
+        .collect()
+}
+
+/// An NSEC3 record of a zone with its owner name and the owner hash
+/// decoded from it.
+#[derive(Debug, Clone)]
+pub(super) struct Nsec3Candidate {
+    pub(super) owner: String,
+    pub(super) owner_hash: Vec<u8>,
+    pub(super) nsec3: Nsec3,
+}
+
+impl Nsec3Candidate {
+    /// H(`name`) under this record's parameters; `None` when it cannot
+    /// be computed.
+    pub(super) fn hash_of(&self, name: &str) -> Option<Vec<u8>> {
+        compute_nsec3_hash(
+            name,
+            self.nsec3.hash_algorithm,
+            self.nsec3.iterations,
+            &self.nsec3.salt,
+        )
+        .ok()
+    }
+
+    /// Whether the record's range covers H(`name`).
+    pub(super) fn covers(&self, name: &str) -> bool {
+        self.hash_of(name)
+            .is_some_and(|h| self.nsec3.covers_hash(&self.owner_hash, &h))
+    }
+}
+
+/// Every NSEC3 in `z` whose owner decodes as base32hex, in zone order
+/// (one that does not cannot take part in a proof).
+pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
+    z.all_records()
+        .filter(|rr| rr.rr_type == TYPE_NSEC3)
+        .filter_map(|rr| {
+            Some(Nsec3Candidate {
+                owner: rr.label.clone(),
+                owner_hash: owner_hash_from_name(&rr.label).ok()?,
+                nsec3: handler_as::<Nsec3>(z, rr)?,
+            })
+        })
+        .collect()
+}
+
+/// Whether the RRset (`owner`, `rr_type`) verifies under `z`'s keys.
+pub(super) fn verifies(z: &Zone, owner: &str, rr_type: u16) -> bool {
+    matches!(
+        z.verify_rrset(owner, rr_type, KeyVerifyMode::None, None),
+        Ok(true)
+    )
+}
+
+/// The handler of `rr` from `z`'s registry, if it is a `T`.
+pub(super) fn handler_as<T: Clone + 'static>(z: &Zone, rr: &ResourceRecord) -> Option<T> {
+    z.handler(rr)?.as_any().downcast_ref::<T>().cloned()
+}

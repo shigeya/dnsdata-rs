@@ -17,3 +17,9 @@ sha1.workspace = true
 sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+# The tests sign fixtures with deterministic P-256 keys (RFC 6979 nonces,
+# no random source), as dnsdata-go's tests sign with fresh keys.
+p256.workspace = true
+sha2.workspace = true

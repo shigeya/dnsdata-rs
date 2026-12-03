@@ -1,0 +1,122 @@
+//! CNAME and DNAME hops.
+
+use super::chain::{HopOutcome, normalize_qname};
+use super::leaf_negative::{ancestors_of, canon_labels_trim};
+use super::reason::bogus_outcome;
+use super::{AliasStep, AliasType, Error, ReasonCode, ValidationResult, Verdict, Verifier};
+use crate::dnssec::{KeyVerifyMode, Zone, equal_canonical_names};
+use crate::types::{TYPE_CNAME, TYPE_DNAME};
+
+impl Verifier {
+    /// A CNAME RRset at `qname` in `zone`, verified under its keys, as a
+    /// hop to chase; `None` when there is none. A CNAME that does not
+    /// verify is a Bogus hop.
+    pub(super) fn try_cname(
+        &self,
+        zone: &Zone,
+        zone_name: &str,
+        qname: &str,
+        result: &mut ValidationResult,
+    ) -> Result<Option<HopOutcome>, Error> {
+        let Some(first) = zone.find_rr_set(qname, TYPE_CNAME).first() else {
+            return Ok(None);
+        };
+        let target = normalize_qname(&first.value);
+        if target.is_empty() {
+            return Ok(Some(bogus_outcome(
+                qname,
+                "CNAME target is empty",
+                Some(ReasonCode::AliasTargetInvalid),
+            )));
+        }
+        let check = self.check_rrset(zone, qname, TYPE_CNAME, KeyVerifyMode::None, result)?;
+        self.add_zone_sigs(result, zone_name, check.sigs);
+        if !check.ok {
+            return Ok(Some(bogus_outcome(
+                zone_name,
+                format!("RRSIG over {qname}/CNAME did not verify"),
+                check.code,
+            )));
+        }
+        Ok(Some(alias_hop(AliasType::Cname, qname, target, zone_name)))
+    }
+
+    /// A DNAME at a proper ancestor of `qname` in `zone`, verified under
+    /// its keys, as a hop to the name it synthesises (RFC 6672 §3: a
+    /// DNAME rewrites the names below its owner, not the owner). The
+    /// longest ancestor with a DNAME wins. `None` when there is none.
+    pub(super) fn try_dname(
+        &self,
+        zone: &Zone,
+        zone_name: &str,
+        qname: &str,
+        result: &mut ValidationResult,
+    ) -> Result<Option<HopOutcome>, Error> {
+        for anc in ancestors_of(qname) {
+            if equal_canonical_names(&anc, qname) {
+                continue; // a DNAME at qname itself does not apply (RFC 6672 §3.1)
+            }
+            let Some(first) = zone.find_rr_set(&anc, TYPE_DNAME).first() else {
+                continue;
+            };
+            let target = normalize_qname(&first.value);
+            if target.is_empty() {
+                return Ok(Some(bogus_outcome(
+                    anc,
+                    "DNAME target is empty",
+                    Some(ReasonCode::AliasTargetInvalid),
+                )));
+            }
+            let check = self.check_rrset(zone, &anc, TYPE_DNAME, KeyVerifyMode::None, result)?;
+            self.add_zone_sigs(result, zone_name, check.sigs);
+            if !check.ok {
+                return Ok(Some(bogus_outcome(
+                    zone_name,
+                    format!("RRSIG over {anc}/DNAME did not verify"),
+                    check.code,
+                )));
+            }
+            let Some(synth) = synthesise_dname_target(qname, &anc, &target) else {
+                return Ok(Some(bogus_outcome(
+                    &anc,
+                    format!("DNAME at {anc} could not synthesise target for {qname}"),
+                    Some(ReasonCode::AliasTargetInvalid),
+                )));
+            };
+            return Ok(Some(alias_hop(AliasType::Dname, &anc, synth, zone_name)));
+        }
+        Ok(None)
+    }
+}
+
+/// A secure hop from `from` to `target`.
+fn alias_hop(alias_type: AliasType, from: &str, target: String, zone: &str) -> HopOutcome {
+    HopOutcome {
+        verdict: Verdict::Secure,
+        alias: Some(AliasStep {
+            alias_type,
+            from: from.to_string(),
+            target,
+            zone: zone.to_string(),
+            verdict: Verdict::Secure,
+        }),
+        ..HopOutcome::default()
+    }
+}
+
+/// `qname` rewritten by a DNAME at `owner` to `target` (RFC 6672
+/// §5.3.1): the labels under `owner` followed by `target`'s. `None` when
+/// `qname` is not below `owner`.
+///
+/// `foo.bar.example.com.` under `example.com.` → `elsewhere.net.` gives
+/// `foo.bar.elsewhere.net.`
+pub(super) fn synthesise_dname_target(qname: &str, owner: &str, target: &str) -> Option<String> {
+    let q = canon_labels_trim(qname);
+    let o = canon_labels_trim(owner);
+    if q.len() <= o.len() || q[q.len() - o.len()..] != o[..] {
+        return None;
+    }
+    let mut labels = q[..q.len() - o.len()].to_vec();
+    labels.extend(canon_labels_trim(target));
+    Some(format!("{}.", labels.join(".")))
+}

@@ -155,6 +155,50 @@ pub(crate) fn string_from_octets(bytes: &[u8]) -> String {
     out
 }
 
+/// `json` with `<`, `>`, `&`, U+2028 and U+2029 written as escapes, the
+/// HTML-safe form Go's `encoding/json` writes. Those characters appear in
+/// JSON text only inside strings, so the result is the same JSON value.
+pub(crate) fn go_html_escape(json: &str) -> String {
+    let mut out = String::with_capacity(json.len());
+    for c in json.chars() {
+        if matches!(c, '<' | '>' | '&' | '\u{2028}' | '\u{2029}') {
+            out.push_str(&format!("\\u{:04x}", u32::from(c)));
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+const SECS_PER_DAY: i64 = 86_400;
+/// Days from 0000-03-01 to 1970-01-01 in the proleptic Gregorian calendar.
+const DAYS_TO_UNIX_EPOCH: i64 = 719_468;
+const DAYS_PER_400_YEARS: i64 = 146_097;
+
+/// Unix seconds as RFC 3339 in UTC without fractional seconds
+/// (`2026-06-01T00:00:00Z`), the form Go's `time.Time` takes in JSON for
+/// a whole-second UTC time. The calendar arithmetic is H. Hinnant's
+/// `civil_from_days`.
+pub(crate) fn rfc3339_utc(secs: i64) -> String {
+    let days = secs.div_euclid(SECS_PER_DAY);
+    let sod = secs.rem_euclid(SECS_PER_DAY);
+    let z = days + DAYS_TO_UNIX_EPOCH;
+    let era = z.div_euclid(DAYS_PER_400_YEARS);
+    let doe = z - era * DAYS_PER_400_YEARS;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        sod / 3600,
+        sod % 3600 / 60,
+        sod % 60
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,5 +276,22 @@ mod tests {
             string_from_octets(&[b'a', 0xe2, 0x9c, b'b']),
             "a\u{fffd}\u{fffd}b"
         );
+    }
+
+    #[test]
+    fn rfc3339_utc_matches_go_time_json() {
+        assert_eq!(rfc3339_utc(0), "1970-01-01T00:00:00Z");
+        assert_eq!(rfc3339_utc(-1), "1969-12-31T23:59:59Z");
+        assert_eq!(rfc3339_utc(951_782_400), "2000-02-29T00:00:00Z");
+        assert_eq!(rfc3339_utc(1_780_272_000), "2026-06-01T00:00:00Z");
+        assert_eq!(rfc3339_utc(4_294_967_295), "2106-02-07T06:28:15Z");
+    }
+
+    #[test]
+    fn go_html_escape_writes_the_five_escapes() {
+        let bs = '\\';
+        let input = "<a&b>\u{2028}\u{2029}é";
+        let want = format!("{bs}u003ca{bs}u0026b{bs}u003e{bs}u2028{bs}u2029é");
+        assert_eq!(go_html_escape(input), want);
     }
 }

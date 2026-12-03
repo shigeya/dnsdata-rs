@@ -12,13 +12,15 @@
 //! system clock or a random source by itself, and never writes to stdout,
 //! stderr or the file system.
 //!
-//! The modules mirror the packages of dnsdata-go and are added one by
-//! one: `types`, `wire`, `zone` and `dnssec` so far; `verifier` and
-//! `resolver` follow.
+//! The modules mirror the packages of dnsdata-go: `types`, `wire`,
+//! `zone`, `dnssec`, `verifier`, and `resolver` (the response shape; the
+//! network backends live outside this crate).
 
 mod codec;
 pub mod dnssec;
+pub mod resolver;
 pub mod types;
+pub mod verifier;
 pub mod wire;
 pub mod zone;
 

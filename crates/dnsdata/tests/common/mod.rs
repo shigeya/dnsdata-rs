@@ -2,6 +2,8 @@
 
 #![allow(dead_code)]
 
+pub mod signed;
+
 use std::path::PathBuf;
 
 use dnsdata::types::CLASS_IN;
