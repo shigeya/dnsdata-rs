@@ -3,8 +3,10 @@
 DNS wire format, zone data and DNSSEC chain validation in Rust, for native
 programs and for the browser (`wasm32-unknown-unknown`).
 
-**Status: scaffold.** The workspace, CI and shared test vectors are in place;
-the library modules are being ported from dnsdata-go.
+**Status: in progress.** The library, the network resolvers (plain DNS and
+DNS over TLS), the browser bindings and `dnsview` are ported from
+dnsdata-go; native DNS over HTTPS is not yet. See [DESIGN.md](./DESIGN.md)
+for the API and how it meets the shared contract.
 
 ## Sibling implementations
 
