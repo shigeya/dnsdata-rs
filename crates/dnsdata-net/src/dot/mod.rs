@@ -179,6 +179,13 @@ impl Client {
             }
         }
         let first = first.unwrap_or_else(|| Error::Transport("no server answered".to_owned()));
+        // The deadline ended the query even when an earlier server failed
+        // otherwise first: report it, so the verifier sees a timeout.
+        let first = if expired(deadline) && !first.is_timeout() {
+            Error::Timeout(format!("after the first failure ({first})"))
+        } else {
+            first
+        };
         Err(Error::AllServersFailed(Box::new(first)))
     }
 
@@ -239,12 +246,15 @@ impl Client {
     }
 
     /// The name the certificate of `addr` must match: the configured
-    /// one, else the host of `addr`.
+    /// one, else the host of `addr`, without a trailing dot (certificates
+    /// name hosts without it).
     fn server_name_for<'a>(&'a self, addr: &'a str) -> &'a str {
-        self.server_name
+        let name = self
+            .server_name
             .as_deref()
             .or_else(|| split_host_port(addr).map(|(host, _)| host))
-            .unwrap_or(addr)
+            .unwrap_or(addr);
+        name.strip_suffix('.').unwrap_or(name)
     }
 }
 

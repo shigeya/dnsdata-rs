@@ -14,9 +14,19 @@ pub(crate) fn expired(deadline: Option<Instant>) -> bool {
 /// The end of one transport attempt: now plus `timeout`, or `deadline`
 /// if that is sooner.
 pub(crate) fn attempt_end(timeout: Duration, deadline: Option<Instant>) -> Instant {
-    let end = Instant::now() + timeout;
-    deadline.map_or(end, |d| d.min(end))
+    let now = Instant::now();
+    match (now.checked_add(timeout), deadline) {
+        (Some(end), Some(d)) => end.min(d),
+        (Some(end), None) => end,
+        (None, Some(d)) => d,
+        // A timeout too long for the clock (e.g. Duration::MAX): wait as
+        // long as it can.
+        (None, None) => now + FAR_FUTURE,
+    }
 }
+
+/// The longest wait of an attempt whose timeout overflows the clock.
+const FAR_FUTURE: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 
 /// Runs `f` until `at`: `None` when `at` comes first (and `f` is dropped).
 pub(crate) async fn run_until<F: Future>(at: Instant, f: F) -> Option<F::Output> {

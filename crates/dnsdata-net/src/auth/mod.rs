@@ -185,6 +185,13 @@ impl Client {
             }
         }
         let first = first.unwrap_or_else(|| Error::transport("no server answered"));
+        // The deadline ended the query even when an earlier server failed
+        // otherwise first: report it, so the verifier sees a timeout.
+        let first = if expired(deadline) && !first.is_timeout() {
+            Error::Timeout(format!("after the first failure ({first})"))
+        } else {
+            first
+        };
         Err(Error::AllServersFailed(Box::new(first)))
     }
 

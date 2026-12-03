@@ -6,8 +6,8 @@
 mod common;
 
 use std::net::{IpAddr, Ipv4Addr};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use dnsdata::types::{RCODE_NXDOMAIN, TYPE_A};
@@ -286,15 +286,7 @@ async fn a_passed_deadline_fails_as_a_timeout() {
 #[tokio::test]
 async fn a_silent_server_times_out() {
     let cert = test_cert();
-    let silent = TcpListener::bind("127.0.0.1:0").await.expect("bind");
-    let silent_addr = silent.local_addr().expect("addr").to_string();
-    let held = Arc::new(Mutex::new(Vec::new()));
-    let h = Arc::clone(&held);
-    let accept = tokio::spawn(async move {
-        while let Ok((conn, _)) = silent.accept().await {
-            h.lock().expect("held").push(conn);
-        }
-    });
+    let (silent_addr, accept) = start_silent_server().await;
     let server = start_dot_server(&cert, answering(0)).await;
     let started = Instant::now();
     Client::builder()
@@ -307,6 +299,60 @@ async fn a_silent_server_times_out() {
         .expect("second server answers");
     assert!(started.elapsed() < Duration::from_secs(2));
     accept.abort();
+}
+
+/// A listener that accepts connections and never answers; it holds them
+/// until dropped.
+async fn start_silent_server() -> (String, JoinHandle<()>) {
+    let silent = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = silent.local_addr().expect("addr").to_string();
+    let task = tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((conn, _)) = silent.accept().await {
+            held.push(conn);
+        }
+    });
+    (addr, task)
+}
+
+/// When the deadline ends the query after an earlier server failed
+/// otherwise, the error is still a timeout (the verifier's chain
+/// timeout), not the first server's failure.
+#[tokio::test]
+async fn a_deadline_during_failover_is_a_timeout() {
+    let cert = test_cert();
+    let dead = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let dead_addr = dead.local_addr().expect("addr").to_string();
+    drop(dead);
+    let (silent_addr, task) = start_silent_server().await;
+    let err = new_client(&cert, &[&dead_addr, &silent_addr])
+        .query(
+            "www.example.com.",
+            TYPE_A,
+            Some(Instant::now() + Duration::from_millis(300)),
+        )
+        .await
+        .expect_err("deadline");
+    assert!(err.is_timeout() && err.is_all_servers_failed(), "{err}");
+    assert!(err.to_string().contains("dial"), "{err}");
+    task.abort();
+}
+
+/// A fully qualified server name matches the certificate's name, and a
+/// per-server timeout too long for the clock does not panic.
+#[tokio::test]
+async fn a_trailing_dot_and_an_endless_timeout_are_accepted() {
+    let cert = test_cert();
+    let server = start_dot_server(&cert, answering(0)).await;
+    Client::builder()
+        .servers([&server.addr])
+        .root_certificates([cert.der.clone()])
+        .server_name("dot.test.")
+        .timeout(Duration::MAX)
+        .build()
+        .query("www.example.com.", TYPE_A, None)
+        .await
+        .expect("dot.test. with Duration::MAX");
 }
 
 #[test]
