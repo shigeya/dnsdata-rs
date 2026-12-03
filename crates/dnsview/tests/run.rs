@@ -1,8 +1,8 @@
 //! dnsdata-go's `cmd/dnsview/run_test.go`, and the parts of its
-//! `opkey_test.go` that need no signer (the TLSA fixture is signed at
-//! test time there; rs has no signer yet). The shared signed vectors are
-//! served from memory, or over loopback UDP through the real transport.
-//! Nothing leaves the host.
+//! `opkey_test.go` that need no signed TLSA RRset (the rest, signed at
+//! test time, is in `opkey.rs`). The shared signed vectors are served
+//! from memory, or over loopback UDP through the real transport. Nothing
+//! leaves the host.
 
 #[path = "../../dnsdata-net/tests/common/mod.rs"]
 mod common;

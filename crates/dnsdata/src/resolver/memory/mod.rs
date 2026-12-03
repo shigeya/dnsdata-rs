@@ -11,6 +11,107 @@
 //!
 //! An [`Authority`] is immutable once built and safe to share between
 //! threads; every response carries fresh copies of the records.
+//!
+//! # Example
+//!
+//! Validating names under a private root (dnsdata-go's `Example`): sign
+//! `.` → `test.` → `example.test.`, serve the three zones from memory, and
+//! make the root's KSK the verifier's trust anchor. Nothing touches the
+//! network or the real root. The keys are fixed P-256 scalars (Go draws
+//! fresh ones; here that needs the `keygen` feature).
+//!
+//! ```
+//! use dnsdata::dnssec::signer::{self, DIGEST_SHA256, FLAGS_KSK, Key, Options};
+//! use dnsdata::resolver::memory::Authority;
+//! use dnsdata::types::{TYPE_A, TYPE_MX, rr_type_name};
+//! use dnsdata::verifier::Verifier;
+//! use dnsdata::zone::{Registry, Zone};
+//! # fn block_on<F: std::future::Future>(f: F) -> F::Output {
+//! #     let mut f = std::pin::pin!(f);
+//! #     let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+//! #     loop {
+//! #         if let std::task::Poll::Ready(v) = f.as_mut().poll(&mut cx) {
+//! #             return v;
+//! #         }
+//! #     }
+//! # }
+//!
+//! /// 2026-01-01 and 2027-01-01 (UTC), Unix seconds.
+//! const FROM: i64 = 1_767_225_600;
+//! const UNTIL: i64 = 1_798_761_600;
+//!
+//! // A KSK whose private scalar is 32 octets of 0x01, 0x02 or 0x03.
+//! let ksk = |owner: &str, sextets: &str, tail: &str| -> Key {
+//!     let text = format!(
+//!         "Private-key-format: v1.3\nAlgorithm: 13 (ECDSAP256SHA256)\nPrivateKey: {}{tail}\n",
+//!         sextets.repeat(10)
+//!     );
+//!     signer::parse_bind_private(owner, FLAGS_KSK, text.as_bytes()).unwrap()
+//! };
+//! let root_key = ksk(".", "AQEB", "AQE=");
+//! let tld_key = ksk("test.", "AgIC", "AgI=");
+//! let leaf_key = ksk("example.test.", "AwMD", "AwM=");
+//! let tld_ds = tld_key.ds(DIGEST_SHA256).unwrap();
+//! let leaf_ds = leaf_key.ds(DIGEST_SHA256).unwrap();
+//!
+//! // The strict reader needs the DS encoder.
+//! let mut reg = Registry::with_zone_handlers();
+//! reg.register_dnssec_handlers();
+//! let build = |apex: &str, text: &str, key: &Key| -> Zone {
+//!     let mut z = Zone::new();
+//!     z.read_string_strict(text, &reg).unwrap();
+//!     signer::sign_zone(&z, apex, std::slice::from_ref(key), &Options::new(FROM, UNTIL)).unwrap()
+//! };
+//! let root = build(
+//!     ".",
+//!     &format!(". 86400 NS a.root.test.\ntest. 86400 NS ns.test.\ntest. 86400 DS {tld_ds}\n"),
+//!     &root_key,
+//! );
+//! let tld = build(
+//!     "test.",
+//!     &format!(
+//!         "test. 3600 NS ns.test.\nexample.test. 3600 NS ns.example.test.\n\
+//!          example.test. 3600 DS {leaf_ds}\n"
+//!     ),
+//!     &tld_key,
+//! );
+//! let leaf = build(
+//!     "example.test.",
+//!     "example.test. 3600 NS ns.example.test.\nwww.example.test. 3600 A 192.0.2.10\n",
+//!     &leaf_key,
+//! );
+//!
+//! let auth = Authority::builder()
+//!     .zone(".", &root)
+//!     .zone("test.", &tld)
+//!     .zone("example.test.", &leaf)
+//!     .build()
+//!     .unwrap();
+//! let anchors = signer::root_anchors(&[root_key]).unwrap();
+//! let v = Verifier::builder()
+//!     .resolver(auth)
+//!     .trust_anchors(anchors)
+//!     .clock(|| FROM + 181 * 86_400) // 2026-07-01
+//!     .build()
+//!     .unwrap();
+//! let mut lines = Vec::new();
+//! for (name, qtype) in [
+//!     ("www.example.test.", TYPE_A),
+//!     ("www.example.test.", TYPE_MX),
+//!     ("nope.example.test.", TYPE_A),
+//! ] {
+//!     let res = block_on(v.validate(name, qtype)).unwrap();
+//!     lines.push(format!("{name} {} {}", rr_type_name(qtype), res.verdict.as_str()));
+//! }
+//! assert_eq!(
+//!     lines,
+//!     [
+//!         "www.example.test. A secure",
+//!         "www.example.test. MX secure-nodata",
+//!         "nope.example.test. A secure-nxdomain",
+//!     ]
+//! );
+//! ```
 
 mod answer;
 mod index;
