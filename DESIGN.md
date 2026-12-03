@@ -40,12 +40,20 @@ follow Rust idioms; §4 maps each clause of the shared contract to them.
 | `dnsdata::verifier` | Chain-of-trust walker, `ValidationResult` | `verifier/` |
 | `dnsdata-net::auth` | Plain DNS to given servers (UDP with retransmission, TCP fallback) | `resolver/auth/` |
 | `dnsdata-net::dot` | DNS over TLS (RFC 7858) | `resolver/dot/` |
+| `dnsdata-net::doh` | DNS over HTTPS (RFC 8484), POST over HTTP/1.1 | `resolver/doh/` |
 | `dnsdata-wasm` | Browser bindings: `Verifier`, `dohResolver` | (dnsdata-js API shape) |
 | `dnsview` | The `dnsview` command | `cmd/dnsview` |
 
 `dnsdata` builds natively and for wasm32. `dnsdata-net` (tokio, rustls) is
-empty on wasm32. DNS over HTTPS for native programs is not ported yet; in the
-browser, `dnsdata-wasm`'s `dohResolver` uses `fetch`.
+empty on wasm32; in the browser, `dnsdata-wasm`'s `dohResolver` uses `fetch`.
+
+`dnsdata-net` speaks HTTP/1.1 itself (`src/http.rs`: one POST per
+connection, `Content-Length` or chunked bodies, 64 KiB at most) rather than
+depending on an HTTP library: a DoH exchange is a single request and
+response. TLS is rustls, used only in `src/tls.rs`; DoH offers ALPN
+`http/1.1` only. A provider that requires HTTP/2 answers 505 and the client
+moves on to the next one: Quad9's endpoint does this, so with the default
+list it is never reached.
 
 ### Features of `dnsdata`
 
@@ -124,9 +132,11 @@ section with the other DESIGN files.
 7. *Caller-supplied trust anchors.* `dnssec::read_anchors(&str)` reads
    root-anchors JSON the caller has loaded; `builtin_root_anchors()` is the
    default. The library reads no file.
-8. *DoH providers as a list.* Browser: `dohResolver({ providers })`, GET,
-   default Cloudflare then Google (Quad9's endpoint does not answer
-   cross-origin requests from a page). Native DoH is not ported yet.
+8. *DoH providers as a list.* Native:
+   `dnsdata_net::doh::ClientBuilder::providers`, POST, default Cloudflare,
+   Google, Quad9 (Quad9 answers HTTP/1.1 with 505, see §2). Browser:
+   `dohResolver({ providers })`, GET, default Cloudflare then Google
+   (Quad9's endpoint does not answer cross-origin requests from a page).
 9. *Direct-to-authoritative mode.* `dnsdata_net::auth::Client` (UDP / TCP)
    and `dnsdata_net::dot::Client` (TLS).
 10. *JSON.* `ValidationResult` is `serde::Serialize`; `to_json()` is byte
@@ -177,6 +187,7 @@ miekg/dns in 17).
   needs a random source, and it is native only).
 - `dnsdata` touches no socket or file. Transports live in `dnsdata-net`
   (native) and `dnsdata-wasm` (browser).
+- No HTTP library: `dnsdata-net` writes and reads HTTP/1.1 itself.
 - rustls is used only inside `dnsdata-net`'s TLS module, with the ring
   provider chosen explicitly; no rustls type appears in a public API (root
   certificates are DER bytes, the server name a string).

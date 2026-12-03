@@ -1,7 +1,8 @@
 //! Network resolvers for dnsdata.
 //!
 //! Mirrors dnsdata-go's `resolver/auth` (plain DNS over UDP and TCP to
-//! servers the caller names) and `resolver/dot` (DNS over TLS). Every
+//! servers the caller names), `resolver/dot` (DNS over TLS) and
+//! `resolver/doh` (DNS over HTTPS, HTTP/1.1). Every
 //! client answers the raw response
 //! message (`query`), the parsed [`dnsdata::resolver::Response`]
 //! (`resolve`), and a [`dnsdata::verifier::Resolver`] for the verifier
@@ -23,7 +24,9 @@
 mod addr;
 pub mod auth;
 mod deadline;
+pub mod doh;
 pub mod dot;
+mod http;
 mod reply;
 mod stream;
 mod tls;

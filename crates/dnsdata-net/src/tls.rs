@@ -34,18 +34,21 @@ impl fmt::Debug for Connector {
 
 impl Connector {
     /// A connector that trusts `roots` (DER certificates), or the
-    /// operating system's trust store when `roots` is `None`.
-    pub(crate) fn new(roots: Option<&[Vec<u8>]>) -> Result<Self, String> {
+    /// operating system's trust store when `roots` is `None`, and offers
+    /// the application protocols `alpn` (RFC 7301; none for DoT,
+    /// `http/1.1` for DoH).
+    pub(crate) fn new(roots: Option<&[Vec<u8>]>, alpn: &[&[u8]]) -> Result<Self, String> {
         let store = match roots {
             Some(ders) => store_of(ders)?,
             None => system_roots()?,
         };
         let provider = Arc::new(rustls::crypto::ring::default_provider());
-        let config = ClientConfig::builder_with_provider(provider)
+        let mut config = ClientConfig::builder_with_provider(provider)
             .with_protocol_versions(&PROTOCOL_VERSIONS)
             .map_err(|e| format!("tls configuration: {e}"))?
             .with_root_certificates(store)
             .with_no_client_auth();
+        config.alpn_protocols = alpn.iter().map(|p| p.to_vec()).collect();
         Ok(Self(TlsConnector::from(Arc::new(config))))
     }
 

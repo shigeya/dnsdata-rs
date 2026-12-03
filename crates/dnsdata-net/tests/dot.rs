@@ -4,8 +4,8 @@
 //! host.
 
 mod common;
+mod tls_common;
 
-use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -14,37 +14,12 @@ use dnsdata::types::{RCODE_NXDOMAIN, TYPE_A};
 use dnsdata::verifier::Verifier;
 use dnsdata::wire::{FLAG_CD, parse_message};
 use dnsdata_net::dot::{Client, normalize_addr};
-use rcgen::{CertificateParams, ExtendedKeyUsagePurpose, KeyPair, SanType};
-use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+use tls_common::{TEST_SERVER_NAME, TestCert, test_cert};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
-use tokio_rustls::TlsAcceptor;
 
-const TEST_SERVER_NAME: &str = "dot.test";
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(2);
-
-/// A self-signed certificate for 127.0.0.1 and dot.test: the DER of the
-/// certificate, which a client trusts as its root, and of its key.
-struct TestCert {
-    der: Vec<u8>,
-    key: Vec<u8>,
-}
-
-fn test_cert() -> TestCert {
-    let key = KeyPair::generate().expect("key");
-    let mut params = CertificateParams::default();
-    params.subject_alt_names = vec![
-        SanType::DnsName(TEST_SERVER_NAME.try_into().expect("name")),
-        SanType::IpAddress(IpAddr::V4(Ipv4Addr::LOCALHOST)),
-    ];
-    params.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
-    let cert = params.self_signed(&key).expect("certificate");
-    TestCert {
-        der: cert.der().to_vec(),
-        key: key.serialize_der(),
-    }
-}
 
 type Responder = Arc<dyn Fn(&[u8]) -> Vec<u8> + Send + Sync>;
 
@@ -63,17 +38,7 @@ impl Drop for DotServer {
 /// Serves DNS over TLS: each connection gets one length-prefixed query
 /// and the responder's reply (dnsdata-go `startDoTListener`).
 async fn start_dot_server(cert: &TestCert, responder: Responder) -> DotServer {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let config = rustls::ServerConfig::builder_with_provider(provider)
-        .with_safe_default_protocol_versions()
-        .expect("versions")
-        .with_no_client_auth()
-        .with_single_cert(
-            vec![CertificateDer::from(cert.der.clone())],
-            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(cert.key.clone())),
-        )
-        .expect("server config");
-    let acceptor = TlsAcceptor::from(Arc::new(config));
+    let acceptor = tls_common::acceptor(cert, &[]);
     let ln = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let addr = ln.local_addr().expect("addr").to_string();
     let task = tokio::spawn(async move {

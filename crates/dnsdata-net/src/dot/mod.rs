@@ -123,7 +123,7 @@ impl ClientBuilder {
             timeout: self.timeout.unwrap_or(DEFAULT_TIMEOUT),
             server_name: self.server_name,
             query_opts: self.query_opts,
-            connector: Connector::new(self.roots.as_deref()),
+            connector: Connector::new(self.roots.as_deref(), &[]),
         }
     }
 }
