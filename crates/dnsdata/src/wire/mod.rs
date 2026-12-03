@@ -5,12 +5,13 @@
 //!
 //! Mirrors dnsdata-go's `wire` package. Presentation strings and wire
 //! output are octet for octet the same as the Go sibling's. Names are
-//! returned as `String`; a label octet that is not part of valid UTF-8
-//! becomes U+FFFD, which is what Go's JSON encoding writes for it.
+//! returned as `String` in presentation form with the RFC 1035 §5.1
+//! escapes (UF-014), so they are printable ASCII.
 
 mod builder;
 mod edns;
 mod error;
+mod escape;
 mod ip;
 mod message;
 mod name;
@@ -26,6 +27,7 @@ pub use edns::{
     EDNS_OPTION_NSID, EDNS_OPTION_PADDING, Edns, EdnsOption, OPT_TYPE_CODE, decode_opt,
 };
 pub use error::Error;
+pub use escape::{is_fully_qualified, split_labels, unescape_label};
 pub use message::{Header, Question, RawMessage, RawRR, parse_message};
 pub use name::{domain_name_to_wire, domain_name_to_wire_preserve_case, wire_to_domain_name};
 pub use name_decompress::parse_domain_name;

@@ -3,6 +3,7 @@
 
 use super::Error;
 use super::error::presentation;
+use crate::wire::split_labels;
 use crate::zone::text::{go_to_lower, is_digits, parse_decimal, take_token};
 
 /// Whether `a` and `b` are the same name in DNSSEC canonical order:
@@ -61,14 +62,13 @@ fn trim_root(name: &str) -> &str {
     name.strip_suffix('.').unwrap_or(name)
 }
 
-/// The labels of `name`, lower-cased, left-most first; none for the
-/// root.
+/// The labels of `name`, lower-cased, left-most first, split at the dots
+/// that are not escaped ([`split_labels`], UF-014); none for the root.
 fn canonical_labels(name: &str) -> Vec<String> {
-    let name = go_to_lower(trim_root(name));
-    if name.is_empty() {
-        return Vec::new();
-    }
-    name.split('.').map(str::to_owned).collect()
+    split_labels(&go_to_lower(name))
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Splits a value of the form `^(\d+)\s+(\d+)\s+(\d+)\s+(.+)$` (DNSKEY

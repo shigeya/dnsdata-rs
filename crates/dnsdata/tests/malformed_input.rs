@@ -364,14 +364,11 @@ fn rdata_mutants_do_not_panic() {
 }
 
 /// An RDATA the reader accepts reaches a fixed point after one round
-/// trip. One kind fails today, in all three siblings unless noted: a
-/// name with a label octet that presentation does not escape (white
-/// space, `.`; in dnsdata-rs also every octet above 0x7f, which becomes
-/// U+FFFD). (A DNSKEY / DS / NSEC3 whose key, digest or next hash is
-/// empty no longer encodes to no RDATA: `wire_body` fails, so the round
-/// trip stops there.) Ignored until that is decided; run it to list them.
+/// trip. Names with any label octet hold since presentation escapes them
+/// (UF-014). (A DNSKEY / DS / NSEC3 whose key, digest or next hash is
+/// empty does not encode: `wire_body` fails, so the round trip stops
+/// there.)
 #[test]
-#[ignore = "round-trip drift of unescaped label octets; undecided"]
 fn rdata_round_trip_is_stable() {
     let (_, drift, inputs) = run_rdata_mutants();
     let report = drift.report("round-trip drift", inputs);
@@ -399,13 +396,9 @@ fn label_octets_that_change(reg: &Registry) -> Vec<(u8, String, String)> {
 }
 
 /// RFC 1035 §5.1: a label octet that is special in master files (`.`,
-/// space, `;`, `(`, `"`, `\`, …) or not printable is written escaped
-/// (`\.`, `\032`), so the name reads back the same. dnsdata-go,
-/// dnsdata-js and dnsdata-rs write the octet as it is (dnsdata-rs turns
-/// a non-UTF-8 octet into U+FFFD), so such a name changes on a round
-/// trip. Ignored until that is decided; run it to list the octets.
+/// `\`) or not printable is written escaped (`\.`, `\032`), so every
+/// name reads back the same (UF-014, in all three siblings).
 #[test]
-#[ignore = "label octets are not escaped in presentation (all three siblings); undecided"]
 fn label_octets_survive_a_round_trip() {
     let changed = label_octets_that_change(&registry());
     let list: Vec<String> = changed

@@ -1,6 +1,7 @@
 //! The uncompressed domain-name codec.
 
 use super::Error;
+use super::escape::{push_escaped_label, unescape_at};
 use crate::codec::string_from_octets;
 
 /// RFC 1035 §2.3.4.
@@ -15,7 +16,12 @@ const LABEL_TYPE_MASK: u8 = 0xc0;
 /// (an absolute name).
 ///
 /// ASCII upper-case letters are lowercased per RFC 4034 §6.2; all other
-/// octets are copied verbatim. No escapes are interpreted.
+/// octets are copied verbatim. `\X` and `\DDD` are read (RFC 1035 §5.1,
+/// UF-014).
+///
+/// # Errors
+///
+/// [`Error::LabelTooLong`], [`Error::NameTooLong`] or [`Error::BadEscape`].
 pub fn domain_name_to_wire(name: &str) -> Result<Vec<u8>, Error> {
     name_octets_to_wire(name.as_bytes(), true)
 }
@@ -30,35 +36,38 @@ pub fn domain_name_to_wire_preserve_case(name: &str) -> Result<Vec<u8>, Error> {
 }
 
 /// The shared encoder, over octets so that names holding octets that are
-/// not UTF-8 encode as they do in the Go sibling.
+/// not UTF-8 encode as they do in the Go sibling. A backslash starts an
+/// RFC 1035 §5.1 escape (`\X` or `\DDD`, UF-014); only a dot that is not
+/// escaped ends a label, and the label length counts octets.
 pub(crate) fn name_octets_to_wire(name: &[u8], lowercase: bool) -> Result<Vec<u8>, Error> {
     let mut out = Vec::with_capacity(name.len() + 1);
+    let mut label = Vec::with_capacity(MAX_LABEL_LENGTH);
     let l = name.len();
     let mut i = 0;
     while i < l {
-        let j = name[i..]
-            .iter()
-            .position(|&b| b == b'.')
-            .map_or(l, |p| i + p);
-        let label = &name[i..j];
+        label.clear();
+        while i < l && name[i] != b'.' {
+            let (c, next) = if name[i] == b'\\' {
+                unescape_at(name, i)?
+            } else {
+                (name[i], i + 1)
+            };
+            label.push(if lowercase { c.to_ascii_lowercase() } else { c });
+            i = next;
+        }
         if !label.is_empty() {
             if label.len() > MAX_LABEL_LENGTH {
                 return Err(Error::LabelTooLong(format!("{} octets", label.len())));
             }
             out.push(label.len() as u8);
-            out.extend(
-                label
-                    .iter()
-                    .map(|&b| if lowercase { b.to_ascii_lowercase() } else { b }),
-            );
+            out.extend_from_slice(&label);
         }
-        if j < l {
-            i = j + 1;
+        if i < l {
+            // consumed a dot; a trailing dot makes the name absolute
+            i += 1;
             if i == l {
                 out.push(0x00);
             }
-        } else {
-            i = j;
         }
     }
     if out.len() > MAX_NAME_LENGTH {
@@ -71,8 +80,8 @@ pub(crate) fn name_octets_to_wire(name: &[u8], lowercase: bool) -> Result<Vec<u8
 /// with a dot iff the input was terminated by a 0x00 octet.
 ///
 /// Fails with [`Error::Compressed`] on a compression pointer and
-/// [`Error::Truncated`] if the buffer ends mid-label. Label octets that
-/// are not UTF-8 become U+FFFD.
+/// [`Error::Truncated`] if the buffer ends mid-label. Label octets are
+/// presented with the RFC 1035 §5.1 escapes (UF-014).
 pub fn wire_to_domain_name(wire: &[u8]) -> Result<String, Error> {
     let mut out = Vec::with_capacity(wire.len());
     let l = wire.len();
@@ -96,7 +105,7 @@ pub fn wire_to_domain_name(wire: &[u8]) -> Result<String, Error> {
         if i != 0 {
             out.push(b'.');
         }
-        out.extend_from_slice(&wire[i + 1..i + 1 + n]);
+        push_escaped_label(&mut out, &wire[i + 1..i + 1 + n]); // UF-014
         i += 1 + n;
     }
     Ok(string_from_octets(&out))

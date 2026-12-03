@@ -7,7 +7,7 @@ use super::error::{presentation, rdata};
 use super::text::parse_decimal;
 use super::{Error, Registry, ResourceRecord, Zone};
 use crate::types::{self, rr_type_name};
-use crate::wire::{Builder, domain_name_to_wire};
+use crate::wire::{Builder, domain_name_to_wire, is_fully_qualified, split_labels};
 
 const U32_MAX: u64 = 0xffff_ffff;
 /// The TTL and the class may come before the type, in either order.
@@ -241,7 +241,8 @@ impl StrictState {
                 return Err(presentation("@ without $ORIGIN"));
             }
             self.origin.clone()
-        } else if token.ends_with('.') {
+        } else if is_fully_qualified(token) {
+            // `a\.` is relative (UF-014)
             token.to_owned()
         } else if self.origin.is_empty() {
             return Err(presentation(format!(
@@ -252,8 +253,7 @@ impl StrictState {
         } else {
             format!("{token}.{}", self.origin)
         };
-        let labels = name.strip_suffix('.').unwrap_or(&name);
-        if name != "." && labels.split('.').any(str::is_empty) {
+        if name != "." && split_labels(&name).contains(&"") {
             return Err(presentation(format!("owner {name:?} has an empty label")));
         }
         domain_name_to_wire(&name).map_err(|e| presentation(format!("owner {name:?}: {e}")))?;
