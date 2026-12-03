@@ -1,0 +1,22 @@
+[package]
+name = "dnsdata-net"
+description = "Network resolvers for dnsdata: plain DNS over UDP / TCP, DNS over TLS and DNS over HTTPS (native targets only)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+# Sockets do not exist on wasm32-unknown-unknown: there the crate is empty
+# (the browser resolver is dnsdata-wasm's fetch-based DoH), so the
+# workspace still builds for wasm32 and pulls no OS random source there.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+dnsdata = { path = "../dnsdata" }
+getrandom = "0.3"
+tokio = { version = "1", features = ["net", "time", "io-util"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+tokio = { version = "1", features = ["net", "time", "io-util", "rt", "macros"] }
+serde.workspace = true
+serde_json.workspace = true
