@@ -4,7 +4,7 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [0.15.0]
+## [0.15.0] — 2026-12-03
 
 The first release. It is released together with dnsdata-go and
 dnsdata-js 0.15.0, and from then on the three are released together:
