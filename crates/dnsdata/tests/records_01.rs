@@ -18,17 +18,13 @@ use serde_json::Value;
 const GROUP_COUNTS: [(&str, usize); 5] = [
     ("KI", 5),
     ("MATCH", 20),
-    ("NAME", 6),
-    ("RECNAME", 11),
-    ("PIN", 39),
+    ("NAME", 7),
+    ("RECNAME", 12),
+    ("PIN", 41),
 ];
 /// Vectors whose expected value rests on a point the draft leaves open,
 /// with the question each carries.
-const OPEN_QUESTIONS: [(&str, &str); 3] = [
-    ("PIN-07", "label-hyphen-at-ends"),
-    ("PIN-25", "name-length"),
-    ("PIN-29", "version-tag-as-token"),
-];
+const OPEN_QUESTIONS: [(&str, &str); 1] = [("PIN-25", "name-length")];
 /// The PIN forms, as the data names them.
 const PIN_FORMS: [&str; 4] = ["issuer", "no-issuer", "unusable", "disregarded"];
 

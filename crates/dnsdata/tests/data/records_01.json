@@ -789,6 +789,17 @@
       }
     },
     {
+      "id": "NAME-07",
+      "group": "NAME",
+      "input": {
+        "kind": "pin",
+        "identity": "Ka.test"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
       "id": "RECNAME-01",
       "group": "RECNAME",
       "input": {
@@ -921,12 +932,24 @@
       }
     },
     {
+      "id": "RECNAME-12",
+      "group": "RECNAME",
+      "input": {
+        "record_name": "9a7c3e51-4b2d-4c8e-a1f6-0e9d8c7b6a01._revocation._op.Ka.test",
+        "issuer": "ka.test",
+        "kind": "revocation"
+      },
+      "expected": {
+        "result": "failure"
+      }
+    },
+    {
       "id": "PIN-01",
       "group": "PIN",
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=cpi.example"
+            "v=oppin1; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -947,7 +970,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1;issuer=cpi.example"
+            "v=oppin1;issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -968,7 +991,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1 ;\tissuer=cpi.example  "
+            "v=oppin1 ;\tissuer=cpi.example  "
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -989,7 +1012,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=cpi.example; "
+            "v=oppin1; issuer=cpi.example; "
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1010,7 +1033,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=CPI.Example."
+            "v=oppin1; issuer=CPI.Example."
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1031,7 +1054,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+            "v=oppin1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
           ]
         ],
         "cp_issuer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
@@ -1052,7 +1075,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=-cpi-.example"
+            "v=oppin1; issuer=-cpi-.example"
           ]
         ],
         "cp_issuer": "-cpi-.example"
@@ -1060,23 +1083,10 @@
       "expected": {
         "forms": [
           {
-            "form": "issuer",
-            "issuer": "-cpi-.example"
+            "form": "unusable"
           }
         ],
-        "result": "pinned"
-      },
-      "open": {
-        "question": "label-hyphen-at-ends",
-        "text": "The ABNF of Section 7.2 (label = 1*63( ALPHA / DIGIT / \"-\" )) admits a label that begins or ends with \"-\". The expected value follows the ABNF as written; if labels come to be restricted to the LDH form without a hyphen at either end, the RR is unusable and the expected value becomes the one under if_changed.",
-        "if_changed": {
-          "forms": [
-            {
-              "form": "unusable"
-            }
-          ],
-          "result": "fail"
-        }
+        "result": "fail"
       }
     },
     {
@@ -1085,7 +1095,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; iss",
+            "v=oppin1; iss",
             "uer=cpi.example"
           ]
         ],
@@ -1107,8 +1117,8 @@
       "input": {
         "rrset": [
           [
-            "v=o",
-            "p1; issuer=cpi.example"
+            "v=op",
+            "pin1; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1129,7 +1139,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=."
+            "v=oppin1; issuer=."
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1149,7 +1159,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=other.example"
+            "v=oppin1; issuer=other.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1178,10 +1188,10 @@
       "expected": {
         "forms": [
           {
-            "form": "unusable"
+            "form": "disregarded"
           }
         ],
-        "result": "fail"
+        "result": "unpinned"
       }
     },
     {
@@ -1190,7 +1200,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1;"
+            "v=oppin1;"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1210,7 +1220,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer="
+            "v=oppin1; issuer="
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1230,7 +1240,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; Issuer=cpi.example"
+            "v=oppin1; Issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1250,7 +1260,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=a.example; issuer=cpi.example"
+            "v=oppin1; issuer=a.example; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1270,7 +1280,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=cpi.example; x=y"
+            "v=oppin1; issuer=cpi.example; x=y"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1290,7 +1300,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; x=y; issuer=cpi.example"
+            "v=oppin1; x=y; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1310,7 +1320,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=_x.example"
+            "v=oppin1; issuer=_x.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1330,7 +1340,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=a..example"
+            "v=oppin1; issuer=a..example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1350,7 +1360,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
+            "v=oppin1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1370,7 +1380,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=cpi.example extra"
+            "v=oppin1; issuer=cpi.example extra"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1390,7 +1400,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=cpi.example;;"
+            "v=oppin1; issuer=cpi.example;;"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1410,7 +1420,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1 issuer=cpi.example"
+            "v=oppin1 issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1430,7 +1440,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+            "v=oppin1; issuer=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example"
           ]
         ],
@@ -1475,7 +1485,7 @@
       "input": {
         "rrset": [
           [
-            "V=OP1; issuer=cpi.example"
+            "V=OPPIN1; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1495,7 +1505,7 @@
       "input": {
         "rrset": [
           [
-            "v=op2; issuer=cpi.example"
+            "v=oppin2; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1515,7 +1525,7 @@
       "input": {
         "rrset": [
           [
-            "v=op10; issuer=cpi.example"
+            "v=oppin10; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1527,18 +1537,6 @@
           }
         ],
         "result": "unpinned"
-      },
-      "open": {
-        "question": "version-tag-as-token",
-        "text": "Section 7.2 does not say whether an RR that begins with \"v=op10\" begins with the version tag. The expected value reads the tag as a token of the op-record ABNF (followed by the end, WSP or \";\"), so the RR is disregarded; read as a prefix, it is unusable.",
-        "if_changed": {
-          "forms": [
-            {
-              "form": "unusable"
-            }
-          ],
-          "result": "fail"
-        }
       }
     },
     {
@@ -1547,7 +1545,7 @@
       "input": {
         "rrset": [
           [
-            " v=op1; issuer=cpi.example"
+            " v=oppin1; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1587,10 +1585,10 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=other.example"
+            "v=oppin1; issuer=other.example"
           ],
           [
-            "v=op1; issuer=cpi.example"
+            "v=oppin1; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1615,10 +1613,10 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=cpi.example"
+            "v=oppin1; issuer=cpi.example"
           ],
           [
-            "v=op1; issuer=."
+            "v=oppin1; issuer=."
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1642,7 +1640,7 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=."
+            "v=oppin1; issuer=."
           ],
           [
             "v=spf1 -all"
@@ -1668,10 +1666,10 @@
       "input": {
         "rrset": [
           [
-            "v=op1; issuer=_x.example"
+            "v=oppin1; issuer=_x.example"
           ],
           [
-            "v=op1; issuer=cpi.example"
+            "v=oppin1; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1698,7 +1696,7 @@
             "v=spf1 -all"
           ],
           [
-            "v=op1; issuer=cpi.example"
+            "v=oppin1; issuer=cpi.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1725,7 +1723,7 @@
             "v=spf1 -all"
           ],
           [
-            "v=op1; issuer=_x.example"
+            "v=oppin1; issuer=_x.example"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1777,7 +1775,31 @@
             "v=op1"
           ],
           [
-            "v=op1; issuer=cpi.example"
+            "v=oppin1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          },
+          {
+            "form": "issuer",
+            "issuer": "cpi.example"
+          }
+        ],
+        "result": "pinned"
+      }
+    },
+    {
+      "id": "PIN-40",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=oppin1"
           ]
         ],
         "cp_issuer": "cpi.example"
@@ -1786,13 +1808,29 @@
         "forms": [
           {
             "form": "unusable"
-          },
-          {
-            "form": "issuer",
-            "issuer": "cpi.example"
           }
         ],
-        "result": "pinned"
+        "result": "fail"
+      }
+    },
+    {
+      "id": "PIN-41",
+      "group": "PIN",
+      "input": {
+        "rrset": [
+          [
+            "v=op1; issuer=cpi.example"
+          ]
+        ],
+        "cp_issuer": "cpi.example"
+      },
+      "expected": {
+        "forms": [
+          {
+            "form": "disregarded"
+          }
+        ],
+        "result": "unpinned"
       }
     }
   ]
