@@ -16,6 +16,7 @@ use crate::types::{
     ALGO_ECDSAP256SHA256, ALGO_ECDSAP384SHA384, ALGO_ED25519, ALGO_RSASHA256, ALGO_RSASHA512,
     CLASS_IN, TYPE_DNSKEY,
 };
+use crate::wire::is_fully_qualified;
 use crate::zone::ResourceRecord;
 
 /// The Zone Key flag (RFC 4034 §2.1.1).
@@ -214,7 +215,8 @@ impl Key {
         algorithm: u8,
         private: PrivateKey,
     ) -> Result<Self, Error> {
-        if !owner.ends_with('.') {
+        // `example\.` is relative (UF-014)
+        if !is_fully_qualified(owner) {
             return Err(signer_err(format!(
                 "owner {owner:?} is not fully qualified"
             )));

@@ -125,6 +125,7 @@ use self::index::{ZoneIndex, is_at_or_below, labels, normalize};
 use crate::resolver::Response;
 use crate::types::{RCODE_REFUSED, TYPE_DS};
 use crate::verifier::{QueryFuture, Resolver};
+use crate::wire::is_fully_qualified;
 use crate::zone::{ResourceRecord, Zone};
 
 const REFUSED: u8 = RCODE_REFUSED as u8;
@@ -190,7 +191,8 @@ impl AuthorityBuilder {
         }
         let mut zones: Vec<ZoneIndex> = Vec::with_capacity(self.zones.len());
         for (apex, records) in self.zones {
-            if !apex.ends_with('.') {
+            // `test\.` is relative (UF-014)
+            if !is_fully_qualified(&apex) {
                 return Err(ConfigError(format!(
                     "zone {apex:?} needs a fully qualified apex and a zone"
                 )));

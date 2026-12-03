@@ -215,7 +215,7 @@ impl StrictState {
         let name = fields.first().copied().unwrap_or_default();
         match name.to_uppercase().as_str() {
             "$ORIGIN" => match fields.as_slice() {
-                [_, origin] if origin.ends_with('.') => {
+                [_, origin] if is_fully_qualified(origin) => {
                     self.origin = (*origin).to_owned();
                     Ok(())
                 }

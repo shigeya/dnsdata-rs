@@ -5,6 +5,7 @@ use super::text::{
     first_token, is_digits, is_re_space, leading_digits, saturating_decimal, take_token,
 };
 use crate::types;
+use crate::wire::is_fully_qualified;
 
 const U32_MAX: u64 = 0xffff_ffff;
 const ORIGIN_DIRECTIVE: &str = "$ORIGIN";
@@ -44,7 +45,8 @@ struct ReadState {
 impl ReadState {
     /// `name` made absolute against `$ORIGIN`.
     fn qualify(&self, name: &str) -> String {
-        if self.origin.is_empty() || name.ends_with('.') {
+        // `a\.` is relative (UF-014)
+        if self.origin.is_empty() || is_fully_qualified(name) {
             return name.to_owned();
         }
         if name == "@" {
