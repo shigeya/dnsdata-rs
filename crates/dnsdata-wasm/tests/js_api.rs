@@ -3,17 +3,14 @@
 //! that answers from the in-memory authority with DNS messages.
 #![cfg(target_arch = "wasm32")]
 
+mod common;
+
 use std::rc::Rc;
 
-use dnsdata::dnssec::{Zone, read_anchors};
-use dnsdata::resolver::Response;
-use dnsdata::resolver::memory::Authority;
-use dnsdata::types::CLASS_IN;
-use dnsdata::wire::Builder;
-use dnsdata::zone::{Registry, ResourceRecord};
+use common::{ANCHORS, Case, authority, cases, encode};
+use dnsdata::dnssec::read_anchors;
 use dnsdata_wasm::Verifier;
 use js_sys::{Date, Function, Object, Promise, Reflect, Uint8Array};
-use serde::Deserialize;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::JsValue;
 use wasm_bindgen::closure::Closure;
@@ -21,66 +18,7 @@ use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::wasm_bindgen_test;
 use web_sys::AbortController;
 
-const ROOT: &str = include_str!("../../../testdata/signed/root.zone");
-const TLD: &str = include_str!("../../../testdata/signed/test.zone");
-const LEAF: &str = include_str!("../../../testdata/signed/example.test.zone");
-const ANCHORS: &str = include_str!("../../../testdata/signed/root-anchors.json");
-const CASES: &str = include_str!("../../../testdata/signed/cases.json");
-/// QR and AA.
-const HEADER_FLAGS: u16 = 0x8400;
 const TYPE_A: u16 = 1;
-
-#[derive(Deserialize)]
-struct Case {
-    qname: String,
-    qtype: u16,
-    clock: String,
-    verdict: String,
-}
-
-#[derive(Deserialize)]
-struct Cases {
-    cases: Vec<Case>,
-}
-
-fn registry() -> Registry {
-    let mut reg = Registry::with_zone_handlers();
-    reg.register_dnssec_handlers();
-    reg
-}
-
-fn zone(text: &str) -> Zone {
-    let mut z = Zone::with_registry(registry());
-    z.read_string(text);
-    z
-}
-
-fn authority() -> Authority {
-    Authority::builder()
-        .zone(".", &zone(ROOT))
-        .zone("test.", &zone(TLD))
-        .zone("example.test.", &zone(LEAF))
-        .build()
-        .expect("authority")
-}
-
-/// `resp` as the DNS message an authoritative server would send.
-fn encode(resp: &Response, qname: &str, qtype: u16) -> Vec<u8> {
-    let reg = registry();
-    let count = u16::try_from(resp.records.len()).expect("count");
-    let mut b = Builder::new();
-    for v in [0x4242, HEADER_FLAGS | u16::from(resp.rcode), 1, count, 0, 0] {
-        b.append_u16(v);
-    }
-    let question = ResourceRecord::new(qname, 0, CLASS_IN, qtype, "");
-    question.wire_header(&mut b).expect("question");
-    for rr in &resp.records {
-        rr.wire_header(&mut b).expect("header");
-        b.append_u32(rr.ttl);
-        rr.wire_body(&reg, &mut b).expect("body");
-    }
-    b.into_bytes()
-}
 
 /// A JavaScript object `{ query(name, qtype, signal) }` built from `f`.
 fn js_resolver(f: impl Fn(String, u16, JsValue) -> Promise + 'static) -> JsValue {
@@ -140,8 +78,7 @@ async fn core_json(c: &Case, now: i64) -> String {
 
 #[wasm_bindgen_test]
 async fn shared_vectors_through_the_js_api() {
-    let doc: Cases = serde_json::from_str(CASES).expect("cases");
-    for c in &doc.cases {
+    for c in &cases() {
         let v = Verifier::new(options(vector_resolver(), Some(&c.clock))).expect("verifier");
         let obj = JsFuture::from(v.validate(c.qname.clone(), c.qtype, None))
             .await
