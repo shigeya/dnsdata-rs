@@ -1,0 +1,248 @@
+//! SVCB (RFC 9460 §2, type 64) and HTTPS (§9.1, type 65): one wire and
+//! presentation format.
+
+use std::any::Any;
+use std::net::IpAddr;
+
+use super::builtin::len16;
+use super::error::{presentation, rdata};
+use super::registry::RecordHandler;
+use super::text::{go_to_lower, ipv4_octets, ipv6_octets, parse_decimal, parse_ip};
+use super::{Error, ResourceRecord};
+use crate::codec::{base64_std_decode, hex_decode};
+use crate::wire::{Builder, be16, domain_name_to_wire_preserve_case, parse_domain_name};
+
+const U16_MAX: u64 = 0xffff;
+/// Priority and the first octet of the target name.
+const SVCB_MIN_LENGTH: usize = 3;
+/// SvcParamKey and SvcParamValue length.
+const PARAM_HEADER_LENGTH: usize = 4;
+/// The prefix of the numeric form of an SvcParamKey (`key65333`).
+const NUMERIC_KEY_PREFIX: &str = "key";
+
+/// `mandatory` (RFC 9460 §14.3.2).
+pub const SVC_KEY_MANDATORY: u16 = 0;
+/// `alpn`.
+pub const SVC_KEY_ALPN: u16 = 1;
+/// `no-default-alpn`.
+pub const SVC_KEY_NO_DEFAULT_ALPN: u16 = 2;
+/// `port`.
+pub const SVC_KEY_PORT: u16 = 3;
+/// `ipv4hint`.
+pub const SVC_KEY_IPV4HINT: u16 = 4;
+/// `ech`.
+pub const SVC_KEY_ECH: u16 = 5;
+/// `ipv6hint`.
+pub const SVC_KEY_IPV6HINT: u16 = 6;
+
+const KEY_MNEMONICS: [(&str, u16); 7] = [
+    ("mandatory", SVC_KEY_MANDATORY),
+    ("alpn", SVC_KEY_ALPN),
+    ("no-default-alpn", SVC_KEY_NO_DEFAULT_ALPN),
+    ("port", SVC_KEY_PORT),
+    ("ipv4hint", SVC_KEY_IPV4HINT),
+    ("ech", SVC_KEY_ECH),
+    ("ipv6hint", SVC_KEY_IPV6HINT),
+];
+
+/// One SvcParamKey and the wire octets of its value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SvcParam {
+    /// The SvcParamKey.
+    pub key: u16,
+    /// The SvcParamValue in wire form.
+    pub value: Vec<u8>,
+}
+
+/// The RDATA of an SVCB or HTTPS record.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Svcb {
+    /// SvcPriority.
+    pub priority: u16,
+    /// TargetName, as written.
+    pub target: String,
+    /// SvcParams in ascending key order.
+    pub params: Vec<SvcParam>,
+}
+
+impl Svcb {
+    /// Parses the presentation form `priority target key[=value] …`. The
+    /// params are sorted by key (§2.2). Malformed text is a
+    /// presentation-form error.
+    pub fn parse(value: &str) -> Result<Self, Error> {
+        let tokens: Vec<&str> = value.split_whitespace().collect();
+        let [priority, target, params @ ..] = tokens.as_slice() else {
+            return Err(presentation(format!("SVCB/HTTPS: {value:?}")));
+        };
+        let priority = parse_decimal(priority, U16_MAX)
+            .ok_or_else(|| presentation(format!("SVCB priority {priority:?}")))?;
+        let params = parse_params(params).map_err(|e| presentation(format!("SVCB params: {e}")))?;
+        Ok(Self {
+            priority: priority as u16,
+            target: (*target).to_owned(),
+            params,
+        })
+    }
+
+    /// Decodes SVCB / HTTPS wire octets (§2.2). Param values are kept as
+    /// octets.
+    pub fn from_rdata(data: &[u8]) -> Result<Self, Error> {
+        if data.len() < SVCB_MIN_LENGTH {
+            return Err(rdata(format!("SVCB rdata length {}", data.len())));
+        }
+        let (target, mut pos) =
+            parse_domain_name(data, 2).map_err(|e| rdata(format!("SVCB target: {e}")))?;
+        let mut params = Vec::new();
+        while pos < data.len() {
+            if pos + PARAM_HEADER_LENGTH > data.len() {
+                return Err(rdata("SVCB param header truncated"));
+            }
+            let key = be16(data, pos);
+            let n = usize::from(be16(data, pos + 2));
+            pos += PARAM_HEADER_LENGTH;
+            let value = data
+                .get(pos..pos + n)
+                .ok_or_else(|| rdata(format!("SVCB param {key} value truncated")))?;
+            params.push(SvcParam {
+                key,
+                value: value.to_vec(),
+            });
+            pos += n;
+        }
+        Ok(Self {
+            priority: be16(data, 0),
+            target,
+            params,
+        })
+    }
+}
+
+impl RecordHandler for Svcb {
+    /// The target keeps its case: SVCB / HTTPS are not on the RFC 4034
+    /// §6.2 list, so their canonical form does not lowercase it (RFC 6840
+    /// §5.1).
+    fn wire_body(&self, b: &mut Builder) -> Result<(), Error> {
+        let target = domain_name_to_wire_preserve_case(&self.target)
+            .map_err(|e| rdata(format!("SVCB target {:?}: {e}", self.target)))?;
+        let params_len: usize = self
+            .params
+            .iter()
+            .map(|p| PARAM_HEADER_LENGTH + p.value.len())
+            .sum();
+        b.append_u16(len16(2 + target.len() + params_len));
+        b.append_u16(self.priority);
+        b.append_bytes(&target);
+        for p in &self.params {
+            b.append_u16(p.key);
+            b.append_u16(len16(p.value.len()));
+            b.append_bytes(&p.value);
+        }
+        Ok(())
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+/// The factory for SVCB and HTTPS.
+pub(super) fn factory(_rr: &ResourceRecord, value: &str) -> Option<Box<dyn RecordHandler>> {
+    Svcb::parse(value)
+        .ok()
+        .map(|h| Box::new(h) as Box<dyn RecordHandler>)
+}
+
+/// A registered mnemonic (`alpn`) or the numeric form `keyNNNNN` (§2.1),
+/// either case.
+fn parse_key(s: &str) -> Result<u16, String> {
+    let lower = go_to_lower(s);
+    if let Some((_, k)) = KEY_MNEMONICS.iter().find(|(m, _)| *m == lower) {
+        return Ok(*k);
+    }
+    match lower.strip_prefix(NUMERIC_KEY_PREFIX) {
+        Some(digits) if !digits.is_empty() && digits.bytes().all(|c| c.is_ascii_digit()) => {
+            parse_decimal(digits, U16_MAX)
+                .map(|k| k as u16)
+                .ok_or_else(|| format!("SvcParamKey {s:?}: out of range"))
+        }
+        _ => Err(format!("unknown SvcParamKey {s:?}")),
+    }
+}
+
+/// `key[=value]` tokens to params sorted by key (§2.2).
+fn parse_params(tokens: &[&str]) -> Result<Vec<SvcParam>, String> {
+    let mut params = tokens
+        .iter()
+        .map(|tok| {
+            let (key, value) = match tok.split_once('=') {
+                None => (*tok, ""),
+                Some((k, v)) => (k, unquote(v)),
+            };
+            let key = parse_key(key)?;
+            Ok(SvcParam {
+                key,
+                value: encode_value(key, value)?,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    params.sort_by_key(|p| p.key);
+    Ok(params)
+}
+
+fn unquote(v: &str) -> &str {
+    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
+        &v[1..v.len() - 1]
+    } else {
+        v
+    }
+}
+
+/// A presentation-form SvcParamValue in wire form, by the key's format.
+fn encode_value(key: u16, value: &str) -> Result<Vec<u8>, String> {
+    match key {
+        SVC_KEY_MANDATORY => encode_mandatory(value),
+        SVC_KEY_ALPN => Ok(encode_alpn(value)),
+        SVC_KEY_NO_DEFAULT_ALPN => Ok(Vec::new()),
+        SVC_KEY_PORT => parse_decimal(value.trim(), U16_MAX)
+            .map(|p| (p as u16).to_be_bytes().to_vec())
+            .ok_or_else(|| format!("port {value:?}: invalid")),
+        SVC_KEY_IPV4HINT => encode_hints(value, "ipv4hint", |ip| ipv4_octets(ip).map(Vec::from)),
+        // §7.3: the ECH value is base64 in presentation form.
+        SVC_KEY_ECH => base64_std_decode(value).ok_or_else(|| format!("ech {value:?}: invalid")),
+        SVC_KEY_IPV6HINT => encode_hints(value, "ipv6hint", |ip| ipv6_octets(ip).map(Vec::from)),
+        // keyNNNNN: hex octets, as dnsdata-go and dnsdata-js read them.
+        _ => hex_decode(value).ok_or_else(|| format!("key{key} {value:?}: invalid hex")),
+    }
+}
+
+/// A comma-separated key list in ascending order (§7.3).
+fn encode_mandatory(value: &str) -> Result<Vec<u8>, String> {
+    let mut keys = value
+        .split(',')
+        .map(|p| parse_key(p.trim()).map_err(|e| format!("mandatory: {e}")))
+        .collect::<Result<Vec<u16>, String>>()?;
+    keys.sort_unstable();
+    Ok(keys.iter().flat_map(|k| k.to_be_bytes()).collect())
+}
+
+/// Comma-separated ALPN ids, each after a length octet (§7.1.1).
+fn encode_alpn(value: &str) -> Vec<u8> {
+    value
+        .split(',')
+        .flat_map(|p| std::iter::once((p.len() & 0xff) as u8).chain(p.bytes()))
+        .collect()
+}
+
+/// Comma-separated addresses, concatenated (§7.4).
+fn encode_hints(
+    value: &str,
+    what: &str,
+    octets: impl Fn(IpAddr) -> Option<Vec<u8>>,
+) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    for p in value.split(',') {
+        let ip = parse_ip(p.trim()).ok_or_else(|| format!("{what} {p:?}: invalid"))?;
+        out.extend(octets(ip).ok_or_else(|| format!("{what} {p:?}: wrong family"))?);
+    }
+    Ok(out)
+}

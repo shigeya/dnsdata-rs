@@ -2,8 +2,47 @@
 
 #![allow(dead_code)]
 
+use std::path::PathBuf;
+
 use dnsdata::types::CLASS_IN;
 use dnsdata::wire::{Builder, domain_name_to_wire, parse_message};
+use dnsdata::zone::{Registry, ResourceRecord};
+
+/// The path of a file under the shared `testdata/`.
+pub fn testdata(rel: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata")
+        .join(rel)
+}
+
+/// The text of a file under the shared `testdata/`.
+pub fn read_testdata(rel: &str) -> String {
+    let path = testdata(rel);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()))
+}
+
+/// Lower-case hex.
+pub fn to_hex(data: &[u8]) -> String {
+    data.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// `rr.wire_body(reg)`: RDLENGTH and RDATA; panics on an error.
+pub fn wire_body(rr: &ResourceRecord, reg: &Registry) -> Vec<u8> {
+    let mut b = Builder::new();
+    rr.wire_body(reg, &mut b)
+        .unwrap_or_else(|e| panic!("wire_body({:?}): {e}", rr.value));
+    b.into_bytes()
+}
+
+/// The RDATA (without RDLENGTH) `rr` writes, checking that RDLENGTH
+/// matches.
+pub fn rdata_of(rr: &ResourceRecord, reg: &Registry) -> Vec<u8> {
+    let out = wire_body(rr, reg);
+    assert!(out.len() >= 2, "wire_body({:?}) wrote {out:?}", rr.value);
+    let n = usize::from(u16::from_be_bytes([out[0], out[1]]));
+    assert_eq!(n, out.len() - 2, "RDLENGTH of {:?}", rr.value);
+    out[2..].to_vec()
+}
 
 /// Decodes a hex string; panics on malformed input (test data only).
 pub fn hex(s: &str) -> Vec<u8> {

@@ -43,6 +43,62 @@ pub(crate) fn base64_std(data: &[u8]) -> String {
     out
 }
 
+/// The value of one hex digit, either case.
+fn hex_digit(c: u8) -> Option<u8> {
+    match c {
+        b'0'..=b'9' => Some(c - b'0'),
+        b'a'..=b'f' => Some(c - b'a' + 10),
+        b'A'..=b'F' => Some(c - b'A' + 10),
+        _ => None,
+    }
+}
+
+/// Decodes hex in either case (Go `hex.DecodeString`). `None` for an odd
+/// length or a character that is not a hex digit.
+pub(crate) fn hex_decode(s: &str) -> Option<Vec<u8>> {
+    let (pairs, rest) = s.as_bytes().as_chunks::<2>();
+    if !rest.is_empty() {
+        return None;
+    }
+    pairs
+        .iter()
+        .map(|[hi, lo]| Some((hex_digit(*hi)? << 4) | hex_digit(*lo)?))
+        .collect()
+}
+
+/// The value of one standard base64 character.
+fn base64_digit(c: u8) -> Option<u32> {
+    BASE64_STD
+        .iter()
+        .position(|&d| d == c)
+        .and_then(|p| u32::try_from(p).ok())
+}
+
+/// Decodes standard base64 with padding (Go `base64.StdEncoding`, which
+/// skips CR and LF and does not check the unused bits of the last
+/// group). `None` for malformed input.
+pub(crate) fn base64_std_decode(s: &str) -> Option<Vec<u8>> {
+    let clean: Vec<u8> = s.bytes().filter(|&c| c != b'\r' && c != b'\n').collect();
+    let (quads, rest) = clean.as_chunks::<4>();
+    if !rest.is_empty() {
+        return None;
+    }
+    let mut out = Vec::with_capacity(quads.len() * 3);
+    for (i, quad) in quads.iter().enumerate() {
+        let pad = quad.iter().rev().take_while(|&&c| c == b'=').count();
+        if pad > 2 || (pad > 0 && i + 1 != quads.len()) {
+            return None;
+        }
+        let mut n = 0u32;
+        for &c in &quad[..4 - pad] {
+            n = (n << 6) | base64_digit(c)?;
+        }
+        n <<= 6 * pad;
+        out.extend_from_slice(&n.to_be_bytes()[1..4 - pad]);
+    }
+    Some(out)
+}
+
 /// RFC 4648 "Base 32 with Extended Hex Alphabet", upper case, without
 /// padding: the form of NSEC3 hashed owner names.
 pub(crate) fn base32hex(data: &[u8]) -> String {
@@ -134,6 +190,29 @@ mod tests {
         for (input, want) in cases {
             assert_eq!(base32hex(input.as_bytes()), want, "{input:?}");
         }
+    }
+
+    #[test]
+    fn base64_decode_round_trips_and_rejects_malformed() {
+        for input in ["", "f", "fo", "foo", "foob", "fooba", "foobar"] {
+            let enc = base64_std(input.as_bytes());
+            assert_eq!(base64_std_decode(&enc).as_deref(), Some(input.as_bytes()));
+        }
+        assert_eq!(
+            base64_std_decode("Zm9v\r\nYg==").as_deref(),
+            Some(&b"foob"[..])
+        );
+        for bad in ["Zg", "Zg=", "Z===", "Zg==Zg==", "Z=g=", "Zm9*"] {
+            assert_eq!(base64_std_decode(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn hex_decode_cases() {
+        assert_eq!(hex_decode("0aBc").as_deref(), Some(&[0x0a, 0xbc][..]));
+        assert_eq!(hex_decode("").as_deref(), Some(&[][..]));
+        assert_eq!(hex_decode("abc"), None);
+        assert_eq!(hex_decode("zz"), None);
     }
 
     #[test]

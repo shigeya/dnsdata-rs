@@ -13,12 +13,13 @@
 //! stderr or the file system.
 //!
 //! The modules mirror the packages of dnsdata-go and are added one by
-//! one: `types` and `wire` so far; `zone`, `dnssec`, `verifier` and
+//! one: `types`, `wire` and `zone` so far; `dnssec`, `verifier` and
 //! `resolver` follow.
 
 mod codec;
 pub mod types;
 pub mod wire;
+pub mod zone;
 
 /// The version of this crate.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
