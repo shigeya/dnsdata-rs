@@ -95,8 +95,9 @@ impl RecordHandler for Ds {
     }
 }
 
-/// Whether `t` is a DS digest type implemented here.
-pub(super) fn digest_type_supported(t: u8) -> bool {
+/// Whether `t` is a DS digest type implemented here (dnsdata-go
+/// `SupportsDigestType`).
+pub fn supports_digest_type(t: u8) -> bool {
     matches!(t, DIGEST_SHA1 | DIGEST_SHA256 | DIGEST_SHA384)
 }
 

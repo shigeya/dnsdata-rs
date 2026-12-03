@@ -16,7 +16,10 @@ use super::{
     ValidationResult, Verdict, Verifier, WildcardInfo, ZoneStep,
 };
 use crate::codec::hex_decode;
-use crate::dnssec::{Dnskey, Ds, KeyVerifyMode, RootAnchors, Rrsig, Zone, equal_canonical_names};
+use crate::dnssec::{
+    Dnskey, Ds, KeyVerifyMode, RootAnchors, Rrsig, Zone, equal_canonical_names, supports_algorithm,
+    supports_digest_type,
+};
 use crate::resolver;
 use crate::types::{TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
 use crate::zone::ResourceRecord;
@@ -291,6 +294,12 @@ impl Verifier {
                 format!("DS rrset for {child} did not verify under {parent_name}");
             result.reason_code = ds_check.code;
             return Ok(Descent::Bogus { zone: None, sigs });
+        }
+        if ds_set_unusable(parent, child) {
+            result.insecure_reason = format!(
+                "no DS for {child} at {parent_name} has a supported algorithm and digest type"
+            );
+            return Ok(Descent::Insecure);
         }
 
         // The child's DNSKEYs go into a zone whose parent holds the
@@ -610,6 +619,19 @@ fn match_ksk_with_anchors(root: &Zone, anchors: &RootAnchors) -> Result<Vec<Dnsk
             .to_string());
     }
     Ok(ksks)
+}
+
+/// Whether every DS for `child` in `parent` parses and none has both an
+/// algorithm and a digest type implemented here. Such a delegation has no
+/// supported authentication path and is treated as if no DS existed:
+/// Insecure (RFC 4035 §5.2, RFC 6840 §5.2; UF-017). A DS whose algorithm
+/// is implemented keeps the usual DS / DNSKEY checks.
+fn ds_set_unusable(parent: &Zone, child: &str) -> bool {
+    parent.find_rr_set(child, TYPE_DS).iter().all(|rr| {
+        handler_as::<Ds>(parent, rr).is_some_and(|ds| {
+            !(supports_algorithm(ds.algorithm) && supports_digest_type(ds.digest_type))
+        })
+    })
 }
 
 /// Why no child key matched a DS.

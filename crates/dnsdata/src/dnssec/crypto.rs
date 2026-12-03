@@ -52,6 +52,21 @@ const DIGEST_INFO_SHA512: &[u8] = &[
     0x00, 0x04, 0x40,
 ];
 
+/// Whether signatures of the DNSSEC `algorithm` can be verified here
+/// (dnsdata-go `SupportsAlgorithm`): the algorithms [`verify`] handles.
+pub fn supports_algorithm(algorithm: u8) -> bool {
+    matches!(
+        algorithm,
+        ALGO_ED25519
+            | ALGO_ECDSAP256SHA256
+            | ALGO_ECDSAP384SHA384
+            | ALGO_RSASHA1
+            | ALGO_RSASHA1NSEC3SHA1
+            | ALGO_RSASHA256
+            | ALGO_RSASHA512
+    )
+}
+
 /// Verifies `signature` over `data` under the DNSKEY key field
 /// `key_data` of `algorithm`.
 pub(super) fn verify(
