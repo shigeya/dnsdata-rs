@@ -39,6 +39,8 @@ www    A   192.0.2.10
 www    TXT "hello"
 key    TYPE65400 \# 35 030101000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
 *.wild A   192.0.2.20
+*.wc   CNAME www.example.test.
+*.wcw  CNAME y.wild.example.test.
 alias  CNAME www.example.test.
 toroot CNAME .
 dn     DNAME .
@@ -187,7 +189,7 @@ fn validate(v: &Verifier, qname: &str, qtype: u16) -> ValidationResult {
 }
 
 /// Go `verdictCases`: (name, qname, qtype, verdict).
-const VERDICT_CASES: [(&str, &str, u16, Verdict); 12] = [
+const VERDICT_CASES: [(&str, &str, u16, Verdict); 14] = [
     (
         "positive answer",
         "www.example.test.",
@@ -246,6 +248,18 @@ const VERDICT_CASES: [(&str, &str, u16, Verdict); 12] = [
     (
         "CNAME followed",
         "alias.example.test.",
+        TYPE_A,
+        Verdict::Secure,
+    ),
+    (
+        "wildcard CNAME followed",
+        "x.wc.example.test.",
+        TYPE_A,
+        Verdict::Secure,
+    ),
+    (
+        "wildcard CNAME to a wildcard",
+        "x.wcw.example.test.",
         TYPE_A,
         Verdict::Secure,
     ),
@@ -315,6 +329,8 @@ fn hierarchy_verdicts_nsec3_opt_out() {
         "name does not exist in the parent",
         "wildcard expansion",
         "wildcard without the type",
+        "wildcard CNAME followed",
+        "wildcard CNAME to a wildcard",
     ];
     check_verdicts(&build_hierarchy(Some(opt_out())), &insecure);
 }
@@ -418,21 +434,24 @@ fn dname_carries_synthesised_cname() {
 fn alias_verdicts() {
     let h = build_hierarchy(None);
     let v = verifier(&h, &alias_leaf(&h), NOW);
+    // The last field is the alias hop's wildcard source ("" for none).
     let cases = [
         (
             "x.sub.wc.example.test.",
             AliasType::Cname,
             "x.sub.wc.example.test.",
             "www.example.test.",
+            "*.wc.example.test.",
         ),
         (
             "www.old.example.test.",
             AliasType::Dname,
             "old.example.test.",
             "www.new.example.test.",
+            "",
         ),
     ];
-    for (qname, alias_type, from, target) in cases {
+    for (qname, alias_type, from, target, wildcard) in cases {
         let res = validate(&v, qname, TYPE_TXT);
         let why = format!("bogus {:?} at {:?}", res.bogus_reason, res.bogus_at);
         assert_eq!(res.verdict, Verdict::Secure, "{qname}: {why}");
@@ -440,7 +459,46 @@ fn alias_verdicts() {
         let a = &res.aliases[0];
         let got = (a.alias_type, a.from.as_str(), a.target.as_str());
         assert_eq!(got, (alias_type, from, target), "{qname}");
+        let mark = a.wildcard.as_ref();
+        assert_eq!(mark.map_or("", |w| w.source.as_str()), wildcard, "{qname}");
+        assert!(
+            mark.is_none_or(|w| !w.proof_reason.is_empty()),
+            "{qname}: {mark:?}"
+        );
+        assert!(res.wildcard.is_none(), "{qname}: {:?}", res.wildcard);
     }
+}
+
+/// `z` without its NSEC records and their signatures.
+fn without_nsec(z: &Zone) -> Zone {
+    let text = z.print_canonical(0, &registry()).expect("print");
+    let kept: Vec<&str> = text
+        .lines()
+        .filter(|line| {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            !(f.len() >= 5 && (f[3] == "NSEC" || (f[3] == "RRSIG" && f[4] == "NSEC")))
+        })
+        .collect();
+    read_zone(&(kept.join("\n") + "\n"))
+}
+
+/// Go `TestHierarchy_WildcardAliasWithoutProof`: RFC 4035 §5.3.4 applies
+/// to an alias record as to a terminal answer, so a CNAME synthesised
+/// from a wildcard without the proof that the next closer name does not
+/// exist is Bogus and not followed.
+#[test]
+fn wildcard_alias_without_proof() {
+    let h = build_hierarchy(None);
+    let v = verifier(&h, &without_nsec(&alias_leaf(&h)), NOW);
+    let res = validate(&v, "x.sub.wc.example.test.", TYPE_TXT);
+    let got = (res.verdict, res.reason_code.map(|r| r.as_str()));
+    assert_eq!(
+        got,
+        (Verdict::Bogus, Some("wildcard-proof-missing")),
+        "{}",
+        res.bogus_reason
+    );
+    assert!(res.aliases.is_empty(), "{:?}", res.aliases);
 }
 
 /// Go `TestHierarchy_EvidenceHoldsEachRecordOnce` (UF-011): each evidence

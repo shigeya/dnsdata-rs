@@ -3,7 +3,10 @@
 use super::chain::{HopOutcome, normalize_qname};
 use super::leaf_negative::{ancestors_of, canon_labels_trim};
 use super::reason::bogus_outcome;
-use super::{AliasStep, AliasType, Error, ReasonCode, ValidationResult, Verdict, Verifier};
+use super::wildcard::proven_wildcard;
+use super::{
+    AliasStep, AliasType, Error, ReasonCode, ValidationResult, Verdict, Verifier, WildcardInfo,
+};
 use crate::dnssec::{KeyVerifyMode, Zone, equal_canonical_names};
 use crate::types::{TYPE_CNAME, TYPE_DNAME};
 
@@ -48,7 +51,17 @@ impl Verifier {
                 check.code,
             )));
         }
-        Ok(Some(alias_hop(AliasType::Cname, qname, target, zone_name)))
+        let wildcard = match proven_wildcard(zone, zone_name, qname, TYPE_CNAME) {
+            Ok(wildcard) => wildcard,
+            Err(bogus) => return Ok(Some(*bogus)),
+        };
+        Ok(Some(alias_hop(
+            AliasType::Cname,
+            qname,
+            target,
+            zone_name,
+            wildcard,
+        )))
     }
 
     /// A DNAME at a proper ancestor of `qname` in `zone`, verified under
@@ -86,6 +99,10 @@ impl Verifier {
                     check.code,
                 )));
             }
+            let wildcard = match proven_wildcard(zone, zone_name, &anc, TYPE_DNAME) {
+                Ok(wildcard) => wildcard,
+                Err(bogus) => return Ok(Some(*bogus)),
+            };
             let Some(synth) = synthesise_dname_target(qname, &anc, &target) else {
                 return Ok(Some(bogus_outcome(
                     &anc,
@@ -93,14 +110,27 @@ impl Verifier {
                     Some(ReasonCode::AliasTargetInvalid),
                 )));
             };
-            return Ok(Some(alias_hop(AliasType::Dname, &anc, synth, zone_name)));
+            return Ok(Some(alias_hop(
+                AliasType::Dname,
+                &anc,
+                synth,
+                zone_name,
+                wildcard,
+            )));
         }
         Ok(None)
     }
 }
 
-/// A secure hop from `from` to `target`.
-fn alias_hop(alias_type: AliasType, from: &str, target: String, zone: &str) -> HopOutcome {
+/// A secure hop from `from` to `target`, with the wildcard the alias
+/// record was synthesised from, if any.
+fn alias_hop(
+    alias_type: AliasType,
+    from: &str,
+    target: String,
+    zone: &str,
+    wildcard: Option<WildcardInfo>,
+) -> HopOutcome {
     HopOutcome {
         verdict: Verdict::Secure,
         alias: Some(AliasStep {
@@ -109,6 +139,7 @@ fn alias_hop(alias_type: AliasType, from: &str, target: String, zone: &str) -> H
             target,
             zone: zone.to_string(),
             verdict: Verdict::Secure,
+            wildcard,
         }),
         ..HopOutcome::default()
     }

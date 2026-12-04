@@ -21,7 +21,7 @@ use dnsdata::resolver::memory::{Authority, AuthorityBuilder};
 use dnsdata::types::{
     TYPE_A, TYPE_DNSKEY, TYPE_DS, TYPE_MX, TYPE_NS, TYPE_NSEC, TYPE_RRSIG, TYPE_SOA, TYPE_TXT,
 };
-use dnsdata::verifier::{ValidationResult, Verdict, Verifier};
+use dnsdata::verifier::{ValidationResult, Verdict, Verifier, WildcardInfo};
 use dnsdata::zone::Registry;
 use serde::Deserialize;
 
@@ -105,6 +105,12 @@ struct VectorCase {
     /// The Result's reasonCode the case expects, when given.
     #[serde(rename = "reasonCode")]
     reason_code: Option<String>,
+    /// The source of the Result's wildcard, when given (`""` for none).
+    wildcard: Option<String>,
+    /// The source of each alias hop's wildcard in order, when given
+    /// (`""` for a hop with none).
+    #[serde(rename = "aliasWildcards")]
+    alias_wildcards: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -112,12 +118,16 @@ struct Cases {
     cases: Vec<VectorCase>,
 }
 
+fn wildcard_source(w: Option<&WildcardInfo>) -> String {
+    w.map(|w| w.source.clone()).unwrap_or_default()
+}
+
 /// dnsdata-go `TestSignedVectors`: every case of `cases.json` at its
 /// clock, with its reasonCode where the case gives one.
 #[test]
 fn signed_vectors() {
     let doc: Cases = serde_json::from_str(&read_testdata("signed/cases.json")).expect("cases");
-    assert_eq!(doc.cases.len(), 11);
+    assert_eq!(doc.cases.len(), 13);
     for c in doc.cases {
         let v = verifier(authority(), unix_seconds(&c.clock));
         let res = validate(&v, &c.qname, c.qtype);
@@ -126,6 +136,21 @@ fn signed_vectors() {
         if let Some(want) = &c.reason_code {
             let got = res.reason_code.map(|r| r.as_str());
             assert_eq!(got, Some(want.as_str()), "{q:?}: {why}");
+        }
+        if let Some(want) = &c.wildcard {
+            assert_eq!(
+                &wildcard_source(res.wildcard.as_ref()),
+                want,
+                "{q:?} wildcard"
+            );
+        }
+        if let Some(want) = &c.alias_wildcards {
+            let got: Vec<String> = res
+                .aliases
+                .iter()
+                .map(|a| wildcard_source(a.wildcard.as_ref()))
+                .collect();
+            assert_eq!(&got, want, "{q:?} alias wildcards");
         }
     }
 }
@@ -152,6 +177,8 @@ fn hierarchy_verdicts() {
         ("x.wild.example.test.", TYPE_TXT, Verdict::SecureNoData),
         ("wild.example.test.", TYPE_A, Verdict::SecureNoData),
         ("alias.example.test.", TYPE_A, Verdict::Secure),
+        ("x.wc.example.test.", TYPE_A, Verdict::Secure),
+        ("x.wcw.example.test.", TYPE_A, Verdict::Secure),
         ("www.insecure.test.", TYPE_A, Verdict::Insecure),
     ];
     let v = verifier(authority(), NOW);

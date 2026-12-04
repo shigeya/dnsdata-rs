@@ -1,5 +1,5 @@
 {
-  "description": "Signed hierarchy shared by dnsdata-go, dnsdata-js, and dnsdata-rs: a private root (trust anchor in root-anchors.json), test., and example.test., signed with the BIND keys in keys/ for 2026-01-01..2036-01-01. Serve the three zone files from an in-memory authority, validate each case at its clock, and expect the verdict and, where given, the reasonCode. Keep these files byte-identical in every repository.",
+  "description": "Signed hierarchy shared by dnsdata-go, dnsdata-js, and dnsdata-rs: a private root (trust anchor in root-anchors.json), test., and example.test., signed with the BIND keys in keys/ for 2026-01-01..2036-01-01. Serve the three zone files from an in-memory authority, validate each case at its clock, and expect the verdict and, where given, the reasonCode, the source of the Result's wildcard (wildcard; \"\" for none) and the source of each alias hop's wildcard in order (aliasWildcards; \"\" for none). Keep these files byte-identical in every repository.",
   "cases": [
     {
       "qname": "www.example.test.",
@@ -29,13 +29,38 @@
       "qname": "x.wild.example.test.",
       "qtype": 1,
       "clock": "2026-06-01T00:00:00Z",
-      "verdict": "secure"
+      "verdict": "secure",
+      "wildcard": "*.wild.example.test."
     },
     {
       "qname": "alias.example.test.",
       "qtype": 1,
       "clock": "2026-06-01T00:00:00Z",
-      "verdict": "secure"
+      "verdict": "secure",
+      "wildcard": "",
+      "aliasWildcards": [
+        ""
+      ]
+    },
+    {
+      "qname": "x.wc.example.test.",
+      "qtype": 1,
+      "clock": "2026-06-01T00:00:00Z",
+      "verdict": "secure",
+      "wildcard": "",
+      "aliasWildcards": [
+        "*.wc.example.test."
+      ]
+    },
+    {
+      "qname": "x.wcw.example.test.",
+      "qtype": 1,
+      "clock": "2026-06-01T00:00:00Z",
+      "verdict": "secure",
+      "wildcard": "*.wild.example.test.",
+      "aliasWildcards": [
+        "*.wcw.example.test."
+      ]
     },
     {
       "qname": "www.insecure.test.",

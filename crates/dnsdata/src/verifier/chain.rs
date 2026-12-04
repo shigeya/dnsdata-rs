@@ -10,7 +10,7 @@ use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
 use super::negative::{handler_as, prove_no_ds};
 use super::reason::bogus_outcome;
 use super::verdict::combine_verdicts;
-use super::wildcard::{detect_wildcard, prove_qname_non_existence};
+use super::wildcard::proven_wildcard;
 use super::{
     AliasStep, Answer, DsSummary, Error, KeySummary, ReasonCode, SigCheck, ValidateError,
     ValidationResult, Verdict, Verifier, WildcardInfo, ZoneStep,
@@ -240,27 +240,13 @@ impl Verifier {
             ));
         }
         let answer = build_answer(z, qname, qtype)?;
-        let Some(mut wc) = detect_wildcard(z, qname, qtype) else {
-            return Ok(HopOutcome {
-                verdict: Verdict::Secure,
-                answer: Some(answer),
-                ..HopOutcome::default()
-            });
+        let wildcard = match proven_wildcard(z, zone_name, qname, qtype) {
+            Ok(wildcard) => wildcard,
+            Err(bogus) => return Ok(*bogus),
         };
-        let Some(reason) = prove_qname_non_existence(z, &wc.next_closer) else {
-            return Ok(bogus_outcome(
-                zone_name,
-                format!(
-                    "wildcard synthesis at {} lacks non-existence proof for {}",
-                    wc.source, wc.next_closer
-                ),
-                Some(ReasonCode::WildcardProofMissing),
-            ));
-        };
-        wc.proof_reason = reason;
         Ok(HopOutcome {
             verdict: Verdict::Secure,
-            wildcard: Some(wc),
+            wildcard,
             answer: Some(answer),
             ..HopOutcome::default()
         })

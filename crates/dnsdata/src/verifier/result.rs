@@ -185,6 +185,14 @@ pub struct AliasStep {
     pub zone: String,
     /// This hop's own verdict.
     pub verdict: Verdict,
+    /// Set when this hop's CNAME or DNAME record was synthesised from a
+    /// wildcard (RFC 4592 §3.3.3), detected and proven as for
+    /// [`ValidationResult::wildcard`], which describes only the terminal
+    /// answer. A synthesised alias record whose next closer name is not
+    /// proven absent makes the hop Bogus
+    /// ([`super::ReasonCode::WildcardProofMissing`]) and is not followed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wildcard: Option<WildcardInfo>,
 }
 
 /// One zone on the chain.

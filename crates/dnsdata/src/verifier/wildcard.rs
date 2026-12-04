@@ -1,10 +1,40 @@
 //! Wildcard-synthesised positive answers.
 
-use super::WildcardInfo;
+use super::chain::HopOutcome;
 use super::leaf_negative::find_covering_nsec3;
 use super::negative::{nsec_candidates, nsec3_candidates, verifies};
+use super::reason::bogus_outcome;
+use super::{ReasonCode, WildcardInfo};
 use crate::dnssec::{Zone, label_count, last_n_labels};
 use crate::types::TYPE_NSEC;
+
+/// Checks the verified (`owner`, `rrtype`) RRset of `z`, the zone named
+/// `zone_name`, for wildcard synthesis: `Ok(None)` when it was not
+/// synthesised, the proven [`WildcardInfo`] when it was, and a Bogus
+/// outcome ([`ReasonCode::WildcardProofMissing`]) when the next closer
+/// name is not proven absent (RFC 4035 §5.3.4). The terminal answer and
+/// each alias hop go through it.
+pub(super) fn proven_wildcard(
+    z: &Zone,
+    zone_name: &str,
+    owner: &str,
+    rrtype: u16,
+) -> Result<Option<WildcardInfo>, Box<HopOutcome>> {
+    let Some(wc) = detect_wildcard(z, owner, rrtype) else {
+        return Ok(None);
+    };
+    let Some(proof_reason) = prove_qname_non_existence(z, &wc.next_closer) else {
+        return Err(Box::new(bogus_outcome(
+            zone_name,
+            format!(
+                "wildcard synthesis at {} lacks non-existence proof for {}",
+                wc.source, wc.next_closer
+            ),
+            Some(ReasonCode::WildcardProofMissing),
+        )));
+    };
+    Ok(Some(WildcardInfo { proof_reason, ..wc }))
+}
 
 /// Whether the (`qname`, `qtype`) RRset of `z` was expanded from a
 /// wildcard: an RRSIG over it has fewer labels than `qname`
