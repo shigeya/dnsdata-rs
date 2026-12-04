@@ -1,4 +1,4 @@
-//! Fixed vectors for DNS key records (`tests/data/records_01.json`):
+//! Fixed vectors for DNS key records (the shared `testdata/records_01.json`):
 //! the key identifiers of public keys (KI) and key matching against a
 //! TLSA RRset (MATCH), checked through `zone::Opkey`. The NAME, RECNAME
 //! and PIN groups are checked for shape here; the code that reads them
@@ -7,9 +7,8 @@
 mod common;
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
 
-use common::{hex, to_hex};
+use common::{hex, read_testdata, to_hex};
 use dnsdata::zone::{Opkey, match_opkey_spki};
 use serde::Deserialize;
 use serde_json::Value;
@@ -70,10 +69,7 @@ struct TlsaRR {
 }
 
 fn doc() -> Doc {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/records_01.json");
-    let text = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
-    serde_json::from_str(&text).expect("records_01.json parses")
+    serde_json::from_str(&read_testdata("records_01.json")).expect("records_01.json parses")
 }
 
 fn group<'a>(d: &'a Doc, name: &'a str) -> impl Iterator<Item = &'a Vector> {

@@ -52,5 +52,5 @@ jobs:
           repository: shigeya/dnsdata-go
           path: dnsdata-go
       # testdata/ must stay byte-identical to dnsdata-go's copy: the same
-      # files (all twelve are shared), with the same bytes.
+      # files (all thirteen are shared), with the same bytes.
       - run: diff -r dnsdata-go/testdata testdata
