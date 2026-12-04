@@ -4,7 +4,13 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.16.0] — 2026-12-04
+
+Released together with dnsdata-go and dnsdata-js 0.16.0. A CNAME or
+DNAME hop synthesised from a wildcard carries its `WildcardInfo`, and
+it needs the proof that the next closer name does not exist; without
+it the hop is Bogus where it was Secure (dnsdata-go UP-024). Both
+change what callers see, hence a minor release.
 
 ### Added
 
