@@ -4,7 +4,13 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.17.0] — 2026-12-07
+
+Released together with dnsdata-go and dnsdata-js 0.17.0. A secure
+negative answer carries the SOA it came with and its negative-caching
+TTL, and each alias hop its record's TTL (dnsdata-go UP-025). New
+fields only; no existing field changes its name or meaning, hence a
+minor release.
 
 ### Added
 
