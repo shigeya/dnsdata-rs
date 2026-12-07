@@ -8,12 +8,13 @@ use super::answer::build_answer;
 use super::events::StepKind;
 use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
 use super::negative::{handler_as, prove_no_ds};
+use super::negative_soa::negative_soa;
 use super::reason::bogus_outcome;
 use super::verdict::combine_verdicts;
 use super::wildcard::proven_wildcard;
 use super::{
-    AliasStep, Answer, DsSummary, Error, KeySummary, ReasonCode, SigCheck, ValidateError,
-    ValidationResult, Verdict, Verifier, WildcardInfo, ZoneStep,
+    AliasStep, Answer, DsSummary, Error, KeySummary, NegativeSoa, ReasonCode, SigCheck,
+    ValidateError, ValidationResult, Verdict, Verifier, WildcardInfo, ZoneStep,
 };
 use crate::codec::hex_decode;
 use crate::dnssec::{
@@ -206,6 +207,7 @@ impl Verifier {
             return Ok(HopOutcome {
                 verdict: Verdict::SecureNoData,
                 negative_reason: reason,
+                negative_soa: negative_soa(z, zone_name),
                 ..HopOutcome::default()
             });
         }
@@ -213,6 +215,7 @@ impl Verifier {
             return Ok(HopOutcome {
                 verdict: Verdict::SecureNxDomain,
                 negative_reason: reason,
+                negative_soa: negative_soa(z, zone_name),
                 ..HopOutcome::default()
             });
         }
@@ -411,6 +414,7 @@ pub(super) struct HopOutcome {
     pub(super) insecure_at: String,
     pub(super) insecure_reason: String,
     pub(super) negative_reason: String,
+    pub(super) negative_soa: Option<NegativeSoa>,
     pub(super) reason_code: Option<ReasonCode>,
     pub(super) alias: Option<AliasStep>,
     pub(super) wildcard: Option<WildcardInfo>,
@@ -461,6 +465,12 @@ fn apply_outcome(result: &mut ValidationResult, o: HopOutcome, combined: Verdict
     }
     if result.verdict == Verdict::Secure {
         result.answer = o.answer;
+    }
+    if matches!(
+        result.verdict,
+        Verdict::SecureNoData | Verdict::SecureNxDomain
+    ) {
+        result.negative_soa = o.negative_soa;
     }
 }
 

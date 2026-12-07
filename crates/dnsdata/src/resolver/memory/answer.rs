@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use super::index::{ZoneIndex, labels, next_closer, normalize, wildcard_of};
 use crate::resolver::Response;
 use crate::types::{
-    RCODE_NOERROR, RCODE_NXDOMAIN, TYPE_CNAME, TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC,
+    RCODE_NOERROR, RCODE_NXDOMAIN, TYPE_CNAME, TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_SOA,
 };
 use crate::zone::ResourceRecord;
 
@@ -34,6 +34,18 @@ fn response<'a>(rcode: u8, records: impl IntoIterator<Item = &'a ResourceRecord>
 }
 
 impl ZoneIndex {
+    /// A NODATA or NXDOMAIN response: the apex SOA and its RRSIGs, then
+    /// the denial proof, as the authority section of a signed negative
+    /// answer carries them (RFC 4035 §3.1.3).
+    fn negative(&self, rcode: u8, proof: Vec<&ResourceRecord>) -> Response {
+        response(
+            rcode,
+            self.with_sigs(&self.apex, TYPE_SOA)
+                .into_iter()
+                .chain(proof),
+        )
+    }
+
     /// The response to (`name`, `qtype`); `name` is normalised and at or
     /// below the apex.
     pub(super) fn answer(&self, name: &str, qtype: u16) -> Response {
@@ -47,7 +59,7 @@ impl ZoneIndex {
         }
         if self.exists(name) {
             // Empty non-terminal: NODATA.
-            return response(NOERROR, self.no_data_proof(name));
+            return self.negative(NOERROR, self.no_data_proof(name));
         }
         if let Some(owner) = self.dname_above(name) {
             return self.dname_answer(name, &owner);
@@ -101,7 +113,7 @@ impl ZoneIndex {
                 return response(NOERROR, cname);
             }
         }
-        response(NOERROR, self.no_data_proof(name))
+        self.negative(NOERROR, self.no_data_proof(name))
     }
 
     /// A name that does not exist: wildcard synthesis when
@@ -112,7 +124,7 @@ impl ZoneIndex {
         let ce = self.closest_encloser(name);
         let wildcard = wildcard_of(&ce);
         if !self.owns_records(&wildcard) {
-            return response(NXDOMAIN, self.nx_domain_proof(name, &ce));
+            return self.negative(NXDOMAIN, self.nx_domain_proof(name, &ce));
         }
         let proof = self.next_closer_proof(name, &ce);
         let mut rs = self.with_sigs(&wildcard, qtype);
@@ -124,7 +136,7 @@ impl ZoneIndex {
             let mut records = self.encloser_proof(&ce);
             records.extend(proof);
             records.extend(self.no_data_proof(&wildcard));
-            return response(NOERROR, records);
+            return self.negative(NOERROR, records);
         }
         let synthesised: Vec<ResourceRecord> = rs.iter().map(|rr| copy_as(rr, name)).collect();
         response(NOERROR, synthesised.iter().chain(proof))

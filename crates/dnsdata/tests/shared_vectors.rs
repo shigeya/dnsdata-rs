@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 
-const EXPECTED_SIGNED_CASES: usize = 13;
+const EXPECTED_SIGNED_CASES: usize = 14;
 const VERDICTS: [&str; 6] = [
     "secure",
     "secure-nodata",

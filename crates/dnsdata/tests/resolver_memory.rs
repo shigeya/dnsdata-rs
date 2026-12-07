@@ -111,6 +111,21 @@ struct VectorCase {
     /// (`""` for a hop with none).
     #[serde(rename = "aliasWildcards")]
     alias_wildcards: Option<Vec<String>>,
+    /// The TTL of each alias hop in order, when given.
+    #[serde(rename = "aliasTtls")]
+    alias_ttls: Option<Vec<u32>>,
+    /// The Result's negativeSoa, when given.
+    #[serde(rename = "negativeSoa")]
+    negative_soa: Option<VectorNegativeSoa>,
+}
+
+#[derive(Deserialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct VectorNegativeSoa {
+    zone: String,
+    ttl: u32,
+    minimum: u32,
+    negative_ttl: u32,
 }
 
 #[derive(Deserialize)]
@@ -127,7 +142,7 @@ fn wildcard_source(w: Option<&WildcardInfo>) -> String {
 #[test]
 fn signed_vectors() {
     let doc: Cases = serde_json::from_str(&read_testdata("signed/cases.json")).expect("cases");
-    assert_eq!(doc.cases.len(), 13);
+    assert_eq!(doc.cases.len(), 14);
     for c in doc.cases {
         let v = verifier(authority(), unix_seconds(&c.clock));
         let res = validate(&v, &c.qname, c.qtype);
@@ -152,6 +167,29 @@ fn signed_vectors() {
                 .collect();
             assert_eq!(&got, want, "{q:?} alias wildcards");
         }
+        check_vector_ttls(&c, &res);
+    }
+}
+
+/// The alias TTLs and the negativeSoa a case expects, when it gives
+/// them; the SOA rides along only on a secure negative verdict.
+fn check_vector_ttls(c: &VectorCase, res: &ValidationResult) {
+    let q = (&c.qname, c.qtype, &c.clock);
+    if let Some(want) = &c.alias_ttls {
+        let got: Vec<u32> = res.aliases.iter().map(|a| a.ttl).collect();
+        assert_eq!(&got, want, "{q:?} alias TTLs");
+    }
+    let got = res.negative_soa.as_ref().map(|s| VectorNegativeSoa {
+        zone: s.zone.clone(),
+        ttl: s.ttl,
+        minimum: s.minimum,
+        negative_ttl: s.negative_ttl,
+    });
+    if c.negative_soa.is_some() {
+        assert_eq!(got, c.negative_soa, "{q:?} negativeSoa");
+    }
+    if !matches!(res.verdict, Verdict::SecureNoData | Verdict::SecureNxDomain) {
+        assert_eq!(got, None, "{q:?} negativeSoa on {}", res.verdict.as_str());
     }
 }
 
@@ -276,12 +314,14 @@ fn answers() {
     // DS from the parent, DNSKEY from the child.
     c(apex, TYPE_DS, 0, &[(TYPE_DS, 1), (SIG, 1)]);
     c(apex, TYPE_DNSKEY, 0, &[(TYPE_DNSKEY, 2), (SIG, 1)]);
-    // No DS at an unsigned delegation; a referral below it.
-    c("insecure.test.", TYPE_DS, 0, &[(TYPE_NSEC, 1), (SIG, 1)]);
+    // No DS at an unsigned delegation; a referral below it. Negative
+    // answers carry the apex SOA and its RRSIG (RFC 4035 §3.1.3).
+    let nodata = [(TYPE_SOA, 1), (TYPE_NSEC, 1), (SIG, 2)];
+    c("insecure.test.", TYPE_DS, 0, &nodata);
     let referral = [(TYPE_NS, 1), (TYPE_NSEC, 1), (SIG, 1)];
     c("www.insecure.test.", TYPE_A, 0, &referral);
-    c(www, TYPE_MX, 0, &[(TYPE_NSEC, 1), (SIG, 1)]);
-    let nx = [(TYPE_NSEC, 2), (SIG, 2)];
+    c(www, TYPE_MX, 0, &nodata);
+    let nx = [(TYPE_SOA, 1), (TYPE_NSEC, 2), (SIG, 3)];
     c("nope.example.test.", TYPE_A, NXDOMAIN, &nx);
     let wild = [(TYPE_A, 1), (TYPE_NSEC, 1), (SIG, 2)];
     c("x.wild.example.test.", TYPE_A, 0, &wild);

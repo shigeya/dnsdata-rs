@@ -2,6 +2,7 @@
 
 use super::chain::{HopOutcome, normalize_qname};
 use super::leaf_negative::{ancestors_of, canon_labels_trim};
+use super::negative_soa::min_ttl;
 use super::reason::bogus_outcome;
 use super::wildcard::proven_wildcard;
 use super::{
@@ -31,7 +32,8 @@ impl Verifier {
         qname: &str,
         result: &mut ValidationResult,
     ) -> Result<Option<HopOutcome>, Error> {
-        let Some(first) = zone.find_rr_set(qname, TYPE_CNAME).first() else {
+        let rrset = zone.find_rr_set(qname, TYPE_CNAME);
+        let (Some(first), Some(ttl)) = (rrset.first(), min_ttl(rrset)) else {
             return Ok(None);
         };
         let target = normalize_qname(&first.value);
@@ -60,6 +62,7 @@ impl Verifier {
             qname,
             target,
             zone_name,
+            ttl,
             wildcard,
         )))
     }
@@ -79,7 +82,8 @@ impl Verifier {
             if equal_canonical_names(&anc, qname) {
                 continue; // a DNAME at qname itself does not apply (RFC 6672 §3.1)
             }
-            let Some(first) = zone.find_rr_set(&anc, TYPE_DNAME).first() else {
+            let rrset = zone.find_rr_set(&anc, TYPE_DNAME);
+            let (Some(first), Some(ttl)) = (rrset.first(), min_ttl(rrset)) else {
                 continue;
             };
             let target = normalize_qname(&first.value);
@@ -115,6 +119,7 @@ impl Verifier {
                 &anc,
                 synth,
                 zone_name,
+                ttl,
                 wildcard,
             )));
         }
@@ -122,13 +127,14 @@ impl Verifier {
     }
 }
 
-/// A secure hop from `from` to `target`, with the wildcard the alias
-/// record was synthesised from, if any.
+/// A secure hop from `from` to `target`, with the TTL of the alias record
+/// and the wildcard it was synthesised from, if any.
 fn alias_hop(
     alias_type: AliasType,
     from: &str,
     target: String,
     zone: &str,
+    ttl: u32,
     wildcard: Option<WildcardInfo>,
 ) -> HopOutcome {
     HopOutcome {
@@ -138,6 +144,7 @@ fn alias_hop(
             from: from.to_string(),
             target,
             zone: zone.to_string(),
+            ttl,
             verdict: Verdict::Secure,
             wildcard,
         }),

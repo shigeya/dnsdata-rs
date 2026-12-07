@@ -56,6 +56,7 @@ mod errors;
 mod events;
 mod leaf_negative;
 mod negative;
+mod negative_soa;
 mod reason;
 mod resolver;
 mod result;
@@ -73,7 +74,7 @@ pub use reason::ReasonCode;
 pub use resolver::{QueryFuture, Resolver, ResolverFn};
 pub use result::{
     AliasStep, AliasType, Answer, AnswerRecord, AnswerSignature, DsSummary, Evidence, KeySummary,
-    SigCheck, ValidationResult, WildcardInfo, ZoneStep,
+    NegativeSoa, SigCheck, ValidationResult, WildcardInfo, ZoneStep,
 };
 pub use verdict::Verdict;
 pub use verifier::{Verifier, VerifierBuilder};

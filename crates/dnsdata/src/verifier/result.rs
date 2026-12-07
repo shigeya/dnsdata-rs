@@ -40,6 +40,15 @@ pub struct ValidationResult {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub negative_reason: String,
 
+    /// For a SecureNoData or SecureNxDomain verdict, the SOA the negative
+    /// answer carried, from the zone that gave it (after aliases, the
+    /// terminal zone), with the negative-caching TTL it implies (RFC 2308
+    /// §5). `None` unless one of its RRSIGs verified, which leaves the
+    /// verdict unchanged (the SOA is not part of the denial proof); always
+    /// `None` for other verdicts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub negative_soa: Option<NegativeSoa>,
+
     /// The zone where validation failed. Empty unless Bogus.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub bogus_at: String,
@@ -144,6 +153,21 @@ pub struct AnswerSignature {
     pub expiration: i64,
 }
 
+/// The signature-verified SOA behind a secure negative answer.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NegativeSoa {
+    /// The SOA owner: the apex of the zone that gave the negative answer.
+    pub zone: String,
+    /// The SOA record's TTL as received (as for [`AnswerRecord::ttl`]).
+    pub ttl: u32,
+    /// The SOA's MINIMUM field.
+    pub minimum: u32,
+    /// The smaller of `ttl` and `minimum`: how long the negative answer
+    /// may be cached (RFC 2308 §5).
+    pub negative_ttl: u32,
+}
+
 /// A wildcard-synthesised positive answer: the reconstructed wildcard
 /// owner (`source`, e.g. `*.example.com.`), the closest encloser, the
 /// next-closer name whose non-existence was proven, and the proof.
@@ -183,6 +207,10 @@ pub struct AliasStep {
     pub target: String,
     /// The zone that signed the alias record.
     pub zone: String,
+    /// The TTL of the signed CNAME or DNAME record as received (the
+    /// smallest, should the RRset hold several). For a DNAME hop it is
+    /// the DNAME's, not that of the CNAME synthesised from it.
+    pub ttl: u32,
     /// This hop's own verdict.
     pub verdict: Verdict,
     /// Set when this hop's CNAME or DNAME record was synthesised from a
