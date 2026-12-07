@@ -4,7 +4,13 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.18.0] — 2026-12-07
+
+Released together with dnsdata-go and dnsdata-js 0.18.0. The reason
+code of an insecure delegation says how it was found (dnsdata-go
+UF-019). Two cases that were `NoDs` now have variants of their own, and
+`ReasonCode` is `#[non_exhaustive]`; an exhaustive `match` on it needs a
+wildcard arm. Before 1.0 that is a minor release.
 
 ### Changed
 
