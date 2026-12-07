@@ -87,13 +87,13 @@ fn cases() -> Vec<Case> {
             name: "unknown algorithm only",
             ds: |c| vec![ds_for(&c.key, UNKNOWN_DS_ALGORITHM, DIGEST_SHA256)],
             verdict: Verdict::Insecure,
-            code: Some(ReasonCode::NoDs),
+            code: Some(ReasonCode::DsUnsupported),
         },
         Case {
             name: "unknown digest type only",
             ds: |c| vec![ds_for(&c.key, c.key.algorithm, UNKNOWN_DIGEST_TYPE)],
             verdict: Verdict::Insecure,
-            code: Some(ReasonCode::NoDs),
+            code: Some(ReasonCode::DsUnsupported),
         },
         Case {
             name: "unknown algorithm and unknown digest type",
@@ -104,7 +104,7 @@ fn cases() -> Vec<Case> {
                 ]
             },
             verdict: Verdict::Insecure,
-            code: Some(ReasonCode::NoDs),
+            code: Some(ReasonCode::DsUnsupported),
         },
         // The DS matches a key, but the key's algorithm cannot be verified.
         Case {
@@ -114,7 +114,7 @@ fn cases() -> Vec<Case> {
                 vec![ds_for(&ed448, ED448, DIGEST_SHA256)]
             },
             verdict: Verdict::Insecure,
-            code: Some(ReasonCode::NoDs),
+            code: Some(ReasonCode::DsUnsupported),
         },
         Case {
             name: "usable DS beside an unknown one",

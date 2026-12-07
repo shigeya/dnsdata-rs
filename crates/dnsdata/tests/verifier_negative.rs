@@ -8,7 +8,7 @@ mod common;
 use common::signed::{Chain, MockResolver, TwoBranch, base32hex, block_on, builder, nsec3_hash};
 use dnsdata::dnssec::RootAnchors;
 use dnsdata::types::{TYPE_A, TYPE_AAAA, TYPE_DNSKEY, TYPE_DS, TYPE_NSEC, TYPE_NSEC3};
-use dnsdata::verifier::{ValidationResult, Verdict};
+use dnsdata::verifier::{ReasonCode, ValidationResult, Verdict};
 
 const WWW: &str = "www.example.com.";
 const MISSING: &str = "missing.example.com.";
@@ -81,6 +81,8 @@ fn insecure_no_ds_nsec3_proof() {
     let c = no_ds_chain(TYPE_NSEC3, &owner, &rdata);
     let res = run(&c.resolver, &c.anchors, WWW, TYPE_A);
     assert_insecure(&res, "NSEC3");
+    // A matching NSEC3 proves the DS absent: no-ds, not opt-out (UF-019).
+    assert_eq!(res.reason_code, Some(ReasonCode::NoDs));
 }
 
 /// example.com. falls in the range of an opt-out NSEC3 (RFC 5155 §6).
@@ -103,6 +105,9 @@ fn insecure_no_ds_nsec3_opt_out() {
         res.bogus_at
     );
     assert!(res.insecure_reason.contains("opt-out"), "{res:?}");
+    // UF-019: an Opt-Out span has its own code, under the same sentinel.
+    assert_eq!(res.reason_code, Some(ReasonCode::OptOut));
+    assert!(res.err().is_some_and(|e| e.is_no_ds()), "{:?}", res.err());
 }
 
 /// An NSEC at the child whose bitmap claims DS is not a no-DS proof.

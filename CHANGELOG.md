@@ -4,6 +4,29 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `verifier::ValidationResult::reason_code` tells the three kinds of
+  insecure delegation apart (dnsdata-go UF-019). `ReasonCode::NoDs`
+  (`no-ds`) now means only a DS proven absent by an NSEC, or by an NSEC3
+  matching the child's name. An NSEC3 with the Opt-Out flag covering the
+  child's name (RFC 5155 §6, §9.2) gives the new `ReasonCode::OptOut`
+  (`opt-out`): it proves no signed delegation there, not that the DS is
+  absent. A DS RRset holding no DS of an implemented algorithm and digest
+  type (RFC 4035 §5.2, RFC 6840 §5.2; dnsdata-go UF-017) gives the new
+  `ReasonCode::DsUnsupported` (`ds-unsupported`). Both were `NoDs`
+  before. The verdict, `insecure_at` and `insecure_reason` are unchanged,
+  and `Error::is_no_ds()` holds for all three. Same in dnsdata-go and
+  dnsdata-js; the JSON stays byte for byte that of dnsdata-go.
+- `verifier::ReasonCode` is `#[non_exhaustive]`: a `match` on it needs a
+  wildcard arm, and later codes can be added without breaking callers.
+  An exhaustive `match` written against 0.17 no longer compiles.
+- Shared vectors (`testdata/signed/cases.json`, copied from dnsdata-go)
+  pin `reasonCode: "no-ds"` on `www.insecure.test.`. The verifier golden
+  from dnsdata-go gains an Opt-Out scenario.
+
 ## [0.17.0] — 2026-12-07
 
 Released together with dnsdata-go and dnsdata-js 0.17.0. A secure

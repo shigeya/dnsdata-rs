@@ -19,7 +19,7 @@ use dnsdata::resolver::memory::Authority;
 use dnsdata::types::{
     TYPE_A, TYPE_CNAME, TYPE_DNAME, TYPE_MX, TYPE_NSEC, TYPE_RRSIG, TYPE_SOA, TYPE_TXT,
 };
-use dnsdata::verifier::{AliasType, ValidationResult, Verdict, Verifier};
+use dnsdata::verifier::{AliasType, ReasonCode, ValidationResult, Verdict, Verifier};
 use dnsdata::zone::{Registry, ResourceRecord, Zone};
 use sha2::{Digest, Sha256};
 
@@ -287,9 +287,30 @@ fn check_verdicts(h: &Hierarchy, insecure: &[&str]) {
         } else {
             want
         };
+        check_insecure_code(name, &res);
         let why = format!("bogus {:?} at {:?}", res.bogus_reason, res.bogus_at);
         assert_eq!(res.verdict, want, "{name}: {why}");
     }
+}
+
+/// Go `checkInsecureCode`: an Opt-Out span is `opt-out`, a proven
+/// absence of DS (NSEC, or a matching NSEC3) is `no-ds`, and both are
+/// `is_no_ds` (UF-019).
+fn check_insecure_code(name: &str, res: &ValidationResult) {
+    if res.verdict != Verdict::Insecure {
+        return;
+    }
+    let want = if res.insecure_reason.contains("opt-out") {
+        ReasonCode::OptOut
+    } else {
+        ReasonCode::NoDs
+    };
+    assert_eq!(res.reason_code, Some(want), "{name}: {res:?}");
+    assert!(
+        res.err().is_some_and(|e| e.is_no_ds()),
+        "{name}: err() = {:?}",
+        res.err()
+    );
 }
 
 /// Go `TestHierarchy_Verdicts`, over a hierarchy signed here.

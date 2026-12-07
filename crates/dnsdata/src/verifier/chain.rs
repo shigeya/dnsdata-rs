@@ -156,12 +156,12 @@ impl Verifier {
                     };
                     return Ok(bogus_outcome(child, reason, result.reason_code));
                 }
-                Descent::Insecure => {
+                Descent::Insecure(code) => {
                     return Ok(HopOutcome {
                         verdict: Verdict::Insecure,
                         insecure_at: child,
                         insecure_reason: result.insecure_reason.clone(),
-                        reason_code: Some(ReasonCode::NoDs),
+                        reason_code: Some(code),
                         ..HopOutcome::default()
                     });
                 }
@@ -289,7 +289,7 @@ impl Verifier {
             result.insecure_reason = format!(
                 "no DS for {child} at {parent_name} has a supported algorithm and digest type"
             );
-            return Ok(Descent::Insecure);
+            return Ok(Descent::Insecure(ReasonCode::DsUnsupported));
         }
 
         // The child's DNSKEYs go into a zone whose parent holds the
@@ -430,8 +430,10 @@ enum Descent {
         ksk: Dnskey,
         sigs: Vec<SigCheck>,
     },
-    /// The parent proved there is no DS.
-    Insecure,
+    /// An insecure delegation, with its reason code: the parent proved
+    /// there is no DS, an Opt-Out NSEC3 covers the child, or no DS is
+    /// usable.
+    Insecure(ReasonCode),
     /// No DS and no proof: the child is not a zone cut.
     NoCut,
     /// DS or DNSKEY verification failed. `zone` is the child once its
@@ -492,9 +494,9 @@ fn no_ds_descent(parent: &Zone, child: &str, result: &mut ValidationResult) -> D
         return Descent::NoCut;
     }
     match prove_no_ds(parent, child) {
-        Some(reason) => {
+        Some((code, reason)) => {
             result.insecure_reason = reason;
-            Descent::Insecure
+            Descent::Insecure(code)
         }
         None => Descent::NoCut,
     }

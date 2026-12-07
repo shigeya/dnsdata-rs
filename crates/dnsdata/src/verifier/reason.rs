@@ -12,11 +12,25 @@ use crate::dnssec::{KeyVerifyMode, SigResult, SigStatus, Zone, rrset_verified};
 
 /// The cause in [`ValidationResult::reason_code`]. Each maps to an
 /// [`Error`] test (`is_*`) that [`ValidationResult::err`] satisfies.
+///
+/// More codes may be added in a minor release, so a `match` on it needs
+/// a wildcard arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum ReasonCode {
-    /// `"no-ds"`: an Insecure delegation proven by NSEC / NSEC3
+    /// `"no-ds"`: an Insecure delegation whose DS is proven absent by an
+    /// NSEC, or by an NSEC3 matching the child's name
     /// ([`Error::is_no_ds`]).
     NoDs,
+    /// `"opt-out"`: an Insecure delegation inferred from an NSEC3 with the
+    /// Opt-Out flag covering the child's name (RFC 5155 §6, §9.2). It
+    /// proves only that no signed delegation exists there, not that the
+    /// DS is absent ([`Error::is_no_ds`]).
+    OptOut,
+    /// `"ds-unsupported"`: an Insecure delegation whose DS RRset holds no
+    /// DS of an implemented algorithm and digest type (RFC 4035 §5.2,
+    /// RFC 6840 §5.2) ([`Error::is_no_ds`]).
+    DsUnsupported,
     /// `"no-dnskey"`: a child zone with a DS has no DNSKEY
     /// ([`Error::is_no_dnskey`]).
     NoDnskey,
@@ -63,6 +77,8 @@ impl ReasonCode {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::NoDs => "no-ds",
+            Self::OptOut => "opt-out",
+            Self::DsUnsupported => "ds-unsupported",
             Self::NoDnskey => "no-dnskey",
             Self::TrustAnchorMismatch => "trust-anchor-mismatch",
             Self::DsMismatch => "ds-mismatch",
@@ -83,7 +99,7 @@ impl ReasonCode {
     /// codes that map to `ErrBogus` alone.
     pub(super) fn sentinel_text(self) -> Option<&'static str> {
         Some(match self {
-            Self::NoDs => "verifier: no DS records",
+            Self::NoDs | Self::OptOut | Self::DsUnsupported => "verifier: no DS records",
             Self::NoDnskey => "verifier: no DNSKEY records",
             Self::TrustAnchorMismatch => "verifier: root KSK does not match any trust anchor",
             Self::DsMismatch => "verifier: no DNSKEY matches a DS",

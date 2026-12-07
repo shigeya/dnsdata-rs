@@ -175,6 +175,8 @@ fn golden_covers_the_reason_codes() {
     }
     for code in [
         "no-ds",
+        "opt-out",
+        "ds-unsupported",
         "no-dnskey",
         "trust-anchor-mismatch",
         "ds-mismatch",

@@ -1,6 +1,7 @@
 //! The no-DS proof of an insecure delegation, and the NSEC / NSEC3
 //! candidates every denial proof draws on.
 
+use super::ReasonCode;
 use crate::dnssec::{KeyVerifyMode, Nsec, Nsec3, Zone, compute_nsec3_hash, owner_hash_from_name};
 use crate::types::{TYPE_NSEC, TYPE_NSEC3};
 use crate::zone::ResourceRecord;
@@ -14,9 +15,14 @@ use crate::zone::ResourceRecord;
 /// - an NSEC3 covering H(`child`) with the opt-out flag (RFC 5155 §6).
 ///
 /// Every candidate must verify under `parent`'s keys; one that does not
-/// is skipped. `Some(reason)` names the proof.
-pub(super) fn prove_no_ds(parent: &Zone, child: &str) -> Option<String> {
-    prove_no_ds_with_nsec(parent, child).or_else(|| prove_no_ds_with_nsec3(parent, child))
+/// is skipped. `Some((code, reason))` names the proof: [`ReasonCode::NoDs`]
+/// when the DS is proven absent, [`ReasonCode::OptOut`] for an Opt-Out
+/// span, which proves only that no signed delegation exists (UF-019).
+pub(super) fn prove_no_ds(parent: &Zone, child: &str) -> Option<(ReasonCode, String)> {
+    prove_no_ds_with_nsec(parent, child)
+        .or_else(|| prove_no_ds_with_nsec3(parent, child))
+        .map(|reason| (ReasonCode::NoDs, reason))
+        .or_else(|| prove_opt_out(parent, child).map(|reason| (ReasonCode::OptOut, reason)))
 }
 
 fn prove_no_ds_with_nsec(parent: &Zone, child: &str) -> Option<String> {
@@ -28,18 +34,16 @@ fn prove_no_ds_with_nsec(parent: &Zone, child: &str) -> Option<String> {
 }
 
 fn prove_no_ds_with_nsec3(parent: &Zone, child: &str) -> Option<String> {
-    let candidates = nsec3_candidates(parent);
-    let matching = candidates
+    nsec3_candidates(parent)
         .iter()
         .filter(|c| c.hash_of(child).is_some_and(|h| h == c.owner_hash) && c.nsec3.proves_no_ds())
-        .find(|c| verifies(parent, &c.owner, TYPE_NSEC3));
-    if let Some(c) = matching {
-        return Some(format!(
-            "NSEC3 at {} (matching hash) asserts NS without DS",
-            c.owner
-        ));
-    }
-    candidates
+        .find(|c| verifies(parent, &c.owner, TYPE_NSEC3))
+        .map(|c| format!("NSEC3 at {} (matching hash) asserts NS without DS", c.owner))
+}
+
+/// An NSEC3 with the Opt-Out flag covering H(`child`) (RFC 5155 §6, §9.2).
+fn prove_opt_out(parent: &Zone, child: &str) -> Option<String> {
+    nsec3_candidates(parent)
         .iter()
         .filter(|c| c.nsec3.has_opt_out() && c.covers(child))
         .find(|c| verifies(parent, &c.owner, TYPE_NSEC3))

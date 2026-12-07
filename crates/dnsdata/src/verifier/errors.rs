@@ -86,9 +86,14 @@ impl Error {
         matches!(self, Self::Failure(f) if f.verdict == Verdict::Bogus)
     }
 
-    /// dnsdata-go `ErrNoDS` ([`ReasonCode::NoDs`]).
+    /// dnsdata-go `ErrNoDS`: an insecure delegation
+    /// ([`ReasonCode::NoDs`], [`ReasonCode::OptOut`],
+    /// [`ReasonCode::DsUnsupported`]).
     pub fn is_no_ds(&self) -> bool {
-        self.code() == Some(ReasonCode::NoDs)
+        matches!(
+            self.code(),
+            Some(ReasonCode::NoDs | ReasonCode::OptOut | ReasonCode::DsUnsupported)
+        )
     }
 
     /// dnsdata-go `ErrNoDNSKEY` ([`ReasonCode::NoDnskey`]).

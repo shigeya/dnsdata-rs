@@ -99,7 +99,8 @@
       "qname": "www.insecure.test.",
       "qtype": 1,
       "clock": "2026-06-01T00:00:00Z",
-      "verdict": "insecure"
+      "verdict": "insecure",
+      "reasonCode": "no-ds"
     },
     {
       "qname": "www.example.test.",
