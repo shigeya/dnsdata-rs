@@ -4,7 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use super::events::{StepEvent, StepHandler};
-use super::{Cache, Error, Resolver};
+use super::{Cache, CutDiscovery, Error, Resolver};
 use crate::dnssec::{Clock, RootAnchors, Zone, builtin_root_anchors};
 use crate::zone::Registry;
 
@@ -21,6 +21,7 @@ pub struct Verifier {
     pub(super) cache: Option<Arc<dyn Cache>>,
     pub(super) registry: Registry,
     pub(super) on_step: Option<StepHandler>,
+    pub(super) cut_discovery: CutDiscovery,
 }
 
 impl fmt::Debug for Verifier {
@@ -30,6 +31,7 @@ impl fmt::Debug for Verifier {
             .field("has_cache", &self.cache.is_some())
             .field("registry", &self.registry)
             .field("has_step_handler", &self.on_step.is_some())
+            .field("cut_discovery", &self.cut_discovery)
             .finish_non_exhaustive()
     }
 }
@@ -60,6 +62,7 @@ pub struct VerifierBuilder {
     registry: Option<Registry>,
     zone_handlers: bool,
     on_step: Option<StepHandler>,
+    cut_discovery: CutDiscovery,
 }
 
 impl VerifierBuilder {
@@ -121,6 +124,15 @@ impl VerifierBuilder {
         self
     }
 
+    /// How zone cuts are found (dnsdata-go UP-026): [`CutDiscovery::Label`],
+    /// the default, asks for the DS at every name from the top label down
+    /// to the query name; [`CutDiscovery::Signer`] follows the RRSIG signer
+    /// names and asks for the DS at the zone cuts only.
+    pub fn cut_discovery(mut self, mode: CutDiscovery) -> Self {
+        self.cut_discovery = mode;
+        self
+    }
+
     /// The verifier, or [`Error::Config`] when the resolver or the clock
     /// is missing, or both `registry` and `zone_handlers` are given.
     pub fn build(self) -> Result<Verifier, Error> {
@@ -151,6 +163,7 @@ impl VerifierBuilder {
             cache: self.cache,
             registry,
             on_step: self.on_step,
+            cut_discovery: self.cut_discovery,
         })
     }
 }

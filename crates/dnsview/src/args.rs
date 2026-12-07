@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use dnsdata::dnssec::{RootAnchors, builtin_root_anchors, read_anchors};
 use dnsdata::types::{rr_type_to_string, string_to_rr_type};
+use dnsdata::verifier::CutDiscovery;
 use dnsdata_net::{auth, dot};
 
 use crate::{Config, Query, Transport};
@@ -19,11 +20,13 @@ const DEFAULT_TYPES: &str = "A";
 const OPKEY_DEFAULT_TYPES: &str = "TLSA";
 
 /// The synopsis and the flags in the layout of Go's `PrintDefaults`.
-const USAGE: &str = "usage: dnsview -server ADDR [-transport udp|dot|doh] [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-timeout 10s] NAME...
+const USAGE: &str = "usage: dnsview -server ADDR [-transport udp|dot|doh] [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-cut-discovery label|signer] [-timeout 10s] NAME...
   -anchors string
     \troot trust anchors JSON (default: built-in IANA root anchors)
   -cd
     \tset the CD (checking disabled) bit on queries
+  -cut-discovery string
+    \thow to find zone cuts: label (ask for DS at every name) or signer (follow RRSIG signer names) (default \"label\")
   -opkey
     \tread TLSA answers as OPKEY RDATA (draft-shigeya-dns-opkey); -type defaults to TLSA
   -server string
@@ -56,6 +59,7 @@ struct Flags {
     types: Option<String>,
     cd: bool,
     opkey: bool,
+    cut_discovery: Option<String>,
     /// The text given and its value in nanoseconds (Go `time.Duration`).
     timeout: Option<(String, i128)>,
 }
@@ -136,7 +140,7 @@ fn take_value(args: &[String], i: &mut usize, name: &str) -> Result<String, Flag
     }
     if !matches!(
         name,
-        "server" | "transport" | "anchors" | "type" | "timeout"
+        "server" | "transport" | "anchors" | "type" | "timeout" | "cut-discovery"
     ) {
         return Err(FlagError::Bad(format!(
             "flag provided but not defined: -{name}"
@@ -172,6 +176,7 @@ fn set_value(flags: &mut Flags, name: &str, value: String) -> Result<(), FlagErr
         "transport" => flags.transport = Some(value),
         "anchors" => flags.anchors = value,
         "type" => flags.types = Some(value),
+        "cut-discovery" => flags.cut_discovery = Some(value),
         "timeout" => {
             let nanos = parse_duration(&value).ok_or_else(|| {
                 FlagError::Bad(format!(
@@ -218,6 +223,11 @@ fn config(flags: Flags, names: &[String]) -> Result<Config, String> {
         None => DEFAULT_TIMEOUT,
         Some((text, nanos)) => positive(text, *nanos)?,
     };
+    let cut_discovery = match flags.cut_discovery.as_deref() {
+        None | Some("label") => CutDiscovery::Label,
+        Some("signer") => CutDiscovery::Signer,
+        Some(c) => return Err(format!("-cut-discovery must be label or signer, got {c:?}")),
+    };
     let default_types = if flags.opkey {
         OPKEY_DEFAULT_TYPES
     } else {
@@ -230,6 +240,7 @@ fn config(flags: Flags, names: &[String]) -> Result<Config, String> {
         anchors: load_anchors(&flags.anchors)?,
         cd: flags.cd,
         opkey: flags.opkey,
+        cut_discovery,
         timeout,
         queries: cross_queries(names, &qtypes),
     })

@@ -80,13 +80,15 @@ console.log(result.verdict); // "secure", "insecure", "bogus", …
 ### dnsview
 
 ```
-dnsview -server ADDR [-transport udp|dot|doh] [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-timeout 10s] NAME...
+dnsview -server ADDR [-transport udp|dot|doh] [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-cut-discovery label|signer] [-timeout 10s] NAME...
 ```
 
 Validates each NAME against one server and prints each result as one line
 of JSON, as dnsdata-go's `dnsview` does. `-server` is `ip[:port]` for
 `udp` (TCP on truncation), `host[:port]` for `dot`, and an `https://` URL
-for `doh`. `dnsview -h` lists the flags.
+for `doh`. `-cut-discovery signer` finds the zone cuts from the RRSIG
+signer names, asking for the DS at the cuts only, instead of at every
+label (`label`, the default). `dnsview -h` lists the flags.
 
 ## Sibling implementations
 

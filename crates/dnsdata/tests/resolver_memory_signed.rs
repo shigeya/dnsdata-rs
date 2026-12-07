@@ -23,6 +23,10 @@ use dnsdata::verifier::{AliasType, ReasonCode, ValidationResult, Verdict, Verifi
 use dnsdata::zone::{Registry, ResourceRecord, Zone};
 use sha2::{Digest, Sha256};
 
+/// dnsdata-go `cut_discovery_test.go` (UP-026), over the hierarchy below.
+#[path = "resolver_memory_signed/cut_discovery.rs"]
+mod cut_discovery;
+
 /// 2026-01-01Z, 2036-01-01Z and 2026-06-01Z, Unix seconds.
 const INCEPTION: i64 = 1_767_225_600;
 const EXPIRATION: i64 = 2_082_758_400;

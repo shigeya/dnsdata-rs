@@ -4,7 +4,7 @@
 //! the same flags, the same lines, the same exit status.
 //!
 //! ```text
-//! dnsview -server ADDR [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-timeout 10s] NAME...
+//! dnsview -server ADDR [-type A,AAAA] [-anchors FILE] [-cd] [-opkey] [-cut-discovery label|signer] [-timeout 10s] NAME...
 //! ```
 //!
 //! Each NAME is queried for each `-type`, in order, and produces one line:
@@ -18,6 +18,9 @@
 //! DESIGN.md MUST 10), or null when none was produced. Queries go to the
 //! server over UDP, retried over TCP when the answer is truncated.
 //! Without `-anchors` the built-in IANA root anchors are used.
+//! `-cut-discovery` selects how the verifier finds the zone cuts: `label`
+//! (the default, [`CutDiscovery::Label`]) or `signer`
+//! ([`CutDiscovery::Signer`]).
 //!
 //! With `-opkey`, `-type` defaults to TLSA, and a line whose validated
 //! answer is a TLSA RRset also carries the records read as OPKEY RDATA,
@@ -49,7 +52,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use dnsdata::dnssec::RootAnchors;
-use dnsdata::verifier::{QueryFuture, Resolver, ValidationResult, Verifier};
+use dnsdata::verifier::{CutDiscovery, QueryFuture, Resolver, ValidationResult, Verifier};
 use dnsdata_net::{auth, doh, dot};
 use serde::Serialize;
 
@@ -80,6 +83,8 @@ pub struct Config {
     pub cd: bool,
     /// Read TLSA answers as OPKEY RDATA.
     pub opkey: bool,
+    /// How the verifier finds the zone cuts.
+    pub cut_discovery: CutDiscovery,
     /// The time limit of each query's validation.
     pub timeout: Duration,
     /// Each NAME with each type, in output order.
@@ -242,6 +247,7 @@ async fn validate(
         .resolver(Boxed(new_resolver(cfg, deadline)))
         .trust_anchors(cfg.anchors.clone())
         .clock(move || clock())
+        .cut_discovery(cfg.cut_discovery)
         .build()?;
     let (result, error) = match verifier.validate(&q.name, q.qtype).await {
         Ok(res) => (Some(res), String::new()),

@@ -76,6 +76,7 @@ let verifier = Verifier::builder()
     .cache(Arc::new(MemoryCache::new()))         // optional
     .zone_handlers()                             // or .registry(reg)
     .step_handler(|ev| log(ev))                  // optional
+    .cut_discovery(CutDiscovery::Signer)         // default: CutDiscovery::Label
     .build()?;
 
 let result: Result<ValidationResult, ValidateError> =
@@ -85,7 +86,8 @@ let result: Result<ValidationResult, ValidateError> =
 | dnsdata-go | dnsdata-rs |
 |---|---|
 | `verifier.New(opts...)` | `Verifier::builder()…build()` |
-| `WithResolver`, `WithTrustAnchors`, `WithClock`, `WithCache`, `WithRegistry`, `WithStepHandler` | `resolver`, `trust_anchors`, `clock`, `cache`, `registry` / `zone_handlers`, `step_handler` |
+| `WithResolver`, `WithTrustAnchors`, `WithClock`, `WithCache`, `WithRegistry`, `WithStepHandler`, `WithCutDiscovery` | `resolver`, `trust_anchors`, `clock`, `cache`, `registry` / `zone_handlers`, `step_handler`, `cut_discovery` |
+| `CutByLabel`, `CutBySigner`; `CutFallback*` constants | `CutDiscovery::Label` / `Signer`; `CutFallback` (`as_str()` gives Go's strings) |
 | `(*Verifier).Validate(ctx, qname, qtype)` | `Verifier::validate(&self, qname, qtype).await` |
 | `*Result` | `ValidationResult` (`verdict`, `chain`, `insecure_at`, `insecure_reason`, `negative_reason`, `bogus_at`, `bogus_reason`, `reason_code`, `evidence`, `aliases`, `wildcard`, `answer`) |
 | `(*Result).Err()` | `ValidationResult::err() -> Option<Error>` |

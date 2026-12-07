@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use super::answer::build_answer;
+use super::cut::Memo;
 use super::events::StepKind;
 use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
 use super::negative::{handler_as, prove_no_ds};
@@ -74,6 +75,7 @@ impl Verifier {
         qtype: u16,
         result: &mut ValidationResult,
     ) -> Result<(), Error> {
+        let mut memo = Memo::new(self.cut_discovery);
         let mut current = normalize_qname(qname);
         let mut seen = HashSet::new();
         let mut combined: Option<Verdict> = None;
@@ -88,7 +90,9 @@ impl Verifier {
                 self.emit_verdict(result, &current);
                 return Ok(());
             }
-            let mut outcome = self.validate_one_hop(&current, qtype, result).await?;
+            let mut outcome = self
+                .validate_one_hop(&current, qtype, result, &mut memo)
+                .await?;
             let verdict =
                 combined.map_or(outcome.verdict, |c| combine_verdicts(c, outcome.verdict));
             combined = Some(verdict);
@@ -121,19 +125,23 @@ impl Verifier {
         qname: &str,
         qtype: u16,
         result: &mut ValidationResult,
+        memo: &mut Memo,
     ) -> Result<HopOutcome, Error> {
-        let Some(root) = self.validate_root(result).await? else {
+        let Some(root) = self.validate_root(result, memo).await? else {
             return Ok(bogus_outcome(
                 result.bogus_at.clone(),
                 result.bogus_reason.clone(),
                 result.reason_code,
             ));
         };
+        // With CutDiscovery::Signer, only the cuts found from the signers
+        // (see zone_names).
+        let (names, by_signer) = self.zone_names(qname, qtype, memo).await?;
         let mut zone = Arc::new(root);
         let mut zone_name = ".".to_string();
-        for child in descendant_zones(qname) {
+        for child in names {
             match self
-                .descend_into(&mut zone, &zone_name, &child, result)
+                .descend_into(&mut zone, &zone_name, &child, result, memo)
                 .await?
             {
                 Descent::Descended { zone: z, ksk, sigs } => {
@@ -172,25 +180,40 @@ impl Verifier {
                 Descent::NoCut => {}
             }
         }
-        self.resolve_leaf(&mut zone, &zone_name, qname, qtype, result)
-            .await
+        let leaf = Leaf {
+            zone_name: &zone_name,
+            qname,
+            qtype,
+            by_signer,
+        };
+        self.resolve_leaf(&mut zone, &leaf, result, memo).await
     }
 
     /// Loads (`qname`, `qtype`) into the deepest zone and returns a
     /// terminal verdict, or an alias hop. A CNAME at `qname` and a DNAME
     /// at an ancestor are followed; without an RRset or an alias, an
-    /// NSEC / NSEC3 proof decides.
+    /// NSEC / NSEC3 proof decides. With cuts found by the signers, the
+    /// no-DS test the label walk would have made below the zone runs
+    /// first ([`insecure_below`]).
     async fn resolve_leaf(
         &self,
         zone: &mut Arc<Zone>,
-        zone_name: &str,
-        qname: &str,
-        qtype: u16,
+        leaf: &Leaf<'_>,
         result: &mut ValidationResult,
+        memo: &mut Memo,
     ) -> Result<HopOutcome, Error> {
-        let records = self.fetch(qname, qtype).await?;
+        let Leaf {
+            zone_name,
+            qname,
+            qtype,
+            by_signer,
+        } = *leaf;
+        let records = self.fetch(qname, qtype, memo).await?;
         let added = apply_records(&records, Arc::make_mut(zone), qname, qtype, result);
         let z: &Zone = zone;
+        if by_signer && let Some(hop) = insecure_below(z, zone_name, qname, result) {
+            return Ok(hop);
+        }
         if added > 0 {
             return self.positive_leaf(z, zone_name, qname, qtype, result);
         }
@@ -268,8 +291,9 @@ impl Verifier {
         parent_name: &str,
         child: &str,
         result: &mut ValidationResult,
+        memo: &mut Memo,
     ) -> Result<Descent, Error> {
-        let ds_records = self.fetch(child, TYPE_DS).await?;
+        let ds_records = self.fetch(child, TYPE_DS, memo).await?;
         // The parent is not shared yet (a child is made from it only
         // below), so this does not copy it.
         let ds_count = apply_records(&ds_records, Arc::make_mut(parent), child, TYPE_DS, result);
@@ -296,7 +320,7 @@ impl Verifier {
         // validated DS records.
         let mut zone = self.new_zone();
         zone.set_parent(Some(Arc::clone(parent)));
-        let key_records = self.fetch(child, TYPE_DNSKEY).await?;
+        let key_records = self.fetch(child, TYPE_DNSKEY, memo).await?;
         apply_records(&key_records, &mut zone, child, TYPE_DNSKEY, result);
 
         // Trust exactly the keys that match a DS as KSKs: the DNSKEY
@@ -334,9 +358,13 @@ impl Verifier {
     /// and verifies its signature. Adds the root's step to the chain;
     /// `None` (with the Bogus verdict set on `result`) when the root does
     /// not validate.
-    async fn validate_root(&self, result: &mut ValidationResult) -> Result<Option<Zone>, Error> {
+    async fn validate_root(
+        &self,
+        result: &mut ValidationResult,
+        memo: &mut Memo,
+    ) -> Result<Option<Zone>, Error> {
         let mut root = self.new_zone();
-        let records = self.fetch(".", TYPE_DNSKEY).await?;
+        let records = self.fetch(".", TYPE_DNSKEY, memo).await?;
         apply_records(&records, &mut root, ".", TYPE_DNSKEY, result);
         let ksks = match match_ksk_with_anchors(&root, &self.anchors) {
             Ok(k) => k,
@@ -374,12 +402,23 @@ impl Verifier {
         Ok(Some(root))
     }
 
-    /// The records for (`name`, `qtype`): from the cache when it has
-    /// them, otherwise from the resolver (and then cached). Resolver
-    /// errors are never cached.
-    async fn fetch(&self, name: &str, qtype: u16) -> Result<Vec<ResourceRecord>, Error> {
+    /// The records for (`name`, `qtype`): from the validation's memo
+    /// ([`CutDiscovery::Signer`](super::CutDiscovery::Signer) only, no
+    /// event), else from the cache when it has them, otherwise from the
+    /// resolver (and then cached). What is fetched goes to the memo.
+    /// Resolver errors are never cached.
+    pub(super) async fn fetch(
+        &self,
+        name: &str,
+        qtype: u16,
+        memo: &mut Memo,
+    ) -> Result<Vec<ResourceRecord>, Error> {
+        if let Some(records) = memo.recall(name, qtype) {
+            return Ok(records);
+        }
         if let Some(records) = self.cache.as_ref().and_then(|c| c.get(name, qtype)) {
             self.emit_lookup(StepKind::CacheHit, name, qtype);
+            memo.remember(name, qtype, &records);
             return Ok(records);
         }
         self.emit_lookup(StepKind::Query, name, qtype);
@@ -400,8 +439,51 @@ impl Verifier {
         if let Some(c) = &self.cache {
             c.put(name, qtype, resp.records.clone());
         }
+        memo.remember(name, qtype, &resp.records);
         Ok(resp.records)
     }
+}
+
+/// What [`Verifier::resolve_leaf`] resolves: (`qname`, `qtype`) in the zone
+/// `zone_name`, whose cuts were found from the signers when `by_signer`.
+#[derive(Clone, Copy)]
+struct Leaf<'a> {
+    zone_name: &'a str,
+    qname: &'a str,
+    qtype: u16,
+    by_signer: bool,
+}
+
+/// Stands in, with cuts found from the signers, for the DS lookups the
+/// label walk makes at the names below `zone_name` down to `qname`: each
+/// of them, from the top down, gets the same no-DS test (RFC 4035 §5.4,
+/// RFC 5155 §8.9, §9.2) against the denial records the answer carried
+/// into `zone`. A name covered by an Opt-Out NSEC3, or shown to be a
+/// delegation without DS, makes the hop Insecure there, as the label walk
+/// would.
+fn insecure_below(
+    zone: &Zone,
+    zone_name: &str,
+    qname: &str,
+    result: &mut ValidationResult,
+) -> Option<HopOutcome> {
+    let mut below = zone_name == ".";
+    for name in descendant_zones(qname) {
+        if !below {
+            below = equal_canonical_names(&name, zone_name);
+            continue;
+        }
+        if let Descent::Insecure(code) = no_ds_descent(zone, &name, result) {
+            return Some(HopOutcome {
+                verdict: Verdict::Insecure,
+                insecure_at: name,
+                insecure_reason: result.insecure_reason.clone(),
+                reason_code: Some(code),
+                ..HopOutcome::default()
+            });
+        }
+    }
+    None
 }
 
 /// The inner outcome of one hop: a terminal verdict, or an alias to
@@ -738,7 +820,7 @@ fn key_summary(k: &Dnskey) -> KeySummary {
 /// `qname` itself, without the root: `www.example.com.` gives `com.`,
 /// `example.com.`, `www.example.com.`. `qname` is included so the descent
 /// sees "no DS at qname" and stops one level above.
-fn descendant_zones(qname: &str) -> Vec<String> {
+pub(super) fn descendant_zones(qname: &str) -> Vec<String> {
     let q = normalize_qname(qname);
     if q == "." {
         return Vec::new();

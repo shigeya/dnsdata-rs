@@ -24,7 +24,10 @@ pub struct StepEvent {
     pub detail: String,
 }
 
-/// The kinds of [`StepEvent`], in the order a walk produces them.
+/// The kinds of [`StepEvent`], in the order a walk produces them. With
+/// [`CutDiscovery::Signer`](super::CutDiscovery::Signer) the queries come
+/// in another order (the answer first, then the DS of each cut from the
+/// bottom up) and fewer; the other kinds keep their order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum StepKind {
     /// `"query"`: a query is sent to the resolver. `zone` is the queried
@@ -58,6 +61,13 @@ pub enum StepKind {
     /// `zone` is the final query name (after aliases), `detail` the
     /// verdict.
     Answer,
+    /// `"cut-fallback"`: with
+    /// [`CutDiscovery::Signer`](super::CutDiscovery::Signer), the cuts
+    /// could not be found from the signers, so the walk asks for the DS of
+    /// every name as with `Label`. `zone` is the query name of the hop,
+    /// `detail` a [`CutFallback`](super::CutFallback) string. It comes
+    /// after the queries made while trying.
+    CutFallback,
 }
 
 impl StepKind {
@@ -74,6 +84,7 @@ impl StepKind {
             Self::Insecure => "insecure",
             Self::Bogus => "bogus",
             Self::Answer => "answer",
+            Self::CutFallback => "cut-fallback",
         }
     }
 }

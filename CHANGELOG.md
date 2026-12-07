@@ -4,6 +4,34 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Opt-in zone-cut discovery from RRSIG signer names (dnsdata-go
+  UP-026): `Verifier::builder().cut_discovery(CutDiscovery::Signer)`.
+  The verifier asks for the answer first, takes the zone that signed it
+  from the RRSIG signer name, and climbs through the signers of the DS
+  RRsets to the root, so it asks for the DS at the zone cuts only, not at
+  every label. The chain is then verified from the root down as before;
+  the verdict and `chain` are the same, and `evidence` lacks the denial
+  records of the DS queries at names that are not cuts. When the answer
+  or a DS on the way gives no usable signer (an unsigned answer, among
+  others) the label walk is used and a `cut-fallback` step
+  (`StepKind::CutFallback`, detail a `CutFallback` string) is emitted. A
+  negative answer takes its signer from the RRSIG over the SOA only. The
+  default, `CutDiscovery::Label`, is unchanged. `CutDiscovery` and
+  `CutFallback` are `#[non_exhaustive]`. Same in dnsdata-go and
+  dnsdata-js.
+- `dnsview -cut-discovery label|signer` (default `label`).
+- The verifier golden from dnsdata-go gains three scenarios run with
+  `CutDiscovery::Signer`.
+
+### Changed
+
+- `verifier::StepKind` has the new variant `CutFallback`: an exhaustive
+  `match` on `StepKind` written against 0.18 no longer compiles.
+
 ## [0.18.0] — 2026-12-07
 
 Released together with dnsdata-go and dnsdata-js 0.18.0. The reason

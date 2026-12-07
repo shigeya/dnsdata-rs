@@ -52,6 +52,7 @@ mod alias;
 mod answer;
 mod cache;
 mod chain;
+mod cut;
 mod errors;
 mod events;
 mod leaf_negative;
@@ -68,6 +69,7 @@ mod wildcard;
 
 pub use cache::{Cache, MemoryCache};
 pub use chain::MAX_ALIAS_HOPS;
+pub use cut::{CutDiscovery, CutFallback};
 pub use errors::{Error, Failure, ValidateError};
 pub use events::{StepEvent, StepHandler, StepKind};
 pub use reason::ReasonCode;

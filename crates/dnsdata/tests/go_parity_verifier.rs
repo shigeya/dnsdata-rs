@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use common::signed::block_on;
 use dnsdata::dnssec::RootAnchors;
 use dnsdata::resolver::memory::Authority;
-use dnsdata::verifier::Verifier;
+use dnsdata::verifier::{CutDiscovery, Verifier};
 use dnsdata::zone::{Registry, Zone};
 use serde::Deserialize;
 
@@ -48,6 +48,9 @@ struct Case {
     qname: String,
     qtype: u16,
     clock: i64,
+    /// `"signer"` for a case validated with `CutDiscovery::Signer`.
+    #[serde(default, rename = "cutDiscovery")]
+    cut_discovery: String,
     verdict: String,
     error: bool,
     result: String,
@@ -95,10 +98,16 @@ fn read_zones(sc: &Scenario) -> Vec<(String, Zone)> {
 
 fn run_case(zones: &[(String, Zone)], anchors: &RootAnchors, c: &Case) -> Outcome {
     let clock = c.clock;
+    let cuts = match c.cut_discovery.as_str() {
+        "" => CutDiscovery::Label,
+        "signer" => CutDiscovery::Signer,
+        other => panic!("{}: unknown cutDiscovery {other:?}", c.qname),
+    };
     let v = Verifier::builder()
         .resolver(authority(zones))
         .trust_anchors(anchors.clone())
         .clock(move || clock)
+        .cut_discovery(cuts)
         .build()
         .expect("build verifier");
     match block_on(v.validate(&c.qname, c.qtype)) {

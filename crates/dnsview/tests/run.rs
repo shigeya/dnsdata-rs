@@ -7,14 +7,15 @@
 #[path = "../../dnsdata-net/tests/common/mod.rs"]
 mod common;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use dnsdata::resolver::Error as ResolverError;
 use dnsdata::resolver::memory::Authority;
-use dnsdata::verifier::{QueryFuture, Resolver, ResolverFn, Verifier};
+use dnsdata::types::TYPE_DS;
+use dnsdata::verifier::{CutDiscovery, QueryFuture, Resolver, ResolverFn, Verifier};
 use dnsview::{
     Config, EXIT_OK, EXIT_QUERY_ERROR, EXIT_USAGE, Env, ResolverFactory, Transport, auth_resolver,
     net_resolver, run, type_name,
@@ -420,6 +421,54 @@ async fn the_config_reaches_the_resolver() {
     assert_eq!(cfg.timeout, Duration::from_secs(3));
     assert_eq!(cfg.queries.len(), 1);
     assert_eq!(cfg.queries[0].type_name, "A");
+    assert_eq!(cfg.cut_discovery, CutDiscovery::Label);
+}
+
+/// Watches for the DS query at `www.example.test.`.
+struct DsWatch(Rc<Authority>, Rc<Cell<bool>>);
+
+impl Resolver for DsWatch {
+    fn query<'a>(&'a self, name: &'a str, qtype: u16) -> QueryFuture<'a> {
+        if qtype == TYPE_DS && name == "www.example.test." {
+            self.1.set(true);
+        }
+        self.0.query(name, qtype)
+    }
+}
+
+/// With -cut-discovery signer the DS is asked for at the zone cuts only:
+/// not at www.example.test., which the label walk asks for. The verdict is
+/// the same.
+#[tokio::test]
+async fn cut_discovery_reaches_the_verifier() {
+    for (mode, want_www_ds) in [("label", true), ("signer", false)] {
+        let a = Rc::new(common::authority());
+        let asked = Rc::new(Cell::new(false));
+        let seen = Rc::clone(&asked);
+        let factory: ResolverFactory =
+            Box::new(move |_, _| Box::new(DsWatch(Rc::clone(&a), Rc::clone(&seen))));
+        let out = run_with(
+            factory,
+            vector_clock(),
+            &[
+                "-server",
+                "192.0.2.53",
+                "-anchors",
+                ANCHORS_FILE,
+                "-cut-discovery",
+                mode,
+                "www.example.test.",
+            ],
+        )
+        .await;
+        assert_eq!(out.code, EXIT_OK, "{mode}: {}", out.stderr);
+        assert_eq!(
+            lines(&out.stdout)[0]["result"]["verdict"],
+            "secure",
+            "{mode}"
+        );
+        assert_eq!(asked.get(), want_www_ds, "{mode}");
+    }
 }
 
 /// Each transport normalises -server in its own way, and the line's
@@ -458,7 +507,7 @@ async fn the_transport_and_its_server_reach_the_resolver() {
 async fn usage_errors() {
     let missing = std::env::temp_dir().join("dnsview-no-such-anchors.json");
     let missing = missing.to_str().expect("path");
-    let cases: [(&str, &[&str]); 11] = [
+    let cases: [(&str, &[&str]); 12] = [
         ("no server", &["x.test."]),
         ("no name", &["-server", "192.0.2.53"]),
         (
@@ -488,6 +537,10 @@ async fn usage_errors() {
             ],
         ),
         ("unknown flag", &["-bogus"]),
+        (
+            "bad cut discovery",
+            &["-server", "192.0.2.53", "-cut-discovery", "zone", "x.test."],
+        ),
         (
             "unknown transport",
             &["-server", "192.0.2.53", "-transport", "tcp", "x.test."],
