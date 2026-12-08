@@ -9,6 +9,7 @@ use crate::reply::Rejection;
 
 /// A query that got no usable response.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// No server is configured (`ErrNoServers`).
     NoServers,

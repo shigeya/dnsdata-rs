@@ -29,6 +29,7 @@ pub struct StepEvent {
 /// in another order (the answer first, then the DS of each cut from the
 /// bottom up) and fewer; the other kinds keep their order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum StepKind {
     /// `"query"`: a query is sent to the resolver. `zone` is the queried
     /// name, `detail` its type mnemonic.

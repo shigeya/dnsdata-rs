@@ -4,6 +4,28 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Public enums whose set of values can grow are `#[non_exhaustive]`, so
+  later variants do not break callers: a `match` on one of them needs a
+  wildcard arm, and an exhaustive `match` written against 0.19 no longer
+  compiles. The JSON and the strings are unchanged.
+  - `verifier::StepKind` (a new step kind came with 0.19.0).
+  - `verifier::Error` (dnsdata-go adds sentinels).
+  - `dnssec::SigStatus` (the `signatures[].status` values).
+  - `resolver::Error`.
+  - `dnsdata_net::auth::Error`, `dnsdata_net::dot::Error` and
+    `dnsdata_net::doh::Error` (the transport failures).
+  `Verdict` (the six verdicts of the shared contract, MUST 2) and
+  `AliasType` (CNAME, DNAME) stay exhaustive: matching all of their
+  values is meant to compile.
+- CI uses `actions/checkout@v5`.
+- `dnsview -transport udp|dot|doh` is no longer a difference from
+  dnsdata-go: dnsdata-go and dnsdata-js have it too (dnsdata-go
+  UP-023), with the same arguments and lines.
+
 ## [0.19.0] — 2026-12-07
 
 Released together with dnsdata-go and dnsdata-js 0.19.0. The verifier

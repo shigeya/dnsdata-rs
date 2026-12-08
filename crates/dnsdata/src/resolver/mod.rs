@@ -35,6 +35,7 @@ pub struct Response {
 
 /// A query that got no usable response.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// The query ran out of time, or was cancelled (dnsdata-go's
     /// `context.DeadlineExceeded` and `context.Canceled`).

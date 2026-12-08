@@ -35,9 +35,8 @@
 //! `ip:port`, port 53), `dot` (DNS over TLS; `-server` is `host` or
 //! `host:port`, port 853, and the certificate must match the host) or
 //! `doh` (DNS over HTTPS; `-server` is an `https://` URL). The line's
-//! "server" is the server as normalised for its transport. dnsdata-go's
-//! dnsview has no `-transport` yet; without it the two take the same
-//! arguments and print the same lines.
+//! "server" is the server as normalised for its transport, as in
+//! dnsdata-go's and dnsdata-js's dnsview (dnsdata-go UP-023).
 //!
 //! The transport is the one seam: [`Env::new_resolver`] makes the
 //! resolver for each validation. [`net_resolver`] makes the one

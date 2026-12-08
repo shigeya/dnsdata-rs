@@ -19,6 +19,7 @@ use super::{ReasonCode, Verdict};
 ///   Indeterminate of an unsupported algorithm). `validate` itself never
 ///   returns it: Bogus and Insecure are verdicts, not errors.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// The builder's options are inconsistent (e.g. no resolver).
     Config(String),

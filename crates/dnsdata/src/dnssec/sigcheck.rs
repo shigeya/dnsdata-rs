@@ -8,6 +8,7 @@ use super::{Dnskey, Error, KeyVerifyMode, Rrsig, Zone};
 /// The outcome of checking one RRSIG ([`Zone::check_rrsig`]). Its string
 /// form is the kebab-case name the verifier writes in JSON.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum SigStatus {
     /// The signature verified (in the requested key mode).
     Verified,
