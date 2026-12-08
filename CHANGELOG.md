@@ -4,7 +4,13 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.20.0] — 2026-12-08
+
+Released together with dnsdata-go and dnsdata-js 0.20.0. Several public
+enums become `#[non_exhaustive]`, so an exhaustive `match` on them
+needs a wildcard arm; before 1.0 that is a minor release. dnsdata-go
+and dnsdata-js gain `dnsview -transport`, which this `dnsview` already
+had.
 
 ### Changed
 
