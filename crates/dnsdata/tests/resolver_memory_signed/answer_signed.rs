@@ -75,8 +75,8 @@ test. 86400 DS {}
     }
 }
 
-/// Other texts for `value`: with more behind it, and with numbers that a
-/// field cannot hold. A record sent with one of them can still encode to
+/// Other texts for `value`: with extra text after it, and with numbers that
+/// a field cannot hold. A record sent with one of them can still encode to
 /// the RDATA that was signed.
 fn rewordings(value: &str) -> Vec<String> {
     let tails = [

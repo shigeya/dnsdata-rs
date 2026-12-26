@@ -39,8 +39,8 @@ describe who is affected and how. Some answers get a different verdict
 - **Records given to the verifier as text could say more than was
   signed** (dnsdata-go UF-023). RRSIG dates outside the 32 bits of the
   field were read, so an expired signature could be made to look current;
-  the target of an alias and the value of an answer could include text
-  behind the signed data. The resolvers of `dnsdata-net` and
+  the target of an alias and the value of an answer could include extra
+  text after the signed data. The resolvers of `dnsdata-net` and
   `dnsdata-wasm` read records off the wire and are not affected. Affects
   v0.15.0 through v0.20.0.
 - The TTL reported with a Secure answer could be longer than the signed
