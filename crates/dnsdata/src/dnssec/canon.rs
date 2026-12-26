@@ -58,6 +58,26 @@ pub fn last_n_labels(name: &str, n: usize) -> String {
     format!("{}.", labels[labels.len() - n..].join("."))
 }
 
+/// Whether an RRSIG by `signer` with `labels` may authenticate the RRset
+/// at `name`, judged from the names alone: `name` is at or below the
+/// signer and `labels` is at most `name`'s label count (RFC 4035
+/// §5.3.1), and the owner rebuilt from `labels` (§5.3.2) is a strict
+/// subdomain of the signer, or equal to both the signer and `name`
+/// (draft-zhang-dnssec-wildcard-validation-03 §4.1). With `name` at or
+/// below the signer, that last condition is `labels` >= the signer's
+/// label count, or, for a signer whose left-most label is an asterisk,
+/// `name` equal to the signer with `labels` one less (that draft's
+/// Appendix B). It does not decide that the signer is the zone
+/// authoritative for `name`; the caller's choice of keys does.
+pub(super) fn signer_contains(name: &str, signer: &str, labels: u8) -> bool {
+    let (owner, signer) = (canonical_labels(name), canonical_labels(signer));
+    let (n, m, l) = (owner.len(), signer.len(), usize::from(labels));
+    if l > n || m > n || owner[n - m..] != signer[..] {
+        return false;
+    }
+    l >= m || (n == m && l + 1 == m && signer[0] == "*")
+}
+
 /// `name` without a final dot that is not escaped (UF-014).
 fn trim_root(name: &str) -> &str {
     trim_final_dot(name)

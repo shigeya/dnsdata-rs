@@ -158,14 +158,15 @@ impl Zone {
 
     /// The RRSIGs over the RRset (`name`, `type_covered`), from `signer`
     /// only when given (an empty signer, as in dnsdata-go, filters
-    /// nothing), in zone order.
+    /// nothing; the signer is compared as a name, case-insensitively and
+    /// with or without the final dot), in zone order.
     pub fn find_rrsigs(&self, name: &str, type_covered: u16, signer: Option<&str>) -> Vec<Rrsig> {
         let signer = signer.filter(|s| !s.is_empty());
         self.find_rr_set(name, TYPE_RRSIG)
             .iter()
             .filter_map(|rr| self.handler_as::<Rrsig>(rr))
             .filter(|s| s.type_covered == type_covered)
-            .filter(|s| signer.is_none_or(|want| s.signer == want))
+            .filter(|s| signer.is_none_or(|want| equal_canonical_names(&s.signer, want)))
             .collect()
     }
 

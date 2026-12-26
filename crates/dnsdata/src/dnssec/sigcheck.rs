@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use super::canon::signer_contains;
 use super::error::join;
 use super::{Dnskey, Error, KeyVerifyMode, Rrsig, Zone};
 
@@ -81,7 +82,10 @@ pub fn rrset_verified(results: &[SigResult]) -> Result<bool, Error> {
 impl Zone {
     /// Checks one RRSIG against the RRset it covers and says why it
     /// failed. The checks run in this order, the first failing one
-    /// deciding: the validity window (only with a clock); the keys at the
+    /// deciding: the validity window (only with a clock); signer
+    /// containment ([`SigStatus::Invalid`] when the owner the RRSIG
+    /// rebuilds is not at or below its signer: RFC 4035 §5.3.1, §5.3.2,
+    /// draft-zhang-dnssec-wildcard-validation-03 §4.1); the keys at the
     /// signer with the key tag and algorithm; the key mode, which keeps
     /// the keys it accepts ([`SigStatus::NoMatchingKey`] when none is
     /// left); the signature, which verifies under any one of the
@@ -95,6 +99,9 @@ impl Zone {
     ) -> (SigStatus, Option<Error>) {
         if let Some(s) = self.validity_status(rrsig) {
             return (s, None);
+        }
+        if !signer_contains(name, &rrsig.signer, rrsig.labels) {
+            return (SigStatus::Invalid, None);
         }
         let candidates = self.find_dnskeys(&rrsig.signer, rrsig.key_tag, rrsig.algorithm);
         let (keys, err) = self.keys_for_mode(candidates, mode);
