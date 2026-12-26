@@ -6,6 +6,7 @@
 
 use super::Verifier;
 use crate::dnssec::{KeyVerifyMode, Rrsig, Zone};
+use crate::types;
 use crate::wire::{Builder, canonical_name, format_generic_rdata, rdata_to_string};
 use crate::zone::{self, ResourceRecord};
 
@@ -27,7 +28,18 @@ pub(super) fn signed_rdata(z: &Zone, rr: &ResourceRecord) -> Result<Vec<u8>, zon
 pub(super) fn signed_value(rr: &ResourceRecord, rdata: &[u8]) -> String {
     let text = rdata_to_string(rdata, rr.rr_type, rdata, 0)
         .unwrap_or_else(|_| format_generic_rdata(rdata));
-    spelled_as(text, &rr.value)
+    match rr.rr_type {
+        // Case has a meaning in none of the fields next to the names.
+        types::TYPE_NS
+        | types::TYPE_CNAME
+        | types::TYPE_PTR
+        | types::TYPE_DNAME
+        | types::TYPE_MX
+        | types::TYPE_SOA
+        | types::TYPE_SRV
+        | types::TYPE_NSEC => spelled_as(text, &rr.value),
+        _ => text,
+    }
 }
 
 /// The name received as `name`, in an owner or a signer field.

@@ -161,7 +161,8 @@ impl RecordHandler for Rrsig {
 
 /// A signature time in either form of RFC 4034 §3.2: `YYYYMMDDHHmmSS`
 /// in UTC (Go `time.Parse("20060102150405")`, which checks each field's
-/// range), or decimal Unix seconds that fit in 32 bits.
+/// range), or decimal Unix seconds. Always a value the 32-bit field holds: a
+/// date outside its range would be signed as one 2^32 seconds away.
 fn parse_datetime(s: &str) -> Option<i64> {
     if s.len() != DATETIME_LEN {
         return parse_decimal(s, u64::from(u32::MAX)).map(|v| v as i64);
@@ -177,9 +178,12 @@ fn parse_datetime(s: &str) -> Option<i64> {
         && hour < 24
         && minute < 60
         && second < 60;
-    valid.then(|| {
-        days_from_civil(year, month, day) * SECONDS_PER_DAY + hour * 3600 + minute * 60 + second
-    })
+    if !valid {
+        return None;
+    }
+    let seconds =
+        days_from_civil(year, month, day) * SECONDS_PER_DAY + hour * 3600 + minute * 60 + second;
+    u32::try_from(seconds).ok().map(i64::from)
 }
 
 fn is_leap_year(y: i64) -> bool {
@@ -216,7 +220,7 @@ mod tests {
         assert_eq!(parse_datetime("20121201000000"), Some(1_354_320_000));
         assert_eq!(parse_datetime("19700101000000"), Some(0));
         assert_eq!(parse_datetime("20240229235959"), Some(1_709_251_199));
-        assert_eq!(parse_datetime("00000101000000"), Some(-62_167_219_200));
+        assert_eq!(parse_datetime("00000101000000"), None);
         assert_eq!(parse_datetime("1354320000"), Some(1_354_320_000));
         assert_eq!(parse_datetime("4294967295"), Some(4_294_967_295));
         for bad in [

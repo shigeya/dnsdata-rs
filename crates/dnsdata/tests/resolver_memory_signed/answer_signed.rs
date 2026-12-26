@@ -11,7 +11,7 @@ use super::common::signed::block_on;
 use super::denial_helpers::*;
 use super::key_identity::{Edit, Edited, of_type, record, relabel};
 use super::*;
-use dnsdata::types::{TYPE_SSHFP, rr_type_name};
+use dnsdata::types::{TYPE_HTTPS, TYPE_SSHFP, rr_type_name};
 use dnsdata::verifier::{AnswerRecord, CutDiscovery, QueryFuture, Resolver};
 
 const ZONE_TEXT: &str = r#"$ORIGIN test.
@@ -287,6 +287,87 @@ fn the_ttl_ends_with_the_signature() {
     let res = validate(&v, "a.test.", TYPE_A);
     let ttls: Vec<u32> = answered(&res).map(|rr| rr.ttl).collect();
     assert_eq!(ttls, [LEFT, LEFT], "{}", outcome(&res));
+}
+
+/// Answers as the authority does, with the text given in place of the
+/// expiration and inception fields of every RRSIG.
+struct ShiftedSigs(Arc<Authority>, &'static str);
+
+impl Resolver for ShiftedSigs {
+    fn query<'a>(&'a self, name: &'a str, qtype: u16) -> QueryFuture<'a> {
+        let mut resp = self.0.respond(name, qtype);
+        let signed = format!(" {EXPIRATION} {INCEPTION} ");
+        for rr in &mut resp.records {
+            if rr.rr_type == TYPE_RRSIG {
+                rr.value = rr.value.replacen(&signed, self.1, 1);
+            }
+        }
+        Box::pin(std::future::ready(Ok(resp)))
+    }
+}
+
+/// Go `TestSignedAnswer_ShiftedValidity`: the validity window that is
+/// checked is the one that was signed. A date 2^32 seconds away encodes to
+/// the same octets, but it is no value of the field.
+#[test]
+fn a_shifted_validity_window_is_rejected() {
+    const ONE_YEAR: i64 = 365 * ONE_DAY;
+    let w = build();
+    for (what, now, window) in [
+        // 2036-01-01 and 2^32 s, 2026-01-01.
+        (
+            "expired",
+            EXPIRATION + ONE_YEAR,
+            " 21720207062816 20260101000000 ",
+        ),
+        // 2036-01-01, 2026-01-01 less 2^32 s.
+        (
+            "not yet valid",
+            INCEPTION - ONE_YEAR,
+            " 20360101000000 18891124173144 ",
+        ),
+    ] {
+        for mode in MODES {
+            let resolver = ShiftedSigs(Arc::clone(&w.auth), window);
+            let v = w.verifier(resolver, mode, now);
+            for (qname, qtype) in [
+                ("a.test.", TYPE_A),
+                ("gone.test.", TYPE_A),
+                ("a.test.", TYPE_MX),
+            ] {
+                let got = outcome(&validate(&v, qname, qtype));
+                assert!(is_rejected(&got), "{what} {mode:?}: {qname} {qtype}: {got}");
+            }
+        }
+    }
+}
+
+/// Go `TestSignedAnswer_CaseOutsideNames`: only the letter case of a name
+/// is kept as received. A record that carries its RDATA and another text
+/// for it is answered as the RDATA.
+#[test]
+fn the_case_of_other_fields_is_the_signed_one() {
+    const NAME: &str = "https.test.";
+    const RDATA: &[u8] = b"\x00\x01\x00\x00\x01\x00\x03\x02h2";
+    let w = build();
+    let edit: Edit = Box::new(|records, _| {
+        let rr = ResourceRecord::with_rdata(NAME, 3600, 1, TYPE_HTTPS, "1 . alpn=H2", RDATA);
+        let mut out = of_type(&records, TYPE_RRSIG);
+        out.push(rr.expect("record"));
+        out
+    });
+    let anchors = signer::root_anchors(std::slice::from_ref(&w.root_ksk)).expect("anchors");
+    // Without the zone handlers, so that the RDATA received is the one used.
+    let v = Verifier::builder()
+        .resolver(Edited::new(&w.auth, vec![(NAME, TYPE_HTTPS, edit)]))
+        .trust_anchors(anchors)
+        .clock(|| NOW)
+        .build()
+        .expect("verifier");
+    let res = validate(&v, NAME, TYPE_HTTPS);
+    let values: Vec<&str> = answered(&res).map(|rr| rr.value.as_str()).collect();
+    assert_eq!(values.len(), 1, "{}", outcome(&res));
+    assert!(values[0].contains("h2"), "{values:?}, want that of RDATA");
 }
 
 /// Answers as the authority does, with the TTL given on every record.

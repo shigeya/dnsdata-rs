@@ -137,6 +137,24 @@ fn rrsig_parses_both_time_forms() {
     assert!(Rrsig::parse(&SAMPLE_RRSIG.replace("A 5", "NOPE 5")).is_err());
 }
 
+/// Go `TestParseRRSig_DateRange`: a date is read only when the field,
+/// seconds since 1970 in 32 bits, can hold it (RFC 4034 §3.1.5).
+#[test]
+fn rrsig_dates_are_those_the_field_holds() {
+    for (date, want) in [
+        ("19700101000000", Some(0)),
+        ("21060207062815", Some(4_294_967_295)),
+        ("4294967295", Some(4_294_967_295)),
+        ("19691231235959", None),
+        ("21060207062816", None),
+        ("21490107062816", None),
+        ("4294967296", None),
+    ] {
+        let sig = Rrsig::parse(&SAMPLE_RRSIG.replace("20121201000000", date));
+        assert_eq!(sig.ok().map(|s| s.expire), want, "{date}");
+    }
+}
+
 #[test]
 fn rrsig_digest_target_wire_and_value() {
     let s = Rrsig::parse(SAMPLE_RRSIG).unwrap();
