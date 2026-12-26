@@ -6,7 +6,7 @@ use super::leaf_negative::{closest_encloser_proof_nsec3, is_strict_subdomain};
 use super::{ReasonCode, Verdict};
 use crate::dnssec::{
     KeyVerifyMode, Nsec, Nsec3, Zone, compute_nsec3_hash, equal_canonical_names,
-    owner_hash_from_name,
+    owner_hash_from_name, rrsig_label_count,
 };
 use crate::types::{TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_SOA};
 use crate::zone::ResourceRecord;
@@ -251,14 +251,20 @@ pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
 }
 
 /// Whether the RRset (`owner`, `rr_type`) of `z`, the zone named
-/// `zone_name`, verifies under an RRSIG whose signer is `zone_name`
-/// (RFC 4035 §5.3.1); a check that cannot be carried out counts as not
-/// verified.
+/// `zone_name`, verifies as a record of `owner` itself: under an RRSIG
+/// whose signer is `zone_name` (RFC 4035 §5.3.1) and whose Labels field is
+/// that of `owner`. An RRset expanded from a wildcard verifies with a
+/// smaller one, but an NSEC or NSEC3 then says nothing about `owner`. A
+/// check that cannot be carried out counts as not verified.
 pub(super) fn verifies(z: &Zone, zone_name: &str, owner: &str, rr_type: u16) -> bool {
-    matches!(
-        z.verify_rrset(owner, rr_type, KeyVerifyMode::None, Some(zone_name)),
-        Ok(true)
-    )
+    let labels = rrsig_label_count(owner);
+    z.find_rrsigs(owner, rr_type, Some(zone_name))
+        .iter()
+        .filter(|sig| sig.labels == labels)
+        .any(|sig| {
+            let check = z.verify_rrsig(owner, rr_type, sig, KeyVerifyMode::None);
+            matches!(check, Ok(true))
+        })
 }
 
 /// The handler of `rr` from `z`'s registry, if it is a `T`.

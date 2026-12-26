@@ -26,6 +26,9 @@ use sha2::{Digest, Sha256};
 /// dnsdata-go `cut_discovery_test.go` (UP-026), over the hierarchy below.
 #[path = "resolver_memory_signed/cut_discovery.rs"]
 mod cut_discovery;
+/// What an NSEC expanded from a wildcard proves (`denial_proof_test.go`).
+#[path = "resolver_memory_signed/denial_expanded.rs"]
+mod denial_expanded;
 /// Fixtures of the `denial_*` and `wildcard_proof` modules.
 #[path = "resolver_memory_signed/denial_helpers.rs"]
 mod denial_helpers;
