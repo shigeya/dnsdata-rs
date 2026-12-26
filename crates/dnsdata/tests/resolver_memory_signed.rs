@@ -29,6 +29,9 @@ mod cut_discovery;
 /// Fixtures of the `denial_*` and `wildcard_proof` modules.
 #[path = "resolver_memory_signed/denial_helpers.rs"]
 mod denial_helpers;
+/// What an Opt-Out NSEC3 proves (`denial_proof_test.go`).
+#[path = "resolver_memory_signed/denial_opt_out.rs"]
+mod denial_opt_out;
 /// dnsdata-go `denial_proof_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/denial_proof.rs"]
 mod denial_proof;

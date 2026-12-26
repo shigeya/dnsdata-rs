@@ -4,7 +4,6 @@ use super::chain::{HopOutcome, normalize_qname};
 use super::leaf_negative::{ancestors_of, canon_labels_trim};
 use super::negative_soa::min_ttl;
 use super::reason::bogus_outcome;
-use super::wildcard::proven_wildcard;
 use super::{
     AliasStep, AliasType, Error, ReasonCode, ValidationResult, Verdict, Verifier, WildcardInfo,
 };
@@ -52,17 +51,18 @@ impl Verifier {
             KeyVerifyMode::None,
             result,
         )?;
-        self.add_zone_sigs(result, zone_name, check.sigs);
         if !check.ok {
+            self.add_zone_sigs(result, zone_name, check.sigs);
             return Ok(Some(bogus_outcome(
                 zone_name,
                 format!("RRSIG over {qname}/CNAME did not verify"),
                 check.code,
             )));
         }
-        let wildcard = match proven_wildcard(zone, zone_name, qname, TYPE_CNAME) {
+        let rrset = (qname, TYPE_CNAME);
+        let wildcard = match self.proven_wildcard(zone, zone_name, rrset, check.sigs, result) {
             Ok(wildcard) => wildcard,
-            Err(bogus) => return Ok(Some(*bogus)),
+            Err(failed) => return Ok(Some(*failed)),
         };
         Ok(Some(alias_hop(
             AliasType::Cname,
@@ -109,17 +109,18 @@ impl Verifier {
                 KeyVerifyMode::None,
                 result,
             )?;
-            self.add_zone_sigs(result, zone_name, check.sigs);
             if !check.ok {
+                self.add_zone_sigs(result, zone_name, check.sigs);
                 return Ok(Some(bogus_outcome(
                     zone_name,
                     format!("RRSIG over {anc}/DNAME did not verify"),
                     check.code,
                 )));
             }
-            let wildcard = match proven_wildcard(zone, zone_name, &anc, TYPE_DNAME) {
+            let rrset = (anc.as_str(), TYPE_DNAME);
+            let wildcard = match self.proven_wildcard(zone, zone_name, rrset, check.sigs, result) {
                 Ok(wildcard) => wildcard,
-                Err(bogus) => return Ok(Some(*bogus)),
+                Err(failed) => return Ok(Some(*failed)),
             };
             let Some(synth) = synthesise_dname_target(qname, &anc, &target) else {
                 return Ok(Some(bogus_outcome(

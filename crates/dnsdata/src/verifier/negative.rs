@@ -1,8 +1,9 @@
 //! The no-DS proof of an insecure delegation, and the NSEC / NSEC3
 //! candidates every denial proof draws on.
 
-use super::ReasonCode;
-use super::leaf_negative::is_strict_subdomain;
+use super::chain::HopOutcome;
+use super::leaf_negative::{closest_encloser_proof_nsec3, is_strict_subdomain};
+use super::{ReasonCode, Verdict};
 use crate::dnssec::{
     KeyVerifyMode, Nsec, Nsec3, Zone, compute_nsec3_hash, equal_canonical_names,
     owner_hash_from_name,
@@ -16,7 +17,10 @@ use crate::zone::ResourceRecord;
 ///
 /// - an NSEC matching `child` with NS and without DS and SOA;
 /// - an NSEC3 matching H(`child`) with the same bitmap shape;
-/// - an NSEC3 covering H(`child`) with the opt-out flag (RFC 5155 §6).
+/// - a closest encloser proof for `child` in which the NSEC3 covering the
+///   next closer name has the opt-out flag (RFC 5155 §8.6, §8.9). An NSEC3
+///   that covers H(`child`) is no proof by itself: `child` may be below a
+///   signed delegation.
 ///
 /// Every candidate must verify under `parent`'s keys, by an RRSIG whose
 /// signer is `parent_name` ([`verifies`]); one that does not is skipped.
@@ -52,13 +56,52 @@ fn prove_no_ds_with_nsec3(parent: &Zone, parent_name: &str, child: &str) -> Opti
         .map(|c| format!("NSEC3 at {} (matching hash) asserts NS without DS", c.owner))
 }
 
-/// An NSEC3 with the Opt-Out flag covering H(`child`) (RFC 5155 §6, §9.2).
+/// A closest encloser proof for `child` whose next closer name is in an
+/// Opt-Out span (RFC 5155 §8.6, §8.9).
 fn prove_opt_out(parent: &Zone, parent_name: &str, child: &str) -> Option<String> {
-    nsec3_candidates(parent)
-        .iter()
-        .filter(|c| c.nsec3.has_opt_out() && c.covers(child))
-        .find(|c| verifies(parent, parent_name, &c.owner, TYPE_NSEC3))
-        .map(|c| format!("NSEC3 at {} opt-out covers hash of {child}", c.owner))
+    let candidates = nsec3_candidates(parent);
+    let proof = closest_encloser_proof_nsec3(parent, parent_name, &candidates, child)?;
+    proof.span.map(|span| span.reason())
+}
+
+/// An Opt-Out NSEC3 covering the next closer name of a proof. An unsigned
+/// delegation may be there, so what the proof is for is not Secure (RFC
+/// 5155 §6, §9.2).
+#[derive(Debug, Clone)]
+pub(super) struct OptOutSpan {
+    /// The NSEC3.
+    owner: String,
+    /// The name it covers.
+    next_closer: String,
+}
+
+impl OptOutSpan {
+    fn reason(&self) -> String {
+        format!(
+            "NSEC3 at {} opt-out covers hash of {}",
+            self.owner, self.next_closer
+        )
+    }
+
+    /// The Insecure hop outcome for a name in the span.
+    pub(super) fn outcome(self) -> HopOutcome {
+        HopOutcome {
+            verdict: Verdict::Insecure,
+            insecure_reason: self.reason(),
+            insecure_at: self.next_closer,
+            reason_code: Some(ReasonCode::OptOut),
+            ..HopOutcome::default()
+        }
+    }
+}
+
+/// A proven denial: the reason naming the records of the proof and, when
+/// it rests on an Opt-Out NSEC3, the span. The denial is then Insecure,
+/// not Secure.
+#[derive(Debug, Clone)]
+pub(super) struct Denial {
+    pub(super) reason: String,
+    pub(super) span: Option<OptOutSpan>,
 }
 
 /// The type list of an NSEC or NSEC3 record.
@@ -172,6 +215,15 @@ impl Nsec3Candidate {
             .is_some_and(|h| self.nsec3.covers_hash(&self.owner_hash, &h))
     }
 
+    /// The span the record, known to cover H(`next_closer`), stands for
+    /// when it has the Opt-Out flag.
+    pub(super) fn opt_out_span(&self, next_closer: &str) -> Option<OptOutSpan> {
+        self.nsec3.has_opt_out().then(|| OptOutSpan {
+            owner: self.owner.clone(),
+            next_closer: next_closer.to_string(),
+        })
+    }
+
     /// Whether the record, of the zone named `zone_name` and already known
     /// to match H(`name`), proves that `qtype` is not at `name`.
     pub(super) fn denies_type(&self, zone_name: &str, name: &str, qtype: u16) -> bool {
@@ -179,8 +231,12 @@ impl Nsec3Candidate {
     }
 }
 
+/// The largest NSEC3 Flags value defined: Opt-Out alone.
+const MAX_NSEC3_FLAGS: u8 = 1;
+
 /// Every NSEC3 in `z` whose owner decodes as base32hex, in zone order
-/// (one that does not cannot take part in a proof).
+/// (one that does not cannot take part in a proof), without those that
+/// have an unknown flag (RFC 5155 §8.2).
 pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
     z.all_records()
         .filter(|rr| rr.rr_type == TYPE_NSEC3)
@@ -188,7 +244,7 @@ pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
             Some(Nsec3Candidate {
                 owner: rr.label.clone(),
                 owner_hash: owner_hash_from_name(&rr.label).ok()?,
-                nsec3: handler_as::<Nsec3>(z, rr)?,
+                nsec3: handler_as::<Nsec3>(z, rr).filter(|h| h.flags <= MAX_NSEC3_FLAGS)?,
             })
         })
         .collect()

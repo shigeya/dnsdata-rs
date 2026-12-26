@@ -85,18 +85,45 @@ fn insecure_no_ds_nsec3_proof() {
     assert_eq!(res.reason_code, Some(ReasonCode::NoDs));
 }
 
-/// example.com. falls in the range of an opt-out NSEC3 (RFC 5155 §6).
-#[test]
-fn insecure_no_ds_nsec3_opt_out() {
+/// The result for www.example.com. A, where com. answers the DS query for
+/// example.com. with an NSEC3 with `flags` covering it and, with
+/// `with_encloser`, the one matching com. (Go `validateOptOutDelegation`).
+fn validate_opt_out_delegation(flags: u8, with_encloser: bool) -> ValidationResult {
     let target = nsec3_hash("example.com.");
     let low = if target[0] == 0 { 1 } else { 0 };
     let high = if target[0] == 0xff { -1 } else { 0 };
     let owner_hash = bump_first(&bump_first(&target, low), -1);
     let next = bump_first(&bump_first(&target, high), 1);
     let owner = format!("{}.com.", base32hex(&owner_hash));
-    let rdata = nsec3_rdata(1, &next, "NS RRSIG NSEC3");
-    let c = no_ds_chain(TYPE_NSEC3, &owner, &rdata);
-    let res = run(&c.resolver, &c.anchors, WWW, TYPE_A);
+    let rdata = nsec3_rdata(flags, &next, "NS RRSIG NSEC3");
+    let mut c = no_ds_chain(TYPE_NSEC3, &owner, &rdata);
+    if with_encloser {
+        let apex_hash = nsec3_hash("com.");
+        let apex = format!("{}.com.", base32hex(&apex_hash));
+        let types = "NS SOA RRSIG DNSKEY NSEC3PARAM";
+        let rdata = nsec3_rdata(flags, &bump_last(&apex_hash, 1), types);
+        c.com.add_signed(&apex, 3600, TYPE_NSEC3, &rdata);
+        let proof = [&owner, &apex].map(|o| c.com.rrset_with_sigs(o, TYPE_NSEC3));
+        c.resolver.set("example.com.", TYPE_DS, proof.concat());
+    }
+    c.resolver.set(WWW, TYPE_A, Vec::new());
+    run(&c.resolver, &c.anchors, WWW, TYPE_A)
+}
+
+/// example.com. falls in the range of an opt-out NSEC3. With the NSEC3
+/// matching the closest encloser com., RFC 5155 §8.9 considers this a
+/// valid no-DS proof; without it, or with an unknown flag (§8.2), it is
+/// none.
+#[test]
+fn insecure_no_ds_nsec3_opt_out() {
+    for (what, flags, with_encloser) in [
+        ("covering record alone", 1, false),
+        ("unknown flag", 3, true),
+    ] {
+        let res = validate_opt_out_delegation(flags, with_encloser);
+        assert_eq!(res.verdict, Verdict::Indeterminate, "{what}: {res:?}");
+    }
+    let res = validate_opt_out_delegation(1, true);
     assert_eq!(
         res.verdict,
         Verdict::Insecure,

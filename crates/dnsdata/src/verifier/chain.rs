@@ -8,11 +8,10 @@ use super::answer::build_answer;
 use super::cut::Memo;
 use super::events::StepKind;
 use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
-use super::negative::{handler_as, prove_no_ds};
+use super::negative::{Denial, handler_as, prove_no_ds};
 use super::negative_soa::negative_soa;
 use super::reason::bogus_outcome;
 use super::verdict::combine_verdicts;
-use super::wildcard::proven_wildcard;
 use super::{
     AliasStep, Answer, DsSummary, Error, KeySummary, NegativeSoa, ReasonCode, SigCheck,
     ValidateError, ValidationResult, Verdict, Verifier, WildcardInfo, ZoneStep,
@@ -226,21 +225,16 @@ impl Verifier {
         if let Some(hop) = self.try_cname(z, zone_name, qname, result)? {
             return Ok(hop);
         }
-        if let Some(reason) = prove_no_data(z, zone_name, qname, qtype) {
-            return Ok(HopOutcome {
-                verdict: Verdict::SecureNoData,
-                negative_reason: reason,
-                negative_soa: negative_soa(z, zone_name),
-                ..HopOutcome::default()
-            });
+        if let Some(denial) = prove_no_data(z, zone_name, qname, qtype) {
+            return Ok(denial_outcome(Verdict::SecureNoData, denial, z, zone_name));
         }
-        if let Some(reason) = prove_nx_domain(z, zone_name, qname) {
-            return Ok(HopOutcome {
-                verdict: Verdict::SecureNxDomain,
-                negative_reason: reason,
-                negative_soa: negative_soa(z, zone_name),
-                ..HopOutcome::default()
-            });
+        if let Some(denial) = prove_nx_domain(z, zone_name, qname) {
+            return Ok(denial_outcome(
+                Verdict::SecureNxDomain,
+                denial,
+                z,
+                zone_name,
+            ));
         }
         Ok(HopOutcome::default())
     }
@@ -257,23 +251,23 @@ impl Verifier {
         result: &mut ValidationResult,
     ) -> Result<HopOutcome, Error> {
         let check = self.check_rrset(z, zone_name, qname, qtype, KeyVerifyMode::None, result)?;
-        self.add_zone_sigs(result, zone_name, check.sigs);
         if !check.ok {
+            self.add_zone_sigs(result, zone_name, check.sigs);
             return Ok(bogus_outcome(
                 zone_name,
                 format!("RRSIG over {qname}/{} did not verify", rr_type_name(qtype)),
                 check.code,
             ));
         }
-        let answer = build_answer(z, zone_name, qname, qtype)?;
-        let wildcard = match proven_wildcard(z, zone_name, qname, qtype) {
+        let rrset = (qname, qtype);
+        let wildcard = match self.proven_wildcard(z, zone_name, rrset, check.sigs, result) {
             Ok(wildcard) => wildcard,
-            Err(bogus) => return Ok(*bogus),
+            Err(failed) => return Ok(*failed),
         };
         Ok(HopOutcome {
             verdict: Verdict::Secure,
             wildcard,
-            answer: Some(answer),
+            answer: Some(build_answer(z, zone_name, qname, qtype)?),
             ..HopOutcome::default()
         })
     }
@@ -492,6 +486,20 @@ fn insecure_below(
         }
     }
     None
+}
+
+/// The outcome of a hop that ends in `denial`, proven in `z`: `verdict`,
+/// or Insecure when the proof rests on an Opt-Out span (RFC 5155 §9.2).
+fn denial_outcome(verdict: Verdict, denial: Denial, z: &Zone, zone_name: &str) -> HopOutcome {
+    if let Some(span) = denial.span {
+        return span.outcome();
+    }
+    HopOutcome {
+        verdict,
+        negative_reason: denial.reason,
+        negative_soa: negative_soa(z, zone_name),
+        ..HopOutcome::default()
+    }
 }
 
 /// The inner outcome of one hop: a terminal verdict, or an alias to

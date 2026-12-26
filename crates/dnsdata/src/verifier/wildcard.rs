@@ -2,38 +2,60 @@
 
 use super::chain::HopOutcome;
 use super::leaf_negative::{find_covering_nsec3, is_strict_subdomain, wildcard_at};
-use super::negative::{nsec_candidates, nsec3_candidates, verifies};
+use super::negative::{Denial, nsec_candidates, nsec3_candidates, verifies};
 use super::reason::bogus_outcome;
-use super::{ReasonCode, WildcardInfo};
+use super::{ReasonCode, SigCheck, ValidationResult, Verifier, WildcardInfo};
 use crate::dnssec::{KeyVerifyMode, SigStatus, Zone, last_n_labels, rrsig_label_count};
 use crate::types::TYPE_NSEC;
 
-/// Checks the verified (`owner`, `rrtype`) RRset of `z`, the zone named
-/// `zone_name`, for wildcard synthesis: `Ok(None)` when it was not
-/// synthesised, the proven [`WildcardInfo`] when it was, and a Bogus
-/// outcome ([`ReasonCode::WildcardProofMissing`]) when the next closer
-/// name is not proven absent (RFC 4035 §5.3.4). The terminal answer and
-/// each alias hop go through it.
-pub(super) fn proven_wildcard(
-    z: &Zone,
-    zone_name: &str,
-    owner: &str,
-    rrtype: u16,
-) -> Result<Option<WildcardInfo>, Box<HopOutcome>> {
-    let Some(wc) = detect_wildcard(z, zone_name, owner, rrtype) else {
-        return Ok(None);
-    };
-    let Some(proof_reason) = prove_qname_non_existence(z, zone_name, &wc.next_closer) else {
-        return Err(Box::new(bogus_outcome(
-            zone_name,
-            format!(
-                "wildcard synthesis at {} lacks non-existence proof for {}",
-                wc.source, wc.next_closer
-            ),
-            Some(ReasonCode::WildcardProofMissing),
-        )));
-    };
-    Ok(Some(WildcardInfo { proof_reason, ..wc }))
+impl Verifier {
+    /// Checks the verified (`owner`, `rrtype`) RRset of `z`, the zone
+    /// named `zone_name`, for wildcard synthesis: `Ok(None)` when it was
+    /// not synthesised, the proven [`WildcardInfo`] when it was, a Bogus
+    /// outcome ([`ReasonCode::WildcardProofMissing`]) when the next closer
+    /// name is not proven absent (RFC 4035 §5.3.4), and an Insecure one
+    /// ([`ReasonCode::OptOut`]) when it is in an Opt-Out span (RFC 5155
+    /// §9.2). The terminal answer and each alias hop go through it.
+    ///
+    /// `sigs`, the checks made of the RRset, go to the zone's step of
+    /// `result.chain`, except when the outcome is Insecure: as at a
+    /// delegation, the chain ends above the data that was not
+    /// authenticated.
+    pub(super) fn proven_wildcard(
+        &self,
+        z: &Zone,
+        zone_name: &str,
+        (owner, rrtype): (&str, u16),
+        sigs: Vec<SigCheck>,
+        result: &mut ValidationResult,
+    ) -> Result<Option<WildcardInfo>, Box<HopOutcome>> {
+        let wildcard = detect_wildcard(z, zone_name, owner, rrtype);
+        let proof = wildcard
+            .as_ref()
+            .and_then(|wc| prove_qname_non_existence(z, zone_name, &wc.next_closer));
+        let proof_reason = match proof {
+            Some(Denial {
+                span: Some(span), ..
+            }) => return Err(Box::new(span.outcome())),
+            Some(Denial { reason, .. }) => Some(reason),
+            None => None,
+        };
+        self.add_zone_sigs(result, zone_name, sigs);
+        let Some(wc) = wildcard else {
+            return Ok(None);
+        };
+        let Some(proof_reason) = proof_reason else {
+            return Err(Box::new(bogus_outcome(
+                zone_name,
+                format!(
+                    "wildcard synthesis at {} lacks non-existence proof for {}",
+                    wc.source, wc.next_closer
+                ),
+                Some(ReasonCode::WildcardProofMissing),
+            )));
+        };
+        Ok(Some(WildcardInfo { proof_reason, ..wc }))
+    }
 }
 
 /// Whether the verified (`qname`, `qtype`) RRset of `z`, the zone named
@@ -83,24 +105,30 @@ pub(super) fn detect_wildcard(
 ///   that is shows `next_closer` to be an empty non-terminal, a name that
 ///   exists (RFC 4592 §2.2.2);
 /// - an NSEC3 covering H(`next_closer`); an empty non-terminal has an
-///   NSEC3 of its own (RFC 5155 §7.1).
+///   NSEC3 of its own (RFC 5155 §7.1). With the Opt-Out flag it does not
+///   rule out an unsigned delegation there, and the span is set.
 pub(super) fn prove_qname_non_existence(
     z: &Zone,
     zone_name: &str,
     next_closer: &str,
-) -> Option<String> {
+) -> Option<Denial> {
     if let Some(c) = nsec_candidates(z).into_iter().find(|c| {
         c.covers(zone_name, next_closer)
             && !is_strict_subdomain(&c.nsec.next_domain, next_closer)
             && verifies(z, zone_name, &c.owner, TYPE_NSEC)
     }) {
-        return Some(format!(
-            "NSEC at {} covers next-closer {next_closer}",
-            c.owner
-        ));
+        return Some(Denial {
+            reason: format!("NSEC at {} covers next-closer {next_closer}", c.owner),
+            span: None,
+        });
     }
-    let owner = find_covering_nsec3(z, zone_name, &nsec3_candidates(z), next_closer)?;
-    Some(format!(
-        "NSEC3 at {owner} covers hash of next-closer {next_closer}"
-    ))
+    let candidates = nsec3_candidates(z);
+    let cover = find_covering_nsec3(z, zone_name, &candidates, next_closer)?;
+    Some(Denial {
+        reason: format!(
+            "NSEC3 at {} covers hash of next-closer {next_closer}",
+            cover.owner
+        ),
+        span: cover.opt_out_span(next_closer),
+    })
 }
