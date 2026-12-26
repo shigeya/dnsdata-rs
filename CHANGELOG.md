@@ -30,17 +30,19 @@ describe who is affected and how. Some answers get a different verdict
   below a name does not prove that name absent; an NSEC or NSEC3 expanded
   from a wildcard is not used; the records of a delegation or a DNAME do
   not deny the names below it, nor those of an apex its DS; an Opt-Out
-  span needs the closest encloser proof; and a type bitmap says nothing
-  about a query for `*` and the other types 128 to 255. Also, a query of
-  type CNAME, NSEC or RRSIG whose answer lacked the record was decided at
-  the target of a CNAME at the name, so an existing CNAME could be
-  SecureNoData. Affects v0.15.0 through v0.20.0.
+  span needs the closest encloser proof; a type bitmap says nothing about
+  a query for `*` and the other types 128 to 255; and a query of type
+  CNAME is not decided by what is at the CNAME's target. Affects v0.15.0
+  through v0.20.0.
 - **Records given to the verifier as text could say more than was
   signed** (dnsdata-go UF-023). RRSIG dates outside the 32 bits of the
   field were read, so an expired signature could be made to look current;
   the target of an alias and the value of an answer could include text
   behind the signed data. The resolvers of `dnsdata-net` and
   `dnsdata-wasm` read records off the wire and are not affected. Affects
+  v0.15.0 through v0.20.0.
+- The TTL reported with a Secure answer could be longer than the signed
+  one, with every resolver (dnsdata-go UF-023, RFC 4035 §5.3.3). Affects
   v0.15.0 through v0.20.0.
 - `dnssec::Zone::check_rrsig`, `verify_rrsig`, `check_rrset` and
   `verify_rrset` reject (`SigStatus::Invalid`, no error) an RRSIG when the
@@ -65,21 +67,23 @@ describe who is affected and how. Some answers get a different verdict
 - A query for a type from 128 to 255, such as `*`, is Indeterminate at a
   name that has records; it was SecureNoData, also for a complete answer
   (RFC 6840 §4.2).
-- A query of type CNAME, NSEC or RRSIG is decided at the name asked for
-  and does not follow a CNAME there (RFC 1034 §3.6.2, RFC 4035 §2.5).
-  Without the record and without a proof that it is absent, the result is
-  Indeterminate.
+- A query of type CNAME, NSEC or RRSIG is decided at the name asked for;
+  when the answer lacked the record, the verifier followed a CNAME there
+  (RFC 1034 §3.6.2). Without the record and without a proof that it is
+  absent, the result is Indeterminate.
 - In a zone with NSEC, a name whose wildcard is an empty non-terminal is
   SecureNoData; it was SecureNxDomain (RFC 4592 §2.2.2).
   `resolver::memory` answers such a name with NODATA; it answered
   NXDOMAIN.
-- A denial with no usable record left is Indeterminate, and an NSEC3 with
-  an unknown flag is ignored (RFC 5155 §8.2).
+- A negative answer whose only NSEC or NSEC3 records are of the kinds no
+  longer used (see Security) is Indeterminate. An NSEC3 with an unknown
+  flag is ignored (RFC 5155 §8.2).
 - `verifier::ValidationResult::answer` holds what was signed: `value` is
   the presentation form of the RDATA, as for a record read off the wire
   (for a type the library does not decode the RFC 3597 form, also when
-  the record was given as text), and a record received twice is listed
-  once.
+  the record was given as text), the owner and signer names are written
+  as names read off the wire are, in the letter case received, and a
+  record received twice is listed once.
 - The `ttl` in an answer, an alias step and `NegativeSoa` is not above
   the signed original TTL, nor above the time until the signature expires
   (RFC 4035 §5.3.3). It was the TTL received.
@@ -90,18 +94,17 @@ describe who is affected and how. Some answers get a different verdict
 - An RRset with records of more than one class does not verify, and
   `dnssec::Rrsig::parse` rejects a date before 1970 or after 2106.
 - Only the RRSIGs by the zone the verifier walked to are checked; for a
-  DS that is the parent zone. On a Bogus answer an RRSIG by another
-  signer is no longer listed in `ValidationResult::chain`, and an RRset
-  with no RRSIG by its zone has the reason code `no-rrsig` (it was
-  `no-matching-key`); `verifier::Error::is_sig_invalid()` holds for both.
+  DS that is the parent zone. An RRSIG by another signer is no longer
+  listed in `ValidationResult::chain`, and an RRset with no RRSIG by its
+  zone has the reason code `no-rrsig` (it was `no-matching-key`);
+  `verifier::Error::is_sig_invalid()` holds for both.
 - For a wildcard just below the root, `WildcardInfo::source` is `*.`; it
   was `*..`.
 
 ### Fixed
 
-- An answer that spells the owner names of one RRset in different ways,
-  as servers that keep the letter case of a query do, validates; it was
-  Bogus.
+- An answer whose owner names have upper-case letters, in a zone or in
+  one RRset spelled in different ways, validates; it could be Bogus.
 - A query for a wildcard's own name, such as `*.example.test.`,
   validates; it was Bogus with `wildcard-proof-missing` (RFC 4034
   §3.1.3).
