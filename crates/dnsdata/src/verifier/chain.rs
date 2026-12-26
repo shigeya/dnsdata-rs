@@ -559,10 +559,11 @@ fn follows_cname(qtype: u16) -> bool {
 }
 
 /// Whether `z` holds, at `name`, the NSEC of the parent side of a zone cut:
-/// NS without SOA. A server of both zones may answer a query for the NSEC
-/// with it, alone or next to the child's (RFC 4035 §3), but it does not
-/// list the types at `name`, so it is neither the Secure answer nor, not
-/// being signed by the child, a Bogus one.
+/// NS without SOA (RFC 4035 §5.2). A server of both zones may answer a
+/// query for the NSEC with it, alone or next to the child's (RFC 4035 §3),
+/// but it does not list the types at `name`, so such an answer is neither
+/// Secure nor Bogus. Its signature is not looked at: the verdict,
+/// Indeterminate, is that of an answer without the record.
 fn holds_parent_nsec(z: &Zone, name: &str) -> bool {
     z.find_rr_set(name, TYPE_NSEC)
         .iter()

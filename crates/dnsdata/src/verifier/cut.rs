@@ -27,8 +27,12 @@ pub enum CutDiscovery {
     /// of the DS RRsets, so it asks for the DS of the actual zone cuts
     /// only. The names found are only where to look: the chain is then
     /// verified from the root down as with `Label`, and the verdict and
-    /// `chain` are the same. When the answer or a DS RRset on the way
-    /// gives no usable signer (an unsigned answer, which may lie below an
+    /// `chain` are the same but for two kinds of query. One of type DS at
+    /// a signed delegation is Secure here and Bogus with `Label`. One of
+    /// type RRSIG or * that a wildcard CNAME in an Opt-Out span answers is
+    /// Insecure with `Label`, and Bogus or Indeterminate here.
+    ///
+    /// When the answer or a DS RRset on the way gives no usable signer (an unsigned answer, which may lie below an
     /// insecure delegation, among others) it falls back to `Label` and
     /// emits [`StepKind::CutFallback`]. `evidence` then holds no denial
     /// records of the DS queries at names that are not cuts. Below the
