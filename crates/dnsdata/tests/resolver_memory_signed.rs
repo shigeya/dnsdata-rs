@@ -29,6 +29,9 @@ mod cut_discovery;
 /// What an NSEC expanded from a wildcard proves (`denial_proof_test.go`).
 #[path = "resolver_memory_signed/denial_expanded.rs"]
 mod denial_expanded;
+/// dnsdata-go `denial_forged_test.go`.
+#[path = "resolver_memory_signed/denial_forged.rs"]
+mod denial_forged;
 /// Fixtures of the `denial_*` and `wildcard_proof` modules.
 #[path = "resolver_memory_signed/denial_helpers.rs"]
 mod denial_helpers;
