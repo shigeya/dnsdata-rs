@@ -31,8 +31,10 @@ describe who is affected and how. Some answers get a different verdict
   from a wildcard is not used; the records of a delegation or a DNAME do
   not deny the names below it, nor those of an apex its DS; an Opt-Out
   span needs the closest encloser proof; and a type bitmap says nothing
-  about a query for `*` and the other types 128 to 255. Affects v0.15.0
-  through v0.20.0.
+  about a query for `*` and the other types 128 to 255. Also, a query of
+  type CNAME, NSEC or RRSIG whose answer lacked the record was decided at
+  the target of a CNAME at the name, so an existing CNAME could be
+  SecureNoData. Affects v0.15.0 through v0.20.0.
 - **Records given to the verifier as text could say more than was
   signed** (dnsdata-go UF-023). RRSIG dates outside the 32 bits of the
   field were read, so an expired signature could be made to look current;
@@ -63,6 +65,10 @@ describe who is affected and how. Some answers get a different verdict
 - A query for a type from 128 to 255, such as `*`, is Indeterminate at a
   name that has records; it was SecureNoData, also for a complete answer
   (RFC 6840 §4.2).
+- A query of type CNAME, NSEC or RRSIG is decided at the name asked for
+  and does not follow a CNAME there (RFC 1034 §3.6.2, RFC 4035 §2.5).
+  Without the record and without a proof that it is absent, the result is
+  Indeterminate.
 - In a zone with NSEC, a name whose wildcard is an empty non-terminal is
   SecureNoData; it was SecureNxDomain (RFC 4592 §2.2.2).
   `resolver::memory` answers such a name with NODATA; it answered

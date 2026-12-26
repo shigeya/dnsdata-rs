@@ -20,7 +20,9 @@ use crate::dnssec::{
     supports_digest_type,
 };
 use crate::resolver;
-use crate::types::{TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
+use crate::types::{
+    TYPE_CNAME, TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_NSEC, TYPE_RRSIG, rr_type_name,
+};
 use crate::wire::{canonical_labels, canonical_name};
 use crate::zone::ResourceRecord;
 
@@ -220,7 +222,9 @@ impl Verifier {
         if let Some(hop) = self.try_dname(z, zone_name, qname, result)? {
             return Ok(hop);
         }
-        if let Some(hop) = self.try_cname(z, zone_name, qname, result)? {
+        if follows_cname(qtype)
+            && let Some(hop) = self.try_cname(z, zone_name, qname, result)?
+        {
             return Ok(hop);
         }
         if let Some(denial) = prove_no_data(z, zone_name, qname, qtype) {
@@ -515,6 +519,13 @@ fn insecure_below(
         }
     }
     None
+}
+
+/// Whether a query for `qtype` goes on at the target of a CNAME (RFC 1034
+/// §3.6.2): not one for the CNAME, nor for the types that are at the same
+/// name as it (RFC 4035 §2.5).
+fn follows_cname(qtype: u16) -> bool {
+    !matches!(qtype, TYPE_CNAME | TYPE_NSEC | TYPE_RRSIG)
 }
 
 /// The inner outcome of one hop: a terminal verdict, or an alias to

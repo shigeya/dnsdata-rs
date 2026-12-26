@@ -157,6 +157,48 @@ fn parent_does_not_deny_below_the_cut() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// Go `TestDenialProof_AliasIsNotFollowedForItself`: a query for the CNAME
+/// at a name, or for a type that is next to one (RFC 4035 §2.5), is about
+/// that name. When the answer lacks the record, what the CNAME leads to
+/// says nothing about it.
+#[test]
+fn an_alias_is_not_followed_for_itself() {
+    const ALIAS: &str = "al.test.";
+    let mut failures = Vec::new();
+    for denial in DENIALS {
+        let w = build_denial_zones(denial);
+        for mode in MODES {
+            for qtype in [TYPE_CNAME, TYPE_NSEC, TYPE_RRSIG] {
+                let honest = outcome(&w.validate(w.honest(), mode, ALIAS, qtype));
+                for (what, records) in [("nothing", Vec::new()), ("denials", w.denials())] {
+                    let script = Scripted {
+                        qname: ALIAS.to_string(),
+                        qtype,
+                        records: Some(records),
+                        ..w.honest()
+                    };
+                    let got = w.run(script, mode);
+                    if got != honest && !is_rejected(&got) {
+                        failures.push(format!(
+                            "{denial:?} {mode:?} type {qtype} with {what}: {got}, \
+                             want {honest} or a rejected outcome"
+                        ));
+                    }
+                }
+            }
+            for qtype in [TYPE_A, TYPE_MX] {
+                let steps = w.validate(w.honest(), mode, ALIAS, qtype).aliases.len();
+                if steps != 1 {
+                    failures.push(format!(
+                        "{denial:?} {mode:?} type {qtype}: {steps} alias steps, want 1"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 /// Answers the first DS query for child.test. from the authority and later
 /// ones with the DS denial the child's own zone would give.
 struct OnceDs {
