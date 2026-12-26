@@ -6,7 +6,9 @@ use std::cmp::Ordering;
 use super::Error;
 use super::canon::equal_canonical_names;
 use super::error::presentation;
-use crate::types::{TYPE_CNAME, TYPE_DS, TYPE_NS, TYPE_SOA, string_to_rr_type};
+use crate::types::{
+    TYPE_CNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_RRSIG, TYPE_SOA, string_to_rr_type,
+};
 use crate::wire::{
     Builder, decode_type_bitmap, domain_name_to_wire_preserve_case, encode_type_bitmap,
 };
@@ -64,8 +66,10 @@ impl Nsec {
     }
 
     /// Whether the bitmap fits a NODATA proof for `qtype`: neither
-    /// `qtype` nor CNAME present (RFC 4035 §5.4). The caller checks that
-    /// the owner is the query name.
+    /// `qtype` nor CNAME present (RFC 4035 §5.4). For NSEC and RRSIG, which
+    /// are next to a CNAME (RFC 4035 §2.5), only their own bit counts; an
+    /// NSEC3 never lists NSEC, as an NSEC3 zone has none. The caller checks
+    /// that the owner is the query name.
     pub fn proves_no_data(&self, qtype: u16) -> bool {
         proves_no_data(&self.covered_types, qtype)
     }
@@ -126,7 +130,10 @@ pub(super) fn covers(to_owner: Ordering, to_next: Ordering, next_to_owner: Order
 }
 
 pub(super) fn proves_no_data(sorted: &[u16], qtype: u16) -> bool {
-    !covers_type(sorted, qtype) && !covers_type(sorted, TYPE_CNAME)
+    // A CNAME at the name does not stand in for these: the absence of
+    // `qtype` in the bitmap is the proof itself.
+    let is_at_cname = matches!(qtype, TYPE_CNAME | TYPE_NSEC | TYPE_RRSIG);
+    !covers_type(sorted, qtype) && (is_at_cname || !covers_type(sorted, TYPE_CNAME))
 }
 
 pub(super) fn proves_no_ds(sorted: &[u16]) -> bool {

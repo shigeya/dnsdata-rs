@@ -5,9 +5,17 @@ use std::collections::HashSet;
 use super::index::{ZoneIndex, labels, next_closer, normalize, wildcard_of};
 use crate::resolver::Response;
 use crate::types::{
-    RCODE_NOERROR, RCODE_NXDOMAIN, TYPE_CNAME, TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_SOA,
+    RCODE_NOERROR, RCODE_NXDOMAIN, TYPE_CNAME, TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_RRSIG,
+    TYPE_SOA,
 };
 use crate::zone::ResourceRecord;
+
+/// Whether `qtype` is CNAME or one of the types that are next to a CNAME
+/// (RFC 4035 §2.5): the CNAME does not answer for one that is not there,
+/// such as NSEC in an NSEC3 zone.
+fn is_at_cname(qtype: u16) -> bool {
+    matches!(qtype, TYPE_CNAME | TYPE_NSEC | TYPE_RRSIG)
+}
 
 const NOERROR: u8 = RCODE_NOERROR as u8;
 const NXDOMAIN: u8 = RCODE_NXDOMAIN as u8;
@@ -107,7 +115,7 @@ impl ZoneIndex {
         if !rs.is_empty() {
             return response(NOERROR, rs);
         }
-        if qtype != TYPE_CNAME {
+        if !is_at_cname(qtype) {
             let cname = self.with_sigs(name, TYPE_CNAME);
             if !cname.is_empty() {
                 return response(NOERROR, cname);
@@ -120,7 +128,7 @@ impl ZoneIndex {
     /// `*.<closest encloser>` exists (RFC 4035 §3.1.3.3), NODATA when that
     /// is an empty non-terminal (RFC 4592 §2.2.2), NXDOMAIN otherwise. A
     /// wildcard CNAME is synthesised for a query of any type (RFC 4592
-    /// §3.3.3).
+    /// §3.3.3) that is not at the CNAME itself.
     fn missing(&self, name: &str, qtype: u16) -> Response {
         let ce = self.closest_encloser(name);
         let wildcard = wildcard_of(&ce);
@@ -129,7 +137,7 @@ impl ZoneIndex {
         }
         let proof = self.next_closer_proof(name, &ce);
         let mut rs = self.with_sigs(&wildcard, qtype);
-        if rs.is_empty() && qtype != TYPE_CNAME {
+        if rs.is_empty() && !is_at_cname(qtype) {
             rs = self.with_sigs(&wildcard, TYPE_CNAME);
         }
         if rs.is_empty() {

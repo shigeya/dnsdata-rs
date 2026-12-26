@@ -7,7 +7,7 @@ use std::sync::Arc;
 use super::cut::Memo;
 use super::events::StepKind;
 use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
-use super::negative::{Denial, handler_as, prove_no_ds};
+use super::negative::{Denial, handler_as, is_qtype_or_meta, prove_no_ds};
 use super::reason::bogus_outcome;
 use super::verdict::combine_verdicts;
 use super::{
@@ -16,12 +16,13 @@ use super::{
 };
 use crate::codec::hex_decode;
 use crate::dnssec::{
-    Dnskey, Ds, KeyVerifyMode, RootAnchors, Rrsig, Zone, equal_canonical_names, supports_algorithm,
-    supports_digest_type,
+    Dnskey, Ds, KeyVerifyMode, Nsec, RootAnchors, Rrsig, Zone, equal_canonical_names,
+    supports_algorithm, supports_digest_type,
 };
 use crate::resolver;
 use crate::types::{
-    TYPE_CNAME, TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_NSEC, TYPE_RRSIG, rr_type_name,
+    TYPE_CNAME, TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_RRSIG, TYPE_SOA,
+    rr_type_name,
 };
 use crate::wire::{canonical_labels, canonical_name};
 use crate::zone::ResourceRecord;
@@ -219,7 +220,7 @@ impl Verifier {
         // DNAME first: a DNAME answer also carries the CNAME synthesised
         // from it, which has no RRSIG of its own (RFC 6672 §5.3.1), so
         // trying the CNAME first would report the signed DNAME as Bogus.
-        if let Some(hop) = self.try_dname(z, zone_name, qname, result)? {
+        if let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result)? {
             return Ok(hop);
         }
         if follows_cname(qtype)
@@ -247,8 +248,17 @@ impl Verifier {
         qtype: u16,
         result: &mut ValidationResult,
     ) -> Result<HopOutcome, Error> {
+        if qtype == TYPE_NSEC && holds_parent_nsec(z, qname) {
+            return Ok(HopOutcome::default());
+        }
         let check = self.check_rrset(z, zone_name, qname, qtype, KeyVerifyMode::None, result)?;
         if !check.ok {
+            // The CNAME synthesised from a DNAME has no RRSIG.
+            if qtype == TYPE_CNAME
+                && let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result)?
+            {
+                return Ok(hop);
+            }
             self.add_zone_sigs(result, zone_name, check.sigs);
             return Ok(bogus_outcome(
                 zone_name,
@@ -267,6 +277,26 @@ impl Verifier {
             answer: Some(self.build_answer(z, zone_name, qname, qtype)?),
             ..HopOutcome::default()
         })
+    }
+
+    /// The hop of a DNAME above `qname`, if there is one. A query for the
+    /// CNAME does not go on at the DNAME's target: `qname` has a CNAME, the
+    /// one synthesised from the DNAME (RFC 6672 §3.1). It has no RRSIG to
+    /// make it a Secure answer, so the hop is Indeterminate once the DNAME
+    /// has verified.
+    fn through_dname(
+        &self,
+        z: &Zone,
+        zone_name: &str,
+        qname: &str,
+        qtype: u16,
+        result: &mut ValidationResult,
+    ) -> Result<Option<HopOutcome>, Error> {
+        let hop = self.try_dname(z, zone_name, qname, result)?;
+        Ok(hop.map(|hop| match hop.alias {
+            Some(_) if qtype == TYPE_CNAME => HopOutcome::default(),
+            _ => hop,
+        }))
     }
 
     /// The outcome of a hop that ends in `denial`, proven in `z`:
@@ -522,10 +552,22 @@ fn insecure_below(
 }
 
 /// Whether a query for `qtype` goes on at the target of a CNAME (RFC 1034
-/// §3.6.2): not one for the CNAME, nor for the types that are at the same
-/// name as it (RFC 4035 §2.5).
+/// §3.6.2): not one for the CNAME or for *, which the CNAME matches, nor
+/// for the types that are at the same name as it (RFC 4035 §2.5).
 fn follows_cname(qtype: u16) -> bool {
-    !matches!(qtype, TYPE_CNAME | TYPE_NSEC | TYPE_RRSIG)
+    !matches!(qtype, TYPE_CNAME | TYPE_NSEC | TYPE_RRSIG) && !is_qtype_or_meta(qtype)
+}
+
+/// Whether `z` holds, at `name`, the NSEC of the parent side of a zone cut:
+/// NS without SOA. A server of both zones may answer a query for the NSEC
+/// with it, alone or next to the child's (RFC 4035 §3), but it does not
+/// list the types at `name`, so it is neither the Secure answer nor, not
+/// being signed by the child, a Bogus one.
+fn holds_parent_nsec(z: &Zone, name: &str) -> bool {
+    z.find_rr_set(name, TYPE_NSEC)
+        .iter()
+        .filter_map(|rr| handler_as::<Nsec>(z, rr))
+        .any(|n| n.covers_type(TYPE_NS) && !n.covers_type(TYPE_SOA))
 }
 
 /// The inner outcome of one hop: a terminal verdict, or an alias to

@@ -202,6 +202,7 @@ u NS ns.u.test.
 ns.u A 192.0.2.60
 v.vent NS ns.u.test.
 al CNAME www.child.test.
+an CNAME nope.child.test.
 au CNAME www.u.test.
 ad CNAME www.d.test.
 child NS ns.child.test.

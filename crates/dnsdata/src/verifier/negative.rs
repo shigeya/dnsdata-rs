@@ -152,7 +152,7 @@ fn denies_type_at(n: &impl TypeBitmap, zone_name: &str, owner: &str, qtype: u16)
 /// as * (RFC 6895 §3.1). A type bitmap never lists one (RFC 4034 §4.1.2),
 /// so its absence there says nothing about the data at the name (RFC 6840
 /// §4.2).
-fn is_qtype_or_meta(t: u16) -> bool {
+pub(super) fn is_qtype_or_meta(t: u16) -> bool {
     const FIRST: u16 = 128;
     const LAST: u16 = 255;
     (FIRST..=LAST).contains(&t)
