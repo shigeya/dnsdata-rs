@@ -23,6 +23,9 @@ use dnsdata::verifier::{AliasType, ReasonCode, ValidationResult, Verdict, Verifi
 use dnsdata::zone::{Registry, ResourceRecord, Zone};
 use sha2::{Digest, Sha256};
 
+/// Numbers a field cannot hold (`answer_signed_test.go`).
+#[path = "resolver_memory_signed/answer_numbers.rs"]
+mod answer_numbers;
 /// dnsdata-go `answer_signed_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/answer_signed.rs"]
 mod answer_signed;

@@ -10,8 +10,9 @@ use std::sync::Arc;
 use super::common::signed::block_on;
 use super::denial_helpers::*;
 use super::key_identity::{Edit, Edited, of_type, record, relabel};
+use super::wildcard_proof::broken_sig;
 use super::*;
-use dnsdata::types::{TYPE_HTTPS, TYPE_SSHFP, rr_type_name};
+use dnsdata::types::{CLASS_CHAOS, TYPE_HTTPS, TYPE_SSHFP, rr_type_name};
 use dnsdata::verifier::{AnswerRecord, CutDiscovery, QueryFuture, Resolver};
 
 const ZONE_TEXT: &str = r#"$ORIGIN test.
@@ -114,7 +115,7 @@ fn reworded(rr: &ResourceRecord, i: usize) -> ResourceRecord {
 }
 
 /// The [`outcome`] with every record of the answer.
-fn answer_text(res: &ValidationResult) -> String {
+pub fn answer_text(res: &ValidationResult) -> String {
     let records = res.answer.iter().flat_map(|a| &a.records);
     let mut lines: Vec<String> = records
         .map(|rr| {
@@ -287,6 +288,47 @@ fn the_ttl_ends_with_the_signature() {
     let res = validate(&v, "a.test.", TYPE_A);
     let ttls: Vec<u32> = answered(&res).map(|rr| rr.ttl).collect();
     assert_eq!(ttls, [LEFT, LEFT], "{}", outcome(&res));
+}
+
+/// Go `TestSignedAnswer_OneClass`: an RRset has one class, which its
+/// signatures cover, so one of its records sent in another class is not
+/// answered.
+#[test]
+fn an_rrset_of_two_classes_is_rejected() {
+    let w = build();
+    for changed in 0..2 {
+        for mode in MODES {
+            let edit: Edit = Box::new(move |records, _| {
+                let mut a = of_type(&records, TYPE_A);
+                a[changed].class = CLASS_CHAOS;
+                [a, of_type(&records, TYPE_RRSIG)].concat()
+            });
+            let edited = Edited::new(&w.auth, vec![("a.test.", TYPE_A, edit)]);
+            let got = answer_text(&w.validate(edited, mode, "a.test.", TYPE_A));
+            assert!(is_rejected(&got), "{mode:?}, record {changed}: {got}");
+        }
+    }
+}
+
+/// Go `TestSignedAnswer_OnlyVerifiedSignatures`: a signature that does not
+/// verify is not listed with the ones that do.
+#[test]
+fn only_signatures_that_verify_are_listed() {
+    const ORIGINAL_TTL: usize = 3;
+    let w = build();
+    for mode in MODES {
+        let edit: Edit = Box::new(|records, _| {
+            let sig = &of_type(&records, TYPE_RRSIG)[0];
+            let broken = broken_sig(sig, &[(ORIGINAL_TTL, "7200")]);
+            [vec![broken], records].concat()
+        });
+        let edited = Edited::new(&w.auth, vec![("a.test.", TYPE_A, edit)]);
+        let res = w.validate(edited, mode, "a.test.", TYPE_A);
+        let signatures = res.answer.as_ref().map(|a| a.signatures.len());
+        assert_eq!(signatures, Some(1), "{mode:?}: {}", outcome(&res));
+        let ttls: Vec<u32> = answered(&res).map(|rr| rr.ttl).collect();
+        assert_eq!(ttls, [SIGNED_TTL, SIGNED_TTL], "{mode:?}");
+    }
 }
 
 /// Answers as the authority does, with the text given in place of the

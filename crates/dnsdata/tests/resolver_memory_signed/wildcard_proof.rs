@@ -68,7 +68,7 @@ const KEY_TAG: usize = 6;
 const SIGNER: usize = 7;
 
 /// `sig` with fields replaced, so that it no longer verifies.
-fn broken_sig(sig: &ResourceRecord, fields: &[(usize, &str)]) -> ResourceRecord {
+pub fn broken_sig(sig: &ResourceRecord, fields: &[(usize, &str)]) -> ResourceRecord {
     let mut parts: Vec<&str> = sig.value.split_whitespace().collect();
     for &(i, v) in fields {
         parts[i] = v;

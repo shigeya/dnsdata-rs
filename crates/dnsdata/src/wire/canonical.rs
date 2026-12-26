@@ -87,6 +87,23 @@ mod tests {
         }
     }
 
+    /// dnsdata-go `TestAsciiLower`: letters outside ASCII that a Unicode
+    /// mapping takes to an ASCII one, or to a lower-case one, are left as
+    /// they are (RFC 4343), also in a name without a wire form.
+    #[test]
+    fn only_ascii_letters_are_folded() {
+        assert_eq!(canonical_name("aZ-9."), "az-9.");
+        assert_eq!(canonical_name("\u{c9}T\u{c9}."), "\\195\\137t\\195\\137.");
+        let too_long = "A".repeat(64);
+        for (letters, want) in [
+            ("\u{212a}\u{17f}S", "\u{212a}\u{17f}s"),
+            ("\u{c9}T\u{c9}", "\u{c9}t\u{c9}"),
+        ] {
+            let want = format!("{want}{}.", too_long.to_ascii_lowercase());
+            assert_eq!(canonical_name(&format!("{letters}{too_long}.")), want);
+        }
+    }
+
     #[test]
     fn labels_of_the_canonical_spelling() {
         assert!(canonical_labels(".").is_empty());
