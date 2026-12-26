@@ -41,6 +41,9 @@ mod denial_opt_out;
 /// dnsdata-go `denial_proof_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/denial_proof.rs"]
 mod denial_proof;
+/// What a type bitmap says about QTYPE * (`denial_proof_test.go`).
+#[path = "resolver_memory_signed/denial_qtype.rs"]
+mod denial_qtype;
 /// dnsdata-go `key_identity_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/key_identity.rs"]
 mod key_identity;

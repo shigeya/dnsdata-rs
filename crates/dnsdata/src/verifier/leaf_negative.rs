@@ -19,7 +19,10 @@ use crate::wire::canonical_labels;
 ///   record, so the first shape covers it);
 /// - wildcard NODATA: `qname` does not exist and the wildcard at its
 ///   closest encloser exists without `qtype` (RFC 4035 §3.1.3.4,
-///   RFC 5155 §8.7).
+///   RFC 5155 §8.7), or is an empty non-terminal itself.
+///
+/// For a QTYPE or Meta-TYPE, which no bitmap lists, only the proofs that
+/// there are no records at all count.
 ///
 /// Every record used must verify under the keys of `z`, the zone named
 /// `zone_name`, by an RRSIG whose signer is `zone_name` ([`verifies`]).
@@ -55,7 +58,7 @@ fn prove_no_data_with_nsec(z: &Zone, zone_name: &str, qname: &str, qtype: u16) -
 
     let covering = find_nsec(z, zone_name, &candidates, |c| c.covers(zone_name, qname))?;
     let next = &covering.nsec.next_domain;
-    if is_strict_subdomain(next, qname) {
+    if covering.shows_empty_non_terminal(qname) {
         return Some(format!(
             "NSEC at {} covers empty non-terminal {qname} (next name {next} is below it)",
             covering.owner
@@ -66,6 +69,7 @@ fn prove_no_data_with_nsec(z: &Zone, zone_name: &str, qname: &str, qtype: u16) -
     let wildcard = wildcard_at(&ce);
     let matching = find_nsec(z, zone_name, &candidates, |c| {
         c.denies_type(zone_name, &wildcard, qtype)
+            || (c.covers(zone_name, &wildcard) && c.shows_empty_non_terminal(&wildcard))
     })?;
     Some(format!(
         "NSEC at {} covers {qname}, NSEC at {} asserts wildcard {wildcard} exists without {type_name}",
@@ -78,13 +82,14 @@ fn prove_no_data_with_nsec(z: &Zone, zone_name: &str, qname: &str, qtype: u16) -
 /// ancestor of `qname` that is also a suffix of its owner or next name
 /// (both of which exist).
 ///
-/// A covering NSEC whose next name is below `qname` proves an empty
-/// non-terminal, and an NSEC matching the wildcard proves it exists;
-/// neither is NXDOMAIN.
+/// A covering NSEC whose next name is below `qname`, or below the
+/// wildcard, proves that name to be an empty non-terminal, and an NSEC
+/// matching the wildcard proves the wildcard exists; none of them is
+/// NXDOMAIN.
 fn prove_nx_domain_with_nsec(z: &Zone, zone_name: &str, qname: &str) -> Option<String> {
     let candidates = nsec_candidates(z);
     let covering = find_nsec(z, zone_name, &candidates, |c| c.covers(zone_name, qname))?;
-    if is_strict_subdomain(&covering.nsec.next_domain, qname) {
+    if covering.shows_empty_non_terminal(qname) {
         return None;
     }
     let ce = closest_encloser_nsec(qname, &covering.owner, &covering.nsec.next_domain)?;
@@ -93,7 +98,7 @@ fn prove_nx_domain_with_nsec(z: &Zone, zone_name: &str, qname: &str) -> Option<S
     }
     let wildcard = wildcard_at(&ce);
     let denial = find_nsec(z, zone_name, &candidates, |c| {
-        c.covers(zone_name, &wildcard)
+        c.covers(zone_name, &wildcard) && !c.shows_empty_non_terminal(&wildcard)
     })?;
     Some(format!(
         "NSEC at {} covers {qname}, NSEC at {} denies wildcard {wildcard}",

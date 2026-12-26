@@ -148,6 +148,16 @@ fn denies_type_at(n: &impl TypeBitmap, zone_name: &str, owner: &str, qtype: u16)
     !is_apex || equal_canonical_names(owner, ".")
 }
 
+/// Whether `t` is in the range set aside for QTYPEs and Meta-TYPEs, such
+/// as * (RFC 6895 §3.1). A type bitmap never lists one (RFC 4034 §4.1.2),
+/// so its absence there says nothing about the data at the name (RFC 6840
+/// §4.2).
+fn is_qtype_or_meta(t: u16) -> bool {
+    const FIRST: u16 = 128;
+    const LAST: u16 = 255;
+    (FIRST..=LAST).contains(&t)
+}
+
 /// An NSEC record of a zone with its owner name.
 #[derive(Debug, Clone)]
 pub(super) struct NsecCandidate {
@@ -166,11 +176,20 @@ impl NsecCandidate {
     }
 
     /// Whether the record, of the zone named `zone_name`, is at `name` and
-    /// proves that `qtype` is not.
+    /// proves that `qtype` is not. It proves so for no QTYPE or Meta-TYPE:
+    /// a name with an NSEC has records.
     pub(super) fn denies_type(&self, zone_name: &str, name: &str, qtype: u16) -> bool {
-        self.nsec.matches_name(&self.owner, name)
+        !is_qtype_or_meta(qtype)
+            && self.nsec.matches_name(&self.owner, name)
             && self.nsec.proves_no_data(qtype)
             && denies_type_at(&self.nsec, zone_name, name, qtype)
+    }
+
+    /// Whether the record, which covers `name`, proves it to be an empty
+    /// non-terminal, a name that exists without records: its next name is
+    /// below it (RFC 4592 §2.2.2).
+    pub(super) fn shows_empty_non_terminal(&self, name: &str) -> bool {
+        is_strict_subdomain(&self.nsec.next_domain, name)
     }
 }
 
@@ -225,8 +244,13 @@ impl Nsec3Candidate {
     }
 
     /// Whether the record, of the zone named `zone_name` and already known
-    /// to match H(`name`), proves that `qtype` is not at `name`.
+    /// to match H(`name`), proves that `qtype` is not at `name`. A QTYPE or
+    /// Meta-TYPE is denied only by an empty bitmap, that of an empty
+    /// non-terminal.
     pub(super) fn denies_type(&self, zone_name: &str, name: &str, qtype: u16) -> bool {
+        if is_qtype_or_meta(qtype) && !self.nsec3.covered_types.is_empty() {
+            return false;
+        }
         self.nsec3.proves_no_data(qtype) && denies_type_at(&self.nsec3, zone_name, name, qtype)
     }
 }

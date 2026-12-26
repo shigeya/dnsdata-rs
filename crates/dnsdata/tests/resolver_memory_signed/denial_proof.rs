@@ -14,7 +14,9 @@ use dnsdata::verifier::{CutDiscovery, QueryFuture, Resolver};
 /// Opt-Out; and the one with `CutDiscovery::Signer`, where it differs.
 /// Under Opt-Out a name whose next closer name is only covered is
 /// Insecure (RFC 5155 §9.2). With NSEC, a name whose closest encloser is
-/// the root is not proven absent.
+/// the root is not proven absent. A wildcard that is an empty non-terminal
+/// (`*.we.test.`) exists (RFC 4592 §2.2.2), so the names it applies to have
+/// no data but are not NXDOMAIN.
 const HONEST: &str = "
 www.test. A | secure | secure | secure
 www.test. TXT | secure-nodata | secure-nodata | secure-nodata
@@ -41,6 +43,11 @@ a.www.w.test. A | secure-nxdomain | secure-nxdomain | insecure opt-out a.www.w.t
 q.wc.test. A | secure | secure | insecure opt-out q.wc.test.
 r.q.wc.test. A | secure | secure | insecure opt-out q.wc.test.
 q.wc.test. MX | secure-nodata | secure-nodata | insecure opt-out q.wc.test.
+q.we.test. A | secure-nodata | secure-nodata | insecure opt-out q.we.test.
+r.q.we.test. A | secure-nodata | secure-nodata | insecure opt-out q.we.test.
+*.we.test. A | secure-nodata | secure-nodata | secure-nodata
+s.*.we.test. A | secure | secure | secure
+r.*.we.test. A | secure-nxdomain | secure-nxdomain | insecure opt-out r.*.we.test.
 d.test. A | secure-nodata | secure-nodata | secure-nodata
 d.test. DNAME | secure | secure | secure
 www.d.test. A | secure | secure | secure
@@ -75,7 +82,7 @@ a.nope. A | indeterminate | secure-nxdomain | insecure opt-out nope.
 unsigned. A | insecure no-ds unsigned. | insecure no-ds unsigned. | insecure opt-out unsigned.
 www.unsigned. A | insecure no-ds unsigned. | insecure no-ds unsigned. | insecure opt-out unsigned.
 ";
-const HONEST_CASES: usize = 58;
+const HONEST_CASES: usize = 63;
 const BY_SIGNER_COLUMN: usize = 4;
 
 /// Go `TestDenialProof_HonestAnswers`: the outcome of the authority's own

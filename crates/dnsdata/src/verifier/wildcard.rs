@@ -1,7 +1,7 @@
 //! Wildcard-synthesised positive answers.
 
 use super::chain::HopOutcome;
-use super::leaf_negative::{find_covering_nsec3, is_strict_subdomain, wildcard_at};
+use super::leaf_negative::{find_covering_nsec3, wildcard_at};
 use super::negative::{Denial, nsec_candidates, nsec3_candidates, verifies};
 use super::reason::bogus_outcome;
 use super::{ReasonCode, SigCheck, ValidationResult, Verifier, WildcardInfo};
@@ -114,7 +114,7 @@ pub(super) fn prove_qname_non_existence(
 ) -> Option<Denial> {
     if let Some(c) = nsec_candidates(z).into_iter().find(|c| {
         c.covers(zone_name, next_closer)
-            && !is_strict_subdomain(&c.nsec.next_domain, next_closer)
+            && !c.shows_empty_non_terminal(next_closer)
             && verifies(z, zone_name, &c.owner, TYPE_NSEC)
     }) {
         return Some(Denial {

@@ -187,6 +187,7 @@ www.w A 192.0.2.11
 www.w MX 10 mail.test.
 u.w NS ns.u.test.
 *.wc CNAME www.child.test.
+s.*.we A 192.0.2.12
 d DNAME child.test.
 u NS ns.u.test.
 ns.u A 192.0.2.60

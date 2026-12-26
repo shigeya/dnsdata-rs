@@ -117,13 +117,14 @@ impl ZoneIndex {
     }
 
     /// A name that does not exist: wildcard synthesis when
-    /// `*.<closest encloser>` exists (RFC 4035 §3.1.3.3), NXDOMAIN
-    /// otherwise. A wildcard CNAME is synthesised for a query of any type
-    /// (RFC 4592 §3.3.3).
+    /// `*.<closest encloser>` exists (RFC 4035 §3.1.3.3), NODATA when that
+    /// is an empty non-terminal (RFC 4592 §2.2.2), NXDOMAIN otherwise. A
+    /// wildcard CNAME is synthesised for a query of any type (RFC 4592
+    /// §3.3.3).
     fn missing(&self, name: &str, qtype: u16) -> Response {
         let ce = self.closest_encloser(name);
         let wildcard = wildcard_of(&ce);
-        if !self.owns_records(&wildcard) {
+        if !self.exists(&wildcard) {
             return self.negative(NXDOMAIN, self.nx_domain_proof(name, &ce));
         }
         let proof = self.next_closer_proof(name, &ce);
