@@ -26,6 +26,12 @@ use sha2::{Digest, Sha256};
 /// dnsdata-go `cut_discovery_test.go` (UP-026), over the hierarchy below.
 #[path = "resolver_memory_signed/cut_discovery.rs"]
 mod cut_discovery;
+/// Fixtures of the `denial_*` and `wildcard_proof` modules.
+#[path = "resolver_memory_signed/denial_helpers.rs"]
+mod denial_helpers;
+/// dnsdata-go `denial_proof_test.go`, over a hierarchy of its own.
+#[path = "resolver_memory_signed/denial_proof.rs"]
+mod denial_proof;
 /// dnsdata-go `signer_containment_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/signer_containment.rs"]
 mod signer_containment;

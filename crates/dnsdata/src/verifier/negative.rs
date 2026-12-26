@@ -2,8 +2,12 @@
 //! candidates every denial proof draws on.
 
 use super::ReasonCode;
-use crate::dnssec::{KeyVerifyMode, Nsec, Nsec3, Zone, compute_nsec3_hash, owner_hash_from_name};
-use crate::types::{TYPE_NSEC, TYPE_NSEC3};
+use super::leaf_negative::is_strict_subdomain;
+use crate::dnssec::{
+    KeyVerifyMode, Nsec, Nsec3, Zone, compute_nsec3_hash, equal_canonical_names,
+    owner_hash_from_name,
+};
+use crate::types::{TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_SOA};
 use crate::zone::ResourceRecord;
 
 /// Proves from `parent` that `child` has no DS (RFC 4035 §5.4 for NSEC,
@@ -57,11 +61,74 @@ fn prove_opt_out(parent: &Zone, parent_name: &str, child: &str) -> Option<String
         .map(|c| format!("NSEC3 at {} opt-out covers hash of {child}", c.owner))
 }
 
+/// The type list of an NSEC or NSEC3 record.
+pub(super) trait TypeBitmap {
+    fn has_type(&self, t: u16) -> bool;
+}
+
+impl TypeBitmap for Nsec {
+    fn has_type(&self, t: u16) -> bool {
+        self.covers_type(t)
+    }
+}
+
+impl TypeBitmap for Nsec3 {
+    fn has_type(&self, t: u16) -> bool {
+        self.covers_type(t)
+    }
+}
+
+/// Whether `n`, a record of the zone named `zone_name` with the
+/// (original) owner name `owner`, is at a delegation point: NS without
+/// SOA, and not at the zone's own apex (an "ancestor delegation" record,
+/// RFC 6840 §4.1).
+fn is_delegation(n: &impl TypeBitmap, zone_name: &str, owner: &str) -> bool {
+    n.has_type(TYPE_NS) && !n.has_type(TYPE_SOA) && !equal_canonical_names(owner, zone_name)
+}
+
+/// Whether `n` can take part in denying names below `owner`: not at a
+/// delegation point, whose child zone holds them, nor at a DNAME, which
+/// redirects them (RFC 6840 §4.1, RFC 5155 §8.3).
+pub(super) fn denies_below(n: &impl TypeBitmap, zone_name: &str, owner: &str) -> bool {
+    !n.has_type(TYPE_DNAME) && !is_delegation(n, zone_name, owner)
+}
+
+/// Whether `n` can deny `qtype` at `owner`. At a zone cut the DS belongs
+/// to the parent and every other type to the child, so the parent's record
+/// denies the DS only (RFC 6840 §4.1) and the one at a zone's own apex all
+/// but the DS (RFC 4035 §5.2). The root has no parent.
+fn denies_type_at(n: &impl TypeBitmap, zone_name: &str, owner: &str, qtype: u16) -> bool {
+    if qtype != TYPE_DS {
+        return !is_delegation(n, zone_name, owner);
+    }
+    let is_apex = n.has_type(TYPE_SOA) || equal_canonical_names(owner, zone_name);
+    !is_apex || equal_canonical_names(owner, ".")
+}
+
 /// An NSEC record of a zone with its owner name.
 #[derive(Debug, Clone)]
 pub(super) struct NsecCandidate {
     pub(super) owner: String,
     pub(super) nsec: Nsec,
+}
+
+impl NsecCandidate {
+    /// Whether the record, of the zone named `zone_name`, proves that no
+    /// RRset is at `name`: `name` is in its range, and not below an owner
+    /// whose subdomains it says nothing about ([`denies_below`]).
+    pub(super) fn covers(&self, zone_name: &str, name: &str) -> bool {
+        self.nsec.covers_name(&self.owner, name)
+            && (denies_below(&self.nsec, zone_name, &self.owner)
+                || !is_strict_subdomain(name, &self.owner))
+    }
+
+    /// Whether the record, of the zone named `zone_name`, is at `name` and
+    /// proves that `qtype` is not.
+    pub(super) fn denies_type(&self, zone_name: &str, name: &str, qtype: u16) -> bool {
+        self.nsec.matches_name(&self.owner, name)
+            && self.nsec.proves_no_data(qtype)
+            && denies_type_at(&self.nsec, zone_name, name, qtype)
+    }
 }
 
 /// Every NSEC in `z`, in zone order.
@@ -103,6 +170,12 @@ impl Nsec3Candidate {
     pub(super) fn covers(&self, name: &str) -> bool {
         self.hash_of(name)
             .is_some_and(|h| self.nsec3.covers_hash(&self.owner_hash, &h))
+    }
+
+    /// Whether the record, of the zone named `zone_name` and already known
+    /// to match H(`name`), proves that `qtype` is not at `name`.
+    pub(super) fn denies_type(&self, zone_name: &str, name: &str, qtype: u16) -> bool {
+        self.nsec3.proves_no_data(qtype) && denies_type_at(&self.nsec3, zone_name, name, qtype)
     }
 }
 

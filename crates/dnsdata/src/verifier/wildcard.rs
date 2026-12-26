@@ -90,7 +90,7 @@ pub(super) fn prove_qname_non_existence(
     next_closer: &str,
 ) -> Option<String> {
     if let Some(c) = nsec_candidates(z).into_iter().find(|c| {
-        c.nsec.covers_name(&c.owner, next_closer)
+        c.covers(zone_name, next_closer)
             && !is_strict_subdomain(&c.nsec.next_domain, next_closer)
             && verifies(z, zone_name, &c.owner, TYPE_NSEC)
     }) {

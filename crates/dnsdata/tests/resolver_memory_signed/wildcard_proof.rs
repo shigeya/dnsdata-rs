@@ -8,11 +8,9 @@
 
 use std::sync::Arc;
 
+use super::denial_helpers::{DENIALS, Denial, MODES, Scripted, SignedTest};
 use super::*;
-use dnsdata::types::{TYPE_DS, TYPE_NSEC3, rr_type_name};
-use dnsdata::verifier::{CutDiscovery, QueryFuture, Resolver, WildcardInfo};
-
-const MODES: [CutDiscovery; 2] = [CutDiscovery::Label, CutDiscovery::Signer];
+use dnsdata::verifier::WildcardInfo;
 
 const ZONE_TEXT: &str = "$ORIGIN test.
 $TTL 3600
@@ -31,35 +29,9 @@ sub.wd A 192.0.2.6
 x.ent.wd A 192.0.2.7
 ";
 
-/// How the zones deny names: NSEC, NSEC3, NSEC3 with Opt-Out.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Denial {
-    Nsec,
-    Nsec3,
-    OptOut,
-}
-
-const DENIALS: [Denial; 3] = [Denial::Nsec, Denial::Nsec3, Denial::OptOut];
-
-impl Denial {
-    fn options(self) -> Options {
-        options(match self {
-            Denial::Nsec => None,
-            Denial::Nsec3 => Some(Nsec3Options::default()),
-            Denial::OptOut => Some(opt_out()),
-        })
-    }
-}
-
 /// The root and test., signed with two ZSKs so that every RRset of test.
 /// has two valid RRSIGs.
-struct WildcardProof {
-    auth: Arc<Authority>,
-    tld: Zone,
-    root_ksk: Key,
-}
-
-fn build(denial: Denial) -> WildcardProof {
+fn build(denial: Denial) -> SignedTest {
     let opts = denial.options();
     let root_ksk = fixed_key(".", "root-ksk", FLAGS_KSK);
     let tld_keys = [
@@ -82,114 +54,11 @@ test. 86400 DS {}
         .zone("test.", &tld)
         .build()
         .expect("authority");
-    WildcardProof {
+    SignedTest {
         auth: Arc::new(auth),
         tld,
         root_ksk,
-    }
-}
-
-/// Whether `rr` is an RRSIG whose value starts with `covered`.
-fn is_sig_over(rr: &ResourceRecord, covered: &str) -> bool {
-    rr.rr_type == TYPE_RRSIG && rr.value.starts_with(covered)
-}
-
-impl WildcardProof {
-    /// The zone's `rr_type` RRset at `owner` and its two RRSIGs, with
-    /// their owner name replaced by `name`.
-    fn relabelled(
-        &self,
-        owner: &str,
-        rr_type: u16,
-        name: &str,
-    ) -> (Vec<ResourceRecord>, Vec<ResourceRecord>) {
-        let covered = format!("{} ", rr_type_name(rr_type));
-        let copies = |keep: &dyn Fn(&ResourceRecord) -> bool| -> Vec<ResourceRecord> {
-            self.tld
-                .all_records()
-                .filter(|rr| rr.label == owner && keep(rr))
-                .map(|rr| ResourceRecord::new(name, rr.ttl, rr.class, rr.rr_type, rr.value.clone()))
-                .collect()
-        };
-        let rrset = copies(&|rr| rr.rr_type == rr_type);
-        let sigs = copies(&|rr| is_sig_over(rr, &covered));
-        assert!(!rrset.is_empty(), "no {covered}at {owner}");
-        assert_eq!(sigs.len(), 2, "RRSIGs over {owner} {covered}");
-        (rrset, sigs)
-    }
-
-    /// Every NSEC / NSEC3 of the zone with its RRSIGs.
-    fn denials(&self) -> Vec<ResourceRecord> {
-        self.tld
-            .all_records()
-            .filter(|rr| matches!(rr.rr_type, TYPE_NSEC | TYPE_NSEC3) || is_sig_over(rr, "NSEC"))
-            .cloned()
-            .collect()
-    }
-
-    /// The authority, with `answer` and every denial record of the zone
-    /// as its answer to (`qname`, A).
-    fn scripted(&self, qname: &str, answer: &[ResourceRecord]) -> Scripted {
-        Scripted {
-            auth: Arc::clone(&self.auth),
-            qname: qname.to_string(),
-            records: Some([answer, &self.denials()].concat()),
-            no_ds: false,
-        }
-    }
-
-    /// The authority as it is.
-    fn honest(&self) -> Scripted {
-        Scripted {
-            records: None,
-            ..self.scripted(".", &[])
-        }
-    }
-
-    fn validate(
-        &self,
-        resolver: Scripted,
-        mode: CutDiscovery,
-        qname: &str,
-        qtype: u16,
-    ) -> ValidationResult {
-        let anchors = signer::root_anchors(std::slice::from_ref(&self.root_ksk)).expect("anchors");
-        let v = Verifier::builder()
-            .resolver(resolver)
-            .trust_anchors(anchors)
-            .clock(|| NOW)
-            .zone_handlers()
-            .cut_discovery(mode)
-            .build()
-            .expect("verifier");
-        validate(&v, qname, qtype)
-    }
-}
-
-/// Answers (`qname`, A) with `records` and, with `no_ds`, every DS query
-/// below test. with nothing; the authority answers the rest.
-struct Scripted {
-    auth: Arc<Authority>,
-    qname: String,
-    records: Option<Vec<ResourceRecord>>,
-    no_ds: bool,
-}
-
-impl Resolver for Scripted {
-    fn query<'a>(&'a self, name: &'a str, qtype: u16) -> QueryFuture<'a> {
-        let mut resp = self.auth.respond(name, qtype);
-        match &self.records {
-            Some(records) if name == self.qname && qtype == TYPE_A => {
-                resp.rcode = 0;
-                resp.records = records.clone();
-            }
-            _ if self.no_ds && qtype == TYPE_DS && name != "test." => {
-                resp.rcode = 0;
-                resp.records = Vec::new();
-            }
-            _ => {}
-        }
-        Box::pin(std::future::ready(Ok(resp)))
+        sigs_per_rrset: 2,
     }
 }
 
@@ -287,7 +156,7 @@ fn replay_is_not_secure() {
             for (what, records) in with_broken(&rrset, &sigs, &variants) {
                 for mode in MODES {
                     let resolver = Scripted {
-                        no_ds: true,
+                        ds_records: Some(Vec::new()),
                         ..w.scripted(qname, &records)
                     };
                     let res = w.validate(resolver, mode, qname, TYPE_A);
@@ -410,7 +279,7 @@ fn wildcard_owner_is_not_synthesised() {
             for owner in ["*.sub.test.", "*.ent.test."] {
                 let (rrset, sigs) = w.relabelled("*.test.", TYPE_A, owner);
                 let resolver = Scripted {
-                    no_ds: true,
+                    ds_records: Some(Vec::new()),
                     ..w.scripted(owner, &[rrset, sigs].concat())
                 };
                 let res = w.validate(resolver, mode, owner, TYPE_A);
@@ -434,10 +303,11 @@ ns.host. 86400 A 192.0.2.1
         let keys = std::slice::from_ref(&root_ksk);
         let root = sign(&read_zone(text), ".", keys, &denial.options());
         let auth = Authority::builder().zone(".", &root).build();
-        let w = WildcardProof {
+        let w = SignedTest {
             auth: Arc::new(auth.expect("authority")),
             tld: root,
             root_ksk: fixed_key(".", "root-ksk", FLAGS_KSK),
+            sigs_per_rrset: 1,
         };
         for mode in MODES {
             for (qname, wildcard) in [
