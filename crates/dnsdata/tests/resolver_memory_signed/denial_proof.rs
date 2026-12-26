@@ -16,7 +16,9 @@ use dnsdata::verifier::{CutDiscovery, QueryFuture, Resolver};
 /// Insecure (RFC 5155 §9.2). With NSEC, a name whose closest encloser is
 /// the root is not proven absent. A wildcard that is an empty non-terminal
 /// (`*.we.test.`) exists (RFC 4592 §2.2.2), so the names it applies to have
-/// no data but are not NXDOMAIN.
+/// no data but are not NXDOMAIN. Known limit, at `child.test. DS`: the
+/// label walk has gone on into the child when it asks for the DS as the
+/// answer, and finds it signed by the parent.
 const HONEST: &str = "
 www.test. A | secure | secure | secure
 www.test. TXT | secure-nodata | secure-nodata | secure-nodata

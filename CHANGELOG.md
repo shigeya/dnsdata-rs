@@ -92,9 +92,11 @@ describe who is affected and how. Some answers get a different verdict
   keeps the spelling it was added with. `dnssec::equal_canonical_names`
   reads escapes and folds ASCII letters only (RFC 4343).
 - An RRset with records of more than one class does not verify, and
-  `dnssec::Rrsig::parse` rejects a date before 1970 or after 2106.
-- Only the RRSIGs by the zone the verifier walked to are checked; for a
-  DS that is the parent zone. An RRSIG by another signer is no longer
+  `dnssec::signer::sign_zone` returns an error for one
+  (`dnssec::Zone::sign_rr` returns `Ok(None)`). `dnssec::Rrsig::parse`
+  rejects a date before 1970 or after 2106.
+- Only the RRSIGs by the zone the verifier walked to are checked; for the
+  DS of a delegation on the way that is the parent zone. An RRSIG by another signer is no longer
   listed in `ValidationResult::chain`, and an RRset with no RRSIG by its
   zone has the reason code `no-rrsig` (it was `no-matching-key`);
   `verifier::Error::is_sig_invalid()` holds for both.
@@ -103,8 +105,8 @@ describe who is affected and how. Some answers get a different verdict
 
 ### Fixed
 
-- An answer whose owner names have upper-case letters, in a zone or in
-  one RRset spelled in different ways, validates; it could be Bogus.
+- An answer that writes owner names with upper-case letters validates; it
+  could be Bogus. The records of one RRset may even differ in it.
 - A query for a wildcard's own name, such as `*.example.test.`,
   validates; it was Bogus with `wildcard-proof-missing` (RFC 4034
   §3.1.3).

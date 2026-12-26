@@ -493,9 +493,9 @@ struct Leaf<'a> {
 /// label walk makes at the names below `zone_name` down to `qname`: each
 /// of them, from the top down, gets the same no-DS test (RFC 4035 §5.4,
 /// RFC 5155 §8.9, §9.2) against the denial records the answer carried
-/// into `zone`. A name covered by an Opt-Out NSEC3, or shown to be a
-/// delegation without DS, makes the hop Insecure there, as the label walk
-/// would.
+/// into `zone`. A name shown to be a delegation without DS, or one with a
+/// closest encloser proof whose next closer name is covered by an Opt-Out
+/// NSEC3, makes the hop Insecure there, as the label walk would.
 fn insecure_below(
     zone: &Zone,
     zone_name: &str,
@@ -555,8 +555,8 @@ enum Descent {
         sigs: Vec<SigCheck>,
     },
     /// An insecure delegation, with its reason code: the parent proved
-    /// there is no DS, an Opt-Out NSEC3 covers the child, or no DS is
-    /// usable.
+    /// there is no DS, a closest encloser proof for the child has its next
+    /// closer name covered by an Opt-Out NSEC3, or no DS is usable.
     Insecure(ReasonCode),
     /// No DS and no proof: the child is not a zone cut.
     NoCut,

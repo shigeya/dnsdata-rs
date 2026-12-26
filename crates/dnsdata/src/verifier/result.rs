@@ -25,8 +25,10 @@ pub struct ValidationResult {
     #[serde(serialize_with = "null_if_empty")]
     pub chain: Vec<ZoneStep>,
 
-    /// The zone where the secure chain broke into an insecure delegation.
-    /// Empty unless Insecure.
+    /// The zone where the secure chain broke into an insecure delegation,
+    /// or, when a denial or the proof of a wildcard answer rests on an
+    /// Opt-Out span, the next closer name in that span, where an unsigned
+    /// delegation may be ([`ReasonCode::OptOut`]). Empty unless Insecure.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub insecure_at: String,
 
@@ -113,10 +115,12 @@ pub struct Answer {
 
 /// One record of a validated RRset. `rdata` is the RDATA octets the
 /// signature covered (base64 in JSON) and `value` their presentation form
-/// (RFC 3597 `\#` for types the library does not decode), with the letter
-/// case of names as received; other text a value was received with is not
-/// part of it. `ttl` is the one received, but not above the signed original
-/// TTL nor the time until the signature expires (RFC 4035 §5.3.3).
+/// (RFC 3597 `\#` for types the library does not decode); other text a
+/// value was received with is not part of it. The letter case received is
+/// kept for NS, CNAME, PTR, DNAME, MX, SOA, SRV and NSEC only, whose RDATA
+/// is names and fields without a case of their own. `ttl` is the one
+/// received, but not above the signed original TTL nor the time until the
+/// signature expires (RFC 4035 §5.3.3).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct AnswerRecord {
     /// The owner name.

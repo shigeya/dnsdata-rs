@@ -280,8 +280,8 @@ impl dnssec::Zone {
     /// `Zone.SignRR`). The RRSIG is [`Rrsig::new`] with the original TTL
     /// `ttl`, the signer `key`'s owner and the validity
     /// `inception..=expire` (Unix seconds); the record's TTL is `ttl` too.
-    /// `Ok(None)` when the zone has no such RRset. Whole zones are signed
-    /// with [`sign_zone`].
+    /// `Ok(None)` when the zone has no such RRset, or one with records of
+    /// more than one class. Whole zones are signed with [`sign_zone`].
     ///
     /// Needs the `signer` feature.
     pub fn sign_rr(
