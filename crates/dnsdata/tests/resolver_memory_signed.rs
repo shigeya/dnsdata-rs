@@ -29,6 +29,9 @@ mod cut_discovery;
 /// dnsdata-go `signer_containment_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/signer_containment.rs"]
 mod signer_containment;
+/// dnsdata-go `wildcard_proof_test.go`, over a hierarchy of its own.
+#[path = "resolver_memory_signed/wildcard_proof.rs"]
+mod wildcard_proof;
 
 /// 2026-01-01Z, 2036-01-01Z and 2026-06-01Z, Unix seconds.
 const INCEPTION: i64 = 1_767_225_600;

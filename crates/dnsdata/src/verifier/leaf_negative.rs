@@ -273,7 +273,7 @@ pub(super) fn wildcard_at(ce: &str) -> String {
 }
 
 /// Whether `name` is below (not equal to) `parent`.
-fn is_strict_subdomain(name: &str, parent: &str) -> bool {
+pub(super) fn is_strict_subdomain(name: &str, parent: &str) -> bool {
     canon_labels_trim(name).len() > canon_labels_trim(parent).len()
         && equal_canonical_names(&longest_common_ancestor(name, parent), parent)
 }
