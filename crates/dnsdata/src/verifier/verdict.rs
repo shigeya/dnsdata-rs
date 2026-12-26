@@ -26,7 +26,9 @@ pub enum Verdict {
     /// (RFC 4035 §5.4, RFC 5155 §8.4).
     SecureNxDomain,
     /// The chain reached a zone proven unsigned (an NSEC / NSEC3 proof of
-    /// no DS at its parent).
+    /// no DS at its parent). It is also the verdict when a proof leaves
+    /// open whether there is such a zone (NSEC3 Opt-Out,
+    /// [`super::ReasonCode::OptOut`]).
     Insecure,
     /// Signatures or chain links were present but failed validation.
     Bogus,

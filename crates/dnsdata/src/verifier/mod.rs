@@ -19,15 +19,26 @@
 //! - Positive validation: every zone from the root to the query name has
 //!   a usable DNSKEY RRset, and the RRset is signed by its zone's keys.
 //! - NSEC / NSEC3 negative proofs: no DS at a delegation (Insecure, with
-//!   the matching NSEC / NSEC3, or an opt-out NSEC3 covering it), NODATA
-//!   at the leaf ([`Verdict::SecureNoData`]), and NXDOMAIN with the
-//!   closest-encloser and wildcard proofs ([`Verdict::SecureNxDomain`]).
+//!   the matching NSEC / NSEC3, or a closest encloser proof whose NSEC3
+//!   covering the next closer name has the opt-out flag, RFC 5155 §8.6,
+//!   §8.9), NODATA at the leaf ([`Verdict::SecureNoData`]), and NXDOMAIN
+//!   with the closest-encloser and wildcard proofs
+//!   ([`Verdict::SecureNxDomain`]).
+//! - The types 128 to 255, such as * (255), are in no type bitmap: a query
+//!   for one is [`Verdict::Indeterminate`] at a name that has records
+//!   (RFC 6840 §4.2).
+//! - A denial, or the proof of a wildcard answer, whose next closer name is
+//!   covered by an NSEC3 with the opt-out flag does not rule out an
+//!   unsigned delegation there: the verdict is [`Verdict::Insecure`] with
+//!   [`ReasonCode::OptOut`] (RFC 5155 §9.2).
 //! - CNAME / DNAME chasing up to [`MAX_ALIAS_HOPS`], each hop in
 //!   [`ValidationResult::aliases`]; the verdict is the worst of all hops,
 //!   and loops and over-long chains are Bogus.
-//! - Wildcard-synthesised answers (an RRSIG with fewer labels than the
-//!   name): the next closer name must be proven absent; the verdict stays
-//!   Secure with [`ValidationResult::wildcard`] set, or is Bogus.
+//! - Wildcard-synthesised answers (the RRSIG that verifies has a Labels
+//!   field below the name's label count, not counting a leading asterisk
+//!   label): the next closer name must be proven absent. With the proof the
+//!   verdict stays Secure and [`ValidationResult::wildcard`] is set;
+//!   without it the answer is Bogus.
 //! - A pluggable [`Cache`] consulted before every query; [`MemoryCache`]
 //!   is an unbounded in-memory one. A cache hit feeds the evidence just
 //!   as a fresh fetch does. Resolver errors are never cached.

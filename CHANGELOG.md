@@ -4,6 +4,104 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+A security release, together with dnsdata-go and dnsdata-js: the
+verifier could accept forged DNS responses. **Every earlier version is
+affected; please upgrade.** The security advisories of this repository
+describe who is affected and how. Some answers get a different verdict
+(see Changed), hence a minor release.
+
+### Security
+
+- **Data signed with a key that is not the zone's could be Secure**
+  (dnsdata-go UF-021). A DNSKEY whose owner name was spelled differently
+  from the zone's was used without having been verified, the DS records
+  of the parent were consulted without having been verified, and a second
+  DNSKEY answer could add a key to a DNSKEY result. The verifier now
+  keeps one RRset for every spelling of a name and uses only the keys of
+  the DNSKEY RRset that chained to the DS. Affects v0.15.0 through
+  v0.20.0.
+- **Records that prove nothing were accepted as denial and wildcard
+  proofs** (dnsdata-go UF-022), so that existing data could be
+  SecureNxDomain or SecureNoData, a signed zone Insecure, or a wildcard's
+  data Secure at a name it does not apply to. Now: the next closer name
+  is taken only from an RRSIG that verifies; an NSEC whose next name is
+  below a name does not prove that name absent; an NSEC or NSEC3 expanded
+  from a wildcard is not used; the records of a delegation or a DNAME do
+  not deny the names below it, nor those of an apex its DS; an Opt-Out
+  span needs the closest encloser proof; and a type bitmap says nothing
+  about a query for `*` and the other types 128 to 255. Affects v0.15.0
+  through v0.20.0.
+- **Records given to the verifier as text could say more than was
+  signed** (dnsdata-go UF-023). RRSIG dates outside the 32 bits of the
+  field were read, so an expired signature could be made to look current;
+  the target of an alias and the value of an answer could include text
+  behind the signed data. The resolvers of `dnsdata-net` and
+  `dnsdata-wasm` read records off the wire and are not affected. Affects
+  v0.15.0 through v0.20.0.
+- `dnssec::Zone::check_rrsig`, `verify_rrsig`, `check_rrset` and
+  `verify_rrset` reject (`SigStatus::Invalid`, no error) an RRSIG when the
+  RRset's name is not at or below its signer, when its Labels field is
+  above the name's label count (RFC 4035 §5.3.1), or when the wildcard
+  owner it rebuilds is not within the signer
+  (draft-zhang-dnssec-wildcard-validation-03 §4.1). Before, code that put
+  the DNSKEYs of several zones in one `dnssec::Zone` could accept data at
+  a name in a parent zone signed by a child zone's key, as described in
+  "Mind the Gap" (arXiv 2512.11431). The verifier already rejected data
+  of this shape (dnsdata-go UF-020). Affects v0.15.0 through v0.20.0.
+
+### Changed
+
+- An Opt-Out response without the closest encloser proof that RFC 5155
+  §7.2.4 has servers send is Indeterminate, or Bogus when it comes with
+  unsigned data; it was Insecure.
+- A wildcard answer, an NXDOMAIN or a wildcard NODATA whose next closer
+  name is in an Opt-Out span is Insecure with the reason code `opt-out`,
+  also when the DS answers did not show the span; it could be Secure,
+  SecureNxDomain or SecureNoData (RFC 5155 §9.2).
+- A query for a type from 128 to 255, such as `*`, is Indeterminate at a
+  name that has records; it was SecureNoData, also for a complete answer
+  (RFC 6840 §4.2).
+- In a zone with NSEC, a name whose wildcard is an empty non-terminal is
+  SecureNoData; it was SecureNxDomain (RFC 4592 §2.2.2).
+  `resolver::memory` answers such a name with NODATA; it answered
+  NXDOMAIN.
+- A denial with no usable record left is Indeterminate, and an NSEC3 with
+  an unknown flag is ignored (RFC 5155 §8.2).
+- `verifier::ValidationResult::answer` holds what was signed: `value` is
+  the presentation form of the RDATA, as for a record read off the wire
+  (for a type the library does not decode the RFC 3597 form, also when
+  the record was given as text), and a record received twice is listed
+  once.
+- The `ttl` in an answer, an alias step and `NegativeSoa` is not above
+  the signed original TTL, nor above the time until the signature expires
+  (RFC 4035 §5.3.3). It was the TTL received.
+- `zone::Zone` finds an RRset under any spelling of its owner name:
+  letter case, escapes and the final dot make no difference. Each record
+  keeps the spelling it was added with. `dnssec::equal_canonical_names`
+  reads escapes and folds ASCII letters only (RFC 4343).
+- An RRset with records of more than one class does not verify, and
+  `dnssec::Rrsig::parse` rejects a date before 1970 or after 2106.
+- Only the RRSIGs by the zone the verifier walked to are checked; for a
+  DS that is the parent zone. On a Bogus answer an RRSIG by another
+  signer is no longer listed in `ValidationResult::chain`, and an RRset
+  with no RRSIG by its zone has the reason code `no-rrsig` (it was
+  `no-matching-key`); `verifier::Error::is_sig_invalid()` holds for both.
+- For a wildcard just below the root, `WildcardInfo::source` is `*.`; it
+  was `*..`.
+
+### Fixed
+
+- An answer that spells the owner names of one RRset in different ways,
+  as servers that keep the letter case of a query do, validates; it was
+  Bogus.
+- A query for a wildcard's own name, such as `*.example.test.`,
+  validates; it was Bogus with `wildcard-proof-missing` (RFC 4034
+  §3.1.3).
+- `dnssec::Zone::find_rrsigs` compares its signer filter as a DNS name,
+  not as a string.
+
 ## [0.20.0] — 2026-12-08
 
 Released together with dnsdata-go and dnsdata-js 0.20.0. Several public
