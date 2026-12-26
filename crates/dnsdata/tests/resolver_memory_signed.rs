@@ -26,6 +26,9 @@ use sha2::{Digest, Sha256};
 /// dnsdata-go `cut_discovery_test.go` (UP-026), over the hierarchy below.
 #[path = "resolver_memory_signed/cut_discovery.rs"]
 mod cut_discovery;
+/// dnsdata-go `signer_containment_test.go`, over a hierarchy of its own.
+#[path = "resolver_memory_signed/signer_containment.rs"]
+mod signer_containment;
 
 /// 2026-01-01Z, 2036-01-01Z and 2026-06-01Z, Unix seconds.
 const INCEPTION: i64 = 1_767_225_600;

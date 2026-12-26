@@ -40,7 +40,8 @@ pub enum ReasonCode {
     /// `"ds-mismatch"`: no child DNSKEY matches a parent DS
     /// ([`Error::is_ds_mismatch`]).
     DsMismatch,
-    /// `"no-rrsig"`: an RRset that must be signed has no RRSIG
+    /// `"no-rrsig"`: an RRset that must be signed has no RRSIG by the zone
+    /// it was looked up in (an RRSIG by another signer is not checked)
     /// ([`Error::is_sig_invalid`]).
     NoRrsig,
     /// `"no-matching-key"`: no DNSKEY matches the RRSIGs (signer, key
