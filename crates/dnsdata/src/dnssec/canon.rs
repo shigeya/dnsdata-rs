@@ -40,7 +40,7 @@ pub fn label_count(name: &str) -> usize {
 
 /// The RRSIG Labels field for `owner` (RFC 4034 §3.1.3): the label count
 /// without the root, and without a leading wildcard.
-pub(super) fn rrsig_label_count(owner: &str) -> u8 {
+pub(crate) fn rrsig_label_count(owner: &str) -> u8 {
     let labels = canonical_labels(owner);
     let n = labels.len() - usize::from(labels.first().is_some_and(|l| l == "*"));
     // A name has at most 127 labels.

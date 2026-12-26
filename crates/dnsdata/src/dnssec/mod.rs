@@ -37,6 +37,7 @@ pub use crate::zone::compare_canonical_names;
 pub use anchors::{
     AnchorDnskey, AnchorDs, RootAnchors, builtin_root_anchors, read_anchors, write_anchors,
 };
+pub(crate) use canon::rrsig_label_count;
 pub use canon::{equal_canonical_names, label_count, last_n_labels};
 pub use crypto::supports_algorithm;
 pub use dnskey::Dnskey;

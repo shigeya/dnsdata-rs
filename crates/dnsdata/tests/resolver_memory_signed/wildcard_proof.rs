@@ -378,6 +378,87 @@ fn alias_hops_are_followed() {
     }
 }
 
+/// Go `TestWildcardProof_WildcardOwner`: a name whose left-most label is
+/// an asterisk. The Labels field does not count that label (RFC 4034
+/// §3.1.3), so the wildcard's own RRset is not a synthesised one; below
+/// another name, the wildcard still needs its proof.
+#[test]
+fn wildcard_owner_is_not_synthesised() {
+    for denial in DENIALS {
+        let w = build(denial);
+        for mode in MODES {
+            for (qname, qtype) in [("*.test.", TYPE_A), ("*.wc.test.", TYPE_CNAME)] {
+                let res = w.validate(w.honest(), mode, qname, qtype);
+                let got = (res.verdict, source(res.wildcard.as_ref()));
+                assert_eq!(
+                    got,
+                    (Verdict::Secure, None),
+                    "{denial:?} {mode:?} {qname}: {:?}",
+                    res.reason_code
+                );
+            }
+            if denial == Denial::OptOut {
+                continue;
+            }
+            let res = w.validate(w.honest(), mode, "*.b.test.", TYPE_A);
+            let got = (res.verdict, source(res.wildcard.as_ref()));
+            assert_eq!(
+                got,
+                (Verdict::Secure, Some("*.test.")),
+                "{denial:?} {mode:?}"
+            );
+            for owner in ["*.sub.test.", "*.ent.test."] {
+                let (rrset, sigs) = w.relabelled("*.test.", TYPE_A, owner);
+                let resolver = Scripted {
+                    no_ds: true,
+                    ..w.scripted(owner, &[rrset, sigs].concat())
+                };
+                let res = w.validate(resolver, mode, owner, TYPE_A);
+                assert_eq!(res.verdict, Verdict::Bogus, "{denial:?} {mode:?} {owner}");
+            }
+        }
+    }
+}
+
+/// Go `TestWildcardProof_BelowTheRoot`: a wildcard just below the root of
+/// a private hierarchy, whose owner is `*.`.
+#[test]
+fn wildcard_below_the_root() {
+    let root_ksk = fixed_key(".", "root-ksk", FLAGS_KSK);
+    let text = ". 86400 SOA ns.host. hostmaster.host. 1 1800 900 604800 86400
+. 86400 NS ns.host.
+ns.host. 86400 A 192.0.2.1
+*. 86400 A 192.0.2.99
+";
+    for denial in [Denial::Nsec, Denial::Nsec3] {
+        let keys = std::slice::from_ref(&root_ksk);
+        let root = sign(&read_zone(text), ".", keys, &denial.options());
+        let auth = Authority::builder().zone(".", &root).build();
+        let w = WildcardProof {
+            auth: Arc::new(auth.expect("authority")),
+            tld: root,
+            root_ksk: fixed_key(".", "root-ksk", FLAGS_KSK),
+        };
+        for mode in MODES {
+            for (qname, wildcard) in [
+                ("foo.", Some("*.")),
+                ("a.foo.", Some("*.")),
+                ("*.", None),
+                ("ns.host.", None),
+            ] {
+                let res = w.validate(w.honest(), mode, qname, TYPE_A);
+                let got = (res.verdict, source(res.wildcard.as_ref()));
+                assert_eq!(
+                    got,
+                    (Verdict::Secure, wildcard),
+                    "{denial:?} {mode:?} {qname}: {:?}",
+                    res.reason_code
+                );
+            }
+        }
+    }
+}
+
 /// Go `TestWildcardProof_OnlyVerifiedLabelsCount`: next to valid RRSIGs,
 /// one that does not verify changes neither the verdict nor the wildcard
 /// reported; and an RRset signed at its own name is not a synthesised

@@ -1,11 +1,11 @@
 //! Wildcard-synthesised positive answers.
 
 use super::chain::HopOutcome;
-use super::leaf_negative::{find_covering_nsec3, is_strict_subdomain};
+use super::leaf_negative::{find_covering_nsec3, is_strict_subdomain, wildcard_at};
 use super::negative::{nsec_candidates, nsec3_candidates, verifies};
 use super::reason::bogus_outcome;
 use super::{ReasonCode, WildcardInfo};
-use crate::dnssec::{KeyVerifyMode, SigStatus, Zone, label_count, last_n_labels};
+use crate::dnssec::{KeyVerifyMode, SigStatus, Zone, last_n_labels, rrsig_label_count};
 use crate::types::TYPE_NSEC;
 
 /// Checks the verified (`owner`, `rrtype`) RRset of `z`, the zone named
@@ -37,15 +37,15 @@ pub(super) fn proven_wildcard(
 }
 
 /// Whether the verified (`qname`, `qtype`) RRset of `z`, the zone named
-/// `zone_name`, was expanded from a wildcard: its RRSIGs have fewer labels
-/// than `qname` (RFC 4034 §3.1.3, RFC 4035 §5.3.2). Only the RRSIGs by
+/// `zone_name`, was expanded from a wildcard: the Labels field of its
+/// RRSIGs is below the one of an RRSIG made at `qname` itself
+/// ([`rrsig_label_count`], RFC 4035 §5.3.2). Only the RRSIGs by
 /// `zone_name` that verify are used: the Labels field of any other is not
 /// authenticated.
 ///
-/// Of several, the largest Labels field decides. One equal to `qname`'s
-/// label count signs the RRset at `qname` itself; otherwise a wildcard
-/// with more labels exists only below a name that rules out one with
-/// fewer.
+/// Of several, the largest Labels field decides. One equal to that of
+/// `qname` signs the RRset at `qname` itself; otherwise a wildcard with
+/// more labels exists only below a name that rules out one with fewer.
 ///
 /// The info returned has no proof yet; the caller proves the next closer
 /// name absent first.
@@ -61,12 +61,12 @@ pub(super) fn detect_wildcard(
         .filter(|r| r.status == SigStatus::Verified)
         .map(|r| usize::from(r.rrsig.labels))
         .max()?;
-    if labels >= label_count(qname) {
+    if labels >= usize::from(rrsig_label_count(qname)) {
         return None;
     }
     let closest = last_n_labels(qname, labels);
     Some(WildcardInfo {
-        source: format!("*.{closest}"),
+        source: wildcard_at(&closest),
         next_closer: last_n_labels(qname, labels + 1),
         closest_encloser: closest,
         proof_reason: String::new(),
