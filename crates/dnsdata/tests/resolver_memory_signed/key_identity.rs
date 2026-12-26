@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use super::denial_helpers::*;
 use super::*;
-use dnsdata::dnssec::{Rrsig, Zone as SignedRecords, label_count};
+use dnsdata::dnssec::{Rrsig, Zone as SignedRecords};
 use dnsdata::types::{CLASS_IN, TYPE_DNSKEY, TYPE_DS};
 use dnsdata::verifier::{CutDiscovery, QueryFuture, Resolver};
 
@@ -110,11 +110,11 @@ fn spellings(name: &str) -> Vec<(&'static str, String)> {
     ]
 }
 
-fn record(owner: &str, rr_type: u16, value: &str) -> ResourceRecord {
+pub fn record(owner: &str, rr_type: u16, value: &str) -> ResourceRecord {
     ResourceRecord::new(owner, TTL, CLASS_IN, rr_type, value)
 }
 
-fn relabel(rr: &ResourceRecord, owner: &str) -> ResourceRecord {
+pub fn relabel(rr: &ResourceRecord, owner: &str) -> ResourceRecord {
     ResourceRecord::new(owner, rr.ttl, rr.class, rr.rr_type, rr.value.clone())
 }
 
@@ -130,14 +130,17 @@ fn outsider_at(owner: &str) -> ResourceRecord {
 
 /// An RRSIG over `rrset` by the outsider's key, naming `signer`.
 fn signed_as(signer: &str, rrset: &[ResourceRecord]) -> ResourceRecord {
-    let key = outsider();
+    signed_by(&outsider(), signer, rrset)
+}
+
+/// An RRSIG over `rrset` by `key`, naming `signer`.
+pub fn signed_by(key: &Key, signer: &str, rrset: &[ResourceRecord]) -> ResourceRecord {
     let (owner, rr_type) = (rrset[0].label.as_str(), rrset[0].rr_type);
     let mut records = SignedRecords::with_registry(registry());
     for rr in rrset {
         records.add_rr(relabel(rr, owner));
     }
     let unsigned = Rrsig {
-        labels: u8::try_from(label_count(owner)).expect("labels"),
         signer: signer.to_string(),
         ..Rrsig::new(owner, TTL, rr_type, INCEPTION, EXPIRATION, &key.dnskey())
     };
@@ -152,14 +155,25 @@ fn signed_as(signer: &str, rrset: &[ResourceRecord]) -> ResourceRecord {
     record(owner, TYPE_RRSIG, &sig.value_string())
 }
 
-type Edit = Box<dyn Fn(Vec<ResourceRecord>, usize) -> Vec<ResourceRecord> + Send + Sync>;
+pub type Edit = Box<dyn Fn(Vec<ResourceRecord>, usize) -> Vec<ResourceRecord> + Send + Sync>;
 
 /// Passes the authority's answers to some questions through an edit, which
 /// gets the records and how many times the question was asked before.
-struct Edited {
+pub struct Edited {
     auth: Arc<Authority>,
     edits: Vec<(String, u16, Edit)>,
     asked: Mutex<HashMap<(String, u16), usize>>,
+}
+
+impl Edited {
+    pub fn new(auth: &Arc<Authority>, edits: Vec<(&str, u16, Edit)>) -> Self {
+        let edits = edits.into_iter().map(|(n, t, e)| (n.to_string(), t, e));
+        Self {
+            auth: Arc::clone(auth),
+            edits: edits.collect(),
+            asked: Mutex::default(),
+        }
+    }
 }
 
 impl Resolver for Edited {
@@ -184,7 +198,7 @@ fn replacing(records: Vec<ResourceRecord>) -> Edit {
     Box::new(move |_, _| records.clone())
 }
 
-fn of_type(records: &[ResourceRecord], rr_type: u16) -> Vec<ResourceRecord> {
+pub fn of_type(records: &[ResourceRecord], rr_type: u16) -> Vec<ResourceRecord> {
     let kept = records.iter().filter(|rr| rr.rr_type == rr_type);
     kept.cloned().collect()
 }
@@ -201,13 +215,7 @@ fn run_edited(
     edits: Vec<(&str, u16, Edit)>,
     (qname, qtype): (&str, u16),
 ) -> ValidationResult {
-    let edits = edits.into_iter().map(|(n, t, e)| (n.to_string(), t, e));
-    let resolver = Edited {
-        auth: Arc::clone(&w.auth),
-        edits: edits.collect(),
-        asked: Mutex::default(),
-    };
-    w.validate(resolver, mode, qname, qtype)
+    w.validate(Edited::new(&w.auth, edits), mode, qname, qtype)
 }
 
 /// Fails unless the outcome of `question` against the rewritten answers is

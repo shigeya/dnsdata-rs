@@ -47,6 +47,41 @@ fn needs_the_closest_encloser() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// Go `TestDenialProof_NSEC3WithoutOptOutGoesFirst`: a zone changing its
+/// NSEC3 parameters has two chains, and only one may have the Opt-Out
+/// flag. The other proves that a name does not exist, whichever record
+/// comes first.
+#[test]
+fn a_chain_without_opt_out_goes_first() {
+    let salted = Nsec3Options {
+        salt: vec![0xab],
+        ..Nsec3Options::default()
+    };
+    let plain = build_denial_zones_with(&options(Some(salted)));
+    let opt_out = build_denial_zones(Denial::OptOut);
+    for records in [
+        [opt_out.denials(), plain.denials()].concat(),
+        [plain.denials(), opt_out.denials()].concat(),
+    ] {
+        for mode in MODES {
+            // Without DS answers: a zone keeps the order its records came
+            // in, and they would put the plain chain first.
+            let script = Scripted {
+                qname: "nope.test.".to_string(),
+                records: Some(records.clone()),
+                ds_records: Some(Vec::new()),
+                ..plain.honest()
+            };
+            let first = &records[0].label;
+            assert_eq!(
+                plain.run(script, mode),
+                "secure-nxdomain",
+                "{mode:?}, {first} first"
+            );
+        }
+    }
+}
+
 /// Go `TestDenialProof_OptOutSpanIsInsecure`: when the NSEC3 that covers
 /// the next closer name has the Opt-Out flag, an unsigned delegation may
 /// be there, so neither a wildcard answer nor a denial is Secure, also

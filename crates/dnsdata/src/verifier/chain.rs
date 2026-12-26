@@ -4,12 +4,10 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use super::answer::build_answer;
 use super::cut::Memo;
 use super::events::StepKind;
 use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
 use super::negative::{Denial, handler_as, prove_no_ds};
-use super::negative_soa::negative_soa;
 use super::reason::bogus_outcome;
 use super::verdict::combine_verdicts;
 use super::{
@@ -226,15 +224,10 @@ impl Verifier {
             return Ok(hop);
         }
         if let Some(denial) = prove_no_data(z, zone_name, qname, qtype) {
-            return Ok(denial_outcome(Verdict::SecureNoData, denial, z, zone_name));
+            return Ok(self.denial_outcome(Verdict::SecureNoData, denial, z, zone_name));
         }
         if let Some(denial) = prove_nx_domain(z, zone_name, qname) {
-            return Ok(denial_outcome(
-                Verdict::SecureNxDomain,
-                denial,
-                z,
-                zone_name,
-            ));
+            return Ok(self.denial_outcome(Verdict::SecureNxDomain, denial, z, zone_name));
         }
         Ok(HopOutcome::default())
     }
@@ -267,9 +260,30 @@ impl Verifier {
         Ok(HopOutcome {
             verdict: Verdict::Secure,
             wildcard,
-            answer: Some(build_answer(z, zone_name, qname, qtype)?),
+            answer: Some(self.build_answer(z, zone_name, qname, qtype)?),
             ..HopOutcome::default()
         })
+    }
+
+    /// The outcome of a hop that ends in `denial`, proven in `z`:
+    /// `verdict`, or Insecure when the proof rests on an Opt-Out span (RFC
+    /// 5155 §9.2).
+    fn denial_outcome(
+        &self,
+        verdict: Verdict,
+        denial: Denial,
+        z: &Zone,
+        zone_name: &str,
+    ) -> HopOutcome {
+        if let Some(span) = denial.span {
+            return span.outcome();
+        }
+        HopOutcome {
+            verdict,
+            negative_reason: denial.reason,
+            negative_soa: self.negative_soa(z, zone_name),
+            ..HopOutcome::default()
+        }
     }
 
     /// One level of the chain: the DS RRset for `child` in `parent`,
@@ -501,20 +515,6 @@ fn insecure_below(
         }
     }
     None
-}
-
-/// The outcome of a hop that ends in `denial`, proven in `z`: `verdict`,
-/// or Insecure when the proof rests on an Opt-Out span (RFC 5155 §9.2).
-fn denial_outcome(verdict: Verdict, denial: Denial, z: &Zone, zone_name: &str) -> HopOutcome {
-    if let Some(span) = denial.span {
-        return span.outcome();
-    }
-    HopOutcome {
-        verdict,
-        negative_reason: denial.reason,
-        negative_soa: negative_soa(z, zone_name),
-        ..HopOutcome::default()
-    }
 }
 
 /// The inner outcome of one hop: a terminal verdict, or an alias to

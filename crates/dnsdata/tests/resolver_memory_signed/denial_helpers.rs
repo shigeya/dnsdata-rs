@@ -107,16 +107,25 @@ impl SignedTest {
         qname: &str,
         qtype: u16,
     ) -> ValidationResult {
+        validate(&self.verifier(resolver, mode, NOW), qname, qtype)
+    }
+
+    /// A verifier under the test's root key, at the time `now`.
+    pub fn verifier(
+        &self,
+        resolver: impl Resolver + 'static,
+        mode: CutDiscovery,
+        now: i64,
+    ) -> Verifier {
         let anchors = signer::root_anchors(std::slice::from_ref(&self.root_ksk)).expect("anchors");
-        let v = Verifier::builder()
+        Verifier::builder()
             .resolver(resolver)
             .trust_anchors(anchors)
-            .clock(|| NOW)
+            .clock(move || now)
             .zone_handlers()
             .cut_discovery(mode)
             .build()
-            .expect("verifier");
-        validate(&v, qname, qtype)
+            .expect("verifier")
     }
 
     /// The [`outcome`] of the question `script` answers.
@@ -211,7 +220,11 @@ sub NS ns.u.test.
 /// Signs the root, test., and its signed children child.test. and
 /// s.deep.test., all with the same kind of denial.
 pub fn build_denial_zones(denial: Denial) -> SignedTest {
-    let opts = denial.options();
+    build_denial_zones_with(&denial.options())
+}
+
+/// [`build_denial_zones`] with the options of the signer.
+pub fn build_denial_zones_with(opts: &Options) -> SignedTest {
     let root_ksk = fixed_key(".", "root-ksk", FLAGS_KSK);
     let tld_ksk = fixed_key("test.", "test-ksk", FLAGS_KSK);
     let mut tld_text = DENIAL_TLD_ZONE.to_string();
@@ -220,7 +233,7 @@ pub fn build_denial_zones(denial: Denial) -> SignedTest {
         let key = fixed_key(apex, &format!("denial-{apex}"), FLAGS_KSK);
         tld_text += &format!("{apex} 3600 DS {}\n", ds(&key));
         let zone = read_zone(&format!("$ORIGIN {apex}\n{DENIAL_CHILD_ZONE}"));
-        children.push((apex, sign(&zone, apex, &[key], &opts)));
+        children.push((apex, sign(&zone, apex, &[key], opts)));
     }
     let root = read_zone(&format!(
         ". 86400 SOA a.root.test. hostmaster.root.test. 1 1800 900 604800 86400
@@ -231,8 +244,8 @@ test. 86400 DS {}
 ",
         ds(&tld_ksk)
     ));
-    let root = sign(&root, ".", std::slice::from_ref(&root_ksk), &opts);
-    let tld = sign(&read_zone(&tld_text), "test.", &[tld_ksk], &opts);
+    let root = sign(&root, ".", std::slice::from_ref(&root_ksk), opts);
+    let tld = sign(&read_zone(&tld_text), "test.", &[tld_ksk], opts);
     let mut auth = Authority::builder().zone(".", &root).zone("test.", &tld);
     for (apex, zone) in &children {
         auth = auth.zone(apex, zone);

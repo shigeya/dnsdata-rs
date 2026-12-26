@@ -4,12 +4,13 @@ use super::chain::{HopOutcome, normalize_qname};
 use super::leaf_negative::{ancestors_of, canon_labels_trim};
 use super::negative_soa::min_ttl;
 use super::reason::bogus_outcome;
+use super::signed::{signed_rdata, verified_sigs};
 use super::{
     AliasStep, AliasType, Error, ReasonCode, ValidationResult, Verdict, Verifier, WildcardInfo,
 };
 use crate::dnssec::{KeyVerifyMode, Zone, equal_canonical_names};
 use crate::types::{TYPE_CNAME, TYPE_DNAME};
-use crate::wire::{Builder, wire_to_domain_name};
+use crate::wire::wire_to_domain_name;
 use crate::zone::ResourceRecord;
 
 /// Whether a normalised CNAME / DNAME target cannot be chased: the root,
@@ -22,22 +23,15 @@ fn is_invalid_alias_target(normalised: &str) -> bool {
     normalised == "."
 }
 
-/// Octets of RDLENGTH in front of the RDATA of a wire body.
-const RDLENGTH_OCTETS: usize = 2;
-
 /// The normalised target of `rr`, a CNAME or DNAME of `zone`: the name in
 /// the RDATA octets that its RRSIG is checked over, so that no other text
 /// in the value can lead elsewhere. A value that does not encode is
 /// returned as it is; its RRset does not verify.
 fn alias_target(zone: &Zone, rr: &ResourceRecord) -> String {
-    let mut b = Builder::new();
-    let encoded = rr.wire_body(zone.registry(), &mut b);
-    let body = b.into_bytes();
-    let target = match encoded {
-        Ok(()) if body.len() > RDLENGTH_OCTETS => {
-            wire_to_domain_name(&body[RDLENGTH_OCTETS..]).ok()
-        }
-        _ => None,
+    let rdata = signed_rdata(zone, rr).unwrap_or_default();
+    let target = match rdata.is_empty() {
+        true => None,
+        false => wire_to_domain_name(&rdata).ok(),
     };
     normalize_qname(target.as_deref().unwrap_or(&rr.value))
 }
@@ -86,6 +80,7 @@ impl Verifier {
             Ok(wildcard) => wildcard,
             Err(failed) => return Ok(Some(*failed)),
         };
+        let ttl = self.signed_ttl(ttl, &verified_sigs(zone, zone_name, qname, TYPE_CNAME));
         Ok(Some(alias_hop(
             AliasType::Cname,
             qname,
@@ -151,6 +146,7 @@ impl Verifier {
                     Some(ReasonCode::AliasTargetInvalid),
                 )));
             };
+            let ttl = self.signed_ttl(ttl, &verified_sigs(zone, zone_name, &anc, TYPE_DNAME));
             return Ok(Some(alias_hop(
                 AliasType::Dname,
                 &anc,

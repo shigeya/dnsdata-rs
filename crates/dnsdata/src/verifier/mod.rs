@@ -62,6 +62,7 @@ mod reason;
 mod resolver;
 mod result;
 mod sigcheck;
+mod signed;
 mod verdict;
 #[allow(clippy::module_inception)]
 mod verifier;
