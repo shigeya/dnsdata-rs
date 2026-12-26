@@ -19,9 +19,9 @@ describe who is affected and how. Some answers get a different verdict
   from the zone's was used without having been verified, the DS records
   of the parent were consulted without having been verified, and a second
   DNSKEY answer could add a key to a DNSKEY result. The verifier now
-  keeps one RRset for every spelling of a name and uses only the keys of
-  the DNSKEY RRset that chained to the DS. Affects v0.15.0 through
-  v0.20.0.
+  treats all spellings of a name as the same name, with one RRset, and
+  uses only the keys of the DNSKEY RRset that chained to the DS. Affects
+  v0.15.0 through v0.20.0.
 - **Records that prove nothing were accepted as denial and wildcard
   proofs** (dnsdata-go UF-022), so that existing data could be
   SecureNxDomain or SecureNoData, a signed zone Insecure, or a wildcard's
