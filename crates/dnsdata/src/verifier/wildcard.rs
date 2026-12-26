@@ -23,7 +23,7 @@ pub(super) fn proven_wildcard(
     let Some(wc) = detect_wildcard(z, owner, rrtype) else {
         return Ok(None);
     };
-    let Some(proof_reason) = prove_qname_non_existence(z, &wc.next_closer) else {
+    let Some(proof_reason) = prove_qname_non_existence(z, zone_name, &wc.next_closer) else {
         return Err(Box::new(bogus_outcome(
             zone_name,
             format!(
@@ -60,18 +60,22 @@ pub(super) fn detect_wildcard(z: &Zone, qname: &str, qtype: u16) -> Option<Wildc
 /// a wildcard answer requires; otherwise the wildcard RRset could be
 /// replayed for a name that has an RRset of its own. Accepted: an NSEC
 /// covering `next_closer`, or an NSEC3 covering H(`next_closer`), signed
-/// under `z`'s keys.
-pub(super) fn prove_qname_non_existence(z: &Zone, next_closer: &str) -> Option<String> {
-    if let Some(c) = nsec_candidates(z)
-        .into_iter()
-        .find(|c| c.nsec.covers_name(&c.owner, next_closer) && verifies(z, &c.owner, TYPE_NSEC))
-    {
+/// under the keys of `z`, the zone named `zone_name`, by an RRSIG whose
+/// signer is `zone_name`.
+pub(super) fn prove_qname_non_existence(
+    z: &Zone,
+    zone_name: &str,
+    next_closer: &str,
+) -> Option<String> {
+    if let Some(c) = nsec_candidates(z).into_iter().find(|c| {
+        c.nsec.covers_name(&c.owner, next_closer) && verifies(z, zone_name, &c.owner, TYPE_NSEC)
+    }) {
         return Some(format!(
             "NSEC at {} covers next-closer {next_closer}",
             c.owner
         ));
     }
-    let owner = find_covering_nsec3(z, &nsec3_candidates(z), next_closer)?;
+    let owner = find_covering_nsec3(z, zone_name, &nsec3_candidates(z), next_closer)?;
     Some(format!(
         "NSEC3 at {owner} covers hash of next-closer {next_closer}"
     ))

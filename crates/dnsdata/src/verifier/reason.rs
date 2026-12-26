@@ -202,19 +202,24 @@ pub(super) struct RrsetCheck {
 }
 
 impl Verifier {
-    /// Verifies (`name`, `rr_type`) in `z` under `mode` with "any valid"
-    /// semantics (RFC 4035 §5.3.3), keeping each RRSIG's outcome. When the
-    /// check cannot be carried out it is an [`Error::Verifier`]; when the
-    /// cause is an unsupported algorithm, `result.reason_code` records it.
+    /// Verifies (`name`, `rr_type`) in `z`, the zone named `zone_name`,
+    /// under `mode` with "any valid" semantics (RFC 4035 §5.3.3), keeping
+    /// each RRSIG's outcome. Only the RRSIGs whose signer is `zone_name`
+    /// are checked (RFC 4035 §5.3.1): one by another signer is not
+    /// listed, and an RRset with no other is [`ReasonCode::NoRrsig`]. When
+    /// the check cannot be carried out it is an [`Error::Verifier`]; when
+    /// the cause is an unsupported algorithm, `result.reason_code` records
+    /// it.
     pub(super) fn check_rrset(
         &self,
         z: &Zone,
+        zone_name: &str,
         name: &str,
         rr_type: u16,
         mode: KeyVerifyMode,
         result: &mut ValidationResult,
     ) -> Result<RrsetCheck, Error> {
-        let results = z.check_rrset(name, rr_type, mode, None);
+        let results = z.check_rrset(name, rr_type, mode, Some(zone_name));
         let verified = rrset_verified(&results);
         let ok = matches!(verified, Ok(true));
         let check = RrsetCheck {

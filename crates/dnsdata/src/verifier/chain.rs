@@ -226,7 +226,7 @@ impl Verifier {
         if let Some(hop) = self.try_cname(z, zone_name, qname, result)? {
             return Ok(hop);
         }
-        if let Some(reason) = prove_no_data(z, qname, qtype) {
+        if let Some(reason) = prove_no_data(z, zone_name, qname, qtype) {
             return Ok(HopOutcome {
                 verdict: Verdict::SecureNoData,
                 negative_reason: reason,
@@ -234,7 +234,7 @@ impl Verifier {
                 ..HopOutcome::default()
             });
         }
-        if let Some(reason) = prove_nx_domain(z, qname) {
+        if let Some(reason) = prove_nx_domain(z, zone_name, qname) {
             return Ok(HopOutcome {
                 verdict: Verdict::SecureNxDomain,
                 negative_reason: reason,
@@ -256,7 +256,7 @@ impl Verifier {
         qtype: u16,
         result: &mut ValidationResult,
     ) -> Result<HopOutcome, Error> {
-        let check = self.check_rrset(z, qname, qtype, KeyVerifyMode::None, result)?;
+        let check = self.check_rrset(z, zone_name, qname, qtype, KeyVerifyMode::None, result)?;
         self.add_zone_sigs(result, zone_name, check.sigs);
         if !check.ok {
             return Ok(bogus_outcome(
@@ -265,7 +265,7 @@ impl Verifier {
                 check.code,
             ));
         }
-        let answer = build_answer(z, qname, qtype)?;
+        let answer = build_answer(z, zone_name, qname, qtype)?;
         let wildcard = match proven_wildcard(z, zone_name, qname, qtype) {
             Ok(wildcard) => wildcard,
             Err(bogus) => return Ok(*bogus),
@@ -298,10 +298,17 @@ impl Verifier {
         // below), so this does not copy it.
         let ds_count = apply_records(&ds_records, Arc::make_mut(parent), child, TYPE_DS, result);
         if ds_count == 0 {
-            return Ok(no_ds_descent(parent, child, result));
+            return Ok(no_ds_descent(parent, parent_name, child, result));
         }
 
-        let ds_check = self.check_rrset(parent, child, TYPE_DS, KeyVerifyMode::None, result)?;
+        let ds_check = self.check_rrset(
+            parent,
+            parent_name,
+            child,
+            TYPE_DS,
+            KeyVerifyMode::None,
+            result,
+        )?;
         let mut sigs = ds_check.sigs;
         if !ds_check.ok {
             result.bogus_reason =
@@ -339,7 +346,8 @@ impl Verifier {
         for k in &ksks {
             zone.add_trusted_key(k);
         }
-        let key_check = self.check_rrset(&zone, child, TYPE_DNSKEY, KeyVerifyMode::Ksk, result)?;
+        let key_check =
+            self.check_rrset(&zone, child, child, TYPE_DNSKEY, KeyVerifyMode::Ksk, result)?;
         let ksk = signing_ksk(&ksks, &key_check.sigs);
         sigs.extend(key_check.sigs);
         if !key_check.ok {
@@ -380,7 +388,7 @@ impl Verifier {
         for k in &ksks {
             root.add_trusted_key(k);
         }
-        let check = self.check_rrset(&root, ".", TYPE_DNSKEY, KeyVerifyMode::Ksk, result)?;
+        let check = self.check_rrset(&root, ".", ".", TYPE_DNSKEY, KeyVerifyMode::Ksk, result)?;
         if !check.ok {
             self.add_step(
                 result,
@@ -473,7 +481,7 @@ fn insecure_below(
             below = equal_canonical_names(&name, zone_name);
             continue;
         }
-        if let Descent::Insecure(code) = no_ds_descent(zone, &name, result) {
+        if let Descent::Insecure(code) = no_ds_descent(zone, zone_name, &name, result) {
             return Some(HopOutcome {
                 verdict: Verdict::Insecure,
                 insecure_at: name,
@@ -568,14 +576,19 @@ fn set_bogus(result: &mut ValidationResult, at: &str, reason: &str, code: Option
 
 /// Classifies a `child` for which `parent` returned no DS: an insecure
 /// delegation when a no-DS proof verifies, otherwise no zone cut.
-fn no_ds_descent(parent: &Zone, child: &str, result: &mut ValidationResult) -> Descent {
+fn no_ds_descent(
+    parent: &Zone,
+    parent_name: &str,
+    child: &str,
+    result: &mut ValidationResult,
+) -> Descent {
     // A name below a DNAME is never a zone cut (RFC 6672 §2.4), and the
     // denial records of the DNAME owner say nothing about it (RFC 6840
     // §4.1). Leaf resolution follows the DNAME.
     if below_dname(parent, child) {
         return Descent::NoCut;
     }
-    match prove_no_ds(parent, child) {
+    match prove_no_ds(parent, parent_name, child) {
         Some((code, reason)) => {
             result.insecure_reason = reason;
             Descent::Insecure(code)

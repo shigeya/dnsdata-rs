@@ -44,7 +44,14 @@ impl Verifier {
                 Some(ReasonCode::AliasTargetInvalid),
             )));
         }
-        let check = self.check_rrset(zone, qname, TYPE_CNAME, KeyVerifyMode::None, result)?;
+        let check = self.check_rrset(
+            zone,
+            zone_name,
+            qname,
+            TYPE_CNAME,
+            KeyVerifyMode::None,
+            result,
+        )?;
         self.add_zone_sigs(result, zone_name, check.sigs);
         if !check.ok {
             return Ok(Some(bogus_outcome(
@@ -94,7 +101,14 @@ impl Verifier {
                     Some(ReasonCode::AliasTargetInvalid),
                 )));
             }
-            let check = self.check_rrset(zone, &anc, TYPE_DNAME, KeyVerifyMode::None, result)?;
+            let check = self.check_rrset(
+                zone,
+                zone_name,
+                &anc,
+                TYPE_DNAME,
+                KeyVerifyMode::None,
+                result,
+            )?;
             self.add_zone_sigs(result, zone_name, check.sigs);
             if !check.ok {
                 return Ok(Some(bogus_outcome(

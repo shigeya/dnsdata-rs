@@ -23,7 +23,7 @@ const SOA_FIELD_COUNT: usize = 7;
 pub(super) fn negative_soa(z: &Zone, zone_name: &str) -> Option<NegativeSoa> {
     let rrset = z.find_rr_set(zone_name, TYPE_SOA);
     let minimum = soa_minimum(&rrset.first()?.value)?;
-    if !verifies(z, zone_name, TYPE_SOA) {
+    if !verifies(z, zone_name, zone_name, TYPE_SOA) {
         return None;
     }
     let ttl = min_ttl(rrset)?;

@@ -7,9 +7,15 @@ use crate::wire::Builder;
 /// The RDLENGTH prefix of a wire body.
 const RDLENGTH_LEN: usize = 2;
 
-/// The (`qname`, `qtype`) RRset of `z`, which has just verified, with
-/// every RRSIG over it that verifies on its own.
-pub(super) fn build_answer(z: &Zone, qname: &str, qtype: u16) -> Result<Answer, Error> {
+/// The (`qname`, `qtype`) RRset of `z`, the zone named `zone_name`, which
+/// has just verified, with every RRSIG over it by `zone_name` that
+/// verifies on its own.
+pub(super) fn build_answer(
+    z: &Zone,
+    zone_name: &str,
+    qname: &str,
+    qtype: u16,
+) -> Result<Answer, Error> {
     let records = z
         .find_rr_set(qname, qtype)
         .iter()
@@ -32,7 +38,7 @@ pub(super) fn build_answer(z: &Zone, qname: &str, qtype: u16) -> Result<Answer, 
         })
         .collect::<Result<Vec<_>, Error>>()?;
     let signatures = z
-        .find_rrsigs(qname, qtype, None)
+        .find_rrsigs(qname, qtype, Some(zone_name))
         .into_iter()
         .filter(|sig| {
             matches!(

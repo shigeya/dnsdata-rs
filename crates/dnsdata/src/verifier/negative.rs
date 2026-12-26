@@ -14,39 +14,46 @@ use crate::zone::ResourceRecord;
 /// - an NSEC3 matching H(`child`) with the same bitmap shape;
 /// - an NSEC3 covering H(`child`) with the opt-out flag (RFC 5155 §6).
 ///
-/// Every candidate must verify under `parent`'s keys; one that does not
-/// is skipped. `Some((code, reason))` names the proof: [`ReasonCode::NoDs`]
-/// when the DS is proven absent, [`ReasonCode::OptOut`] for an Opt-Out
-/// span, which proves only that no signed delegation exists (UF-019).
-pub(super) fn prove_no_ds(parent: &Zone, child: &str) -> Option<(ReasonCode, String)> {
-    prove_no_ds_with_nsec(parent, child)
-        .or_else(|| prove_no_ds_with_nsec3(parent, child))
+/// Every candidate must verify under `parent`'s keys, by an RRSIG whose
+/// signer is `parent_name` ([`verifies`]); one that does not is skipped.
+/// `Some((code, reason))` names the proof: [`ReasonCode::NoDs`] when the
+/// DS is proven absent, [`ReasonCode::OptOut`] for an Opt-Out span, which
+/// proves only that no signed delegation exists (UF-019).
+pub(super) fn prove_no_ds(
+    parent: &Zone,
+    parent_name: &str,
+    child: &str,
+) -> Option<(ReasonCode, String)> {
+    prove_no_ds_with_nsec(parent, parent_name, child)
+        .or_else(|| prove_no_ds_with_nsec3(parent, parent_name, child))
         .map(|reason| (ReasonCode::NoDs, reason))
-        .or_else(|| prove_opt_out(parent, child).map(|reason| (ReasonCode::OptOut, reason)))
+        .or_else(|| {
+            prove_opt_out(parent, parent_name, child).map(|reason| (ReasonCode::OptOut, reason))
+        })
 }
 
-fn prove_no_ds_with_nsec(parent: &Zone, child: &str) -> Option<String> {
+fn prove_no_ds_with_nsec(parent: &Zone, parent_name: &str, child: &str) -> Option<String> {
     nsec_candidates(parent)
         .into_iter()
         .filter(|c| c.nsec.matches_name(&c.owner, child) && c.nsec.proves_no_ds())
-        .find(|c| verifies(parent, &c.owner, TYPE_NSEC))
+        .find(|c| verifies(parent, parent_name, &c.owner, TYPE_NSEC))
         .map(|c| format!("NSEC at {} asserts NS without DS", c.owner))
 }
 
-fn prove_no_ds_with_nsec3(parent: &Zone, child: &str) -> Option<String> {
+fn prove_no_ds_with_nsec3(parent: &Zone, parent_name: &str, child: &str) -> Option<String> {
     nsec3_candidates(parent)
         .iter()
         .filter(|c| c.hash_of(child).is_some_and(|h| h == c.owner_hash) && c.nsec3.proves_no_ds())
-        .find(|c| verifies(parent, &c.owner, TYPE_NSEC3))
+        .find(|c| verifies(parent, parent_name, &c.owner, TYPE_NSEC3))
         .map(|c| format!("NSEC3 at {} (matching hash) asserts NS without DS", c.owner))
 }
 
 /// An NSEC3 with the Opt-Out flag covering H(`child`) (RFC 5155 §6, §9.2).
-fn prove_opt_out(parent: &Zone, child: &str) -> Option<String> {
+fn prove_opt_out(parent: &Zone, parent_name: &str, child: &str) -> Option<String> {
     nsec3_candidates(parent)
         .iter()
         .filter(|c| c.nsec3.has_opt_out() && c.covers(child))
-        .find(|c| verifies(parent, &c.owner, TYPE_NSEC3))
+        .find(|c| verifies(parent, parent_name, &c.owner, TYPE_NSEC3))
         .map(|c| format!("NSEC3 at {} opt-out covers hash of {child}", c.owner))
 }
 
@@ -114,10 +121,13 @@ pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
         .collect()
 }
 
-/// Whether the RRset (`owner`, `rr_type`) verifies under `z`'s keys.
-pub(super) fn verifies(z: &Zone, owner: &str, rr_type: u16) -> bool {
+/// Whether the RRset (`owner`, `rr_type`) of `z`, the zone named
+/// `zone_name`, verifies under an RRSIG whose signer is `zone_name`
+/// (RFC 4035 §5.3.1); a check that cannot be carried out counts as not
+/// verified.
+pub(super) fn verifies(z: &Zone, zone_name: &str, owner: &str, rr_type: u16) -> bool {
     matches!(
-        z.verify_rrset(owner, rr_type, KeyVerifyMode::None, None),
+        z.verify_rrset(owner, rr_type, KeyVerifyMode::None, Some(zone_name)),
         Ok(true)
     )
 }

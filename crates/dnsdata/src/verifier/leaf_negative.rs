@@ -18,25 +18,28 @@ use crate::wire::split_labels;
 ///   closest encloser exists without `qtype` (RFC 4035 §3.1.3.4,
 ///   RFC 5155 §8.7).
 ///
-/// Every record used must verify under `z`'s keys. `Some(reason)` names
-/// the records of the proof.
-pub(super) fn prove_no_data(z: &Zone, qname: &str, qtype: u16) -> Option<String> {
-    prove_no_data_with_nsec(z, qname, qtype).or_else(|| prove_no_data_with_nsec3(z, qname, qtype))
+/// Every record used must verify under the keys of `z`, the zone named
+/// `zone_name`, by an RRSIG whose signer is `zone_name` ([`verifies`]).
+/// `Some(reason)` names the records of the proof.
+pub(super) fn prove_no_data(z: &Zone, zone_name: &str, qname: &str, qtype: u16) -> Option<String> {
+    prove_no_data_with_nsec(z, zone_name, qname, qtype)
+        .or_else(|| prove_no_data_with_nsec3(z, zone_name, qname, qtype))
 }
 
 /// Proves from `z` that `qname` does not exist: a record covering it,
 /// and one covering (or matching without the type) the wildcard at the
 /// closest encloser, so that no wildcard could have answered.
-pub(super) fn prove_nx_domain(z: &Zone, qname: &str) -> Option<String> {
-    prove_nx_domain_with_nsec(z, qname).or_else(|| prove_nx_domain_with_nsec3(z, qname))
+pub(super) fn prove_nx_domain(z: &Zone, zone_name: &str, qname: &str) -> Option<String> {
+    prove_nx_domain_with_nsec(z, zone_name, qname)
+        .or_else(|| prove_nx_domain_with_nsec3(z, zone_name, qname))
 }
 
 // --- NSEC ------------------------------------------------------------------
 
-fn prove_no_data_with_nsec(z: &Zone, qname: &str, qtype: u16) -> Option<String> {
+fn prove_no_data_with_nsec(z: &Zone, zone_name: &str, qname: &str, qtype: u16) -> Option<String> {
     let candidates = nsec_candidates(z);
     let type_name = rr_type_name(qtype);
-    if let Some(c) = find_nsec(z, &candidates, |c| {
+    if let Some(c) = find_nsec(z, zone_name, &candidates, |c| {
         c.nsec.matches_name(&c.owner, qname) && c.nsec.proves_no_data(qtype)
     }) {
         return Some(format!(
@@ -45,7 +48,9 @@ fn prove_no_data_with_nsec(z: &Zone, qname: &str, qtype: u16) -> Option<String> 
         ));
     }
 
-    let covering = find_nsec(z, &candidates, |c| c.nsec.covers_name(&c.owner, qname))?;
+    let covering = find_nsec(z, zone_name, &candidates, |c| {
+        c.nsec.covers_name(&c.owner, qname)
+    })?;
     let next = &covering.nsec.next_domain;
     if is_strict_subdomain(next, qname) {
         return Some(format!(
@@ -56,7 +61,7 @@ fn prove_no_data_with_nsec(z: &Zone, qname: &str, qtype: u16) -> Option<String> 
 
     let ce = closest_encloser_nsec(qname, &covering.owner, next)?;
     let wildcard = wildcard_at(&ce);
-    let matching = find_nsec(z, &candidates, |c| {
+    let matching = find_nsec(z, zone_name, &candidates, |c| {
         c.nsec.matches_name(&c.owner, &wildcard) && c.nsec.proves_no_data(qtype)
     })?;
     Some(format!(
@@ -73,9 +78,11 @@ fn prove_no_data_with_nsec(z: &Zone, qname: &str, qtype: u16) -> Option<String> 
 /// A covering NSEC whose next name is below `qname` proves an empty
 /// non-terminal, and an NSEC matching the wildcard proves it exists;
 /// neither is NXDOMAIN.
-fn prove_nx_domain_with_nsec(z: &Zone, qname: &str) -> Option<String> {
+fn prove_nx_domain_with_nsec(z: &Zone, zone_name: &str, qname: &str) -> Option<String> {
     let candidates = nsec_candidates(z);
-    let covering = find_nsec(z, &candidates, |c| c.nsec.covers_name(&c.owner, qname))?;
+    let covering = find_nsec(z, zone_name, &candidates, |c| {
+        c.nsec.covers_name(&c.owner, qname)
+    })?;
     if is_strict_subdomain(&covering.nsec.next_domain, qname) {
         return None;
     }
@@ -84,23 +91,26 @@ fn prove_nx_domain_with_nsec(z: &Zone, qname: &str) -> Option<String> {
         return None;
     }
     let wildcard = wildcard_at(&ce);
-    let denial = find_nsec(z, &candidates, |c| c.nsec.covers_name(&c.owner, &wildcard))?;
+    let denial = find_nsec(z, zone_name, &candidates, |c| {
+        c.nsec.covers_name(&c.owner, &wildcard)
+    })?;
     Some(format!(
         "NSEC at {} covers {qname}, NSEC at {} denies wildcard {wildcard}",
         covering.owner, denial.owner
     ))
 }
 
-/// The first candidate that satisfies `pred` and verifies under `z`'s
-/// keys.
+/// The first candidate that satisfies `pred` and verifies under the keys
+/// of `z`, the zone named `zone_name`.
 fn find_nsec<'a>(
     z: &Zone,
+    zone_name: &str,
     candidates: &'a [NsecCandidate],
     pred: impl Fn(&NsecCandidate) -> bool,
 ) -> Option<&'a NsecCandidate> {
     candidates
         .iter()
-        .find(|c| pred(c) && verifies(z, &c.owner, TYPE_NSEC))
+        .find(|c| pred(c) && verifies(z, zone_name, &c.owner, TYPE_NSEC))
 }
 
 /// The longest name that is a suffix of `qname` and of `owner` or
@@ -119,13 +129,13 @@ fn closest_encloser_nsec(qname: &str, owner: &str, next: &str) -> Option<String>
 
 // --- NSEC3 -----------------------------------------------------------------
 
-fn prove_no_data_with_nsec3(z: &Zone, qname: &str, qtype: u16) -> Option<String> {
+fn prove_no_data_with_nsec3(z: &Zone, zone_name: &str, qname: &str, qtype: u16) -> Option<String> {
     let candidates = nsec3_candidates(z);
     let type_name = rr_type_name(qtype);
     if let Some(c) = candidates.iter().find(|c| {
         c.hash_of(qname).is_some_and(|h| h == c.owner_hash)
             && c.nsec3.proves_no_data(qtype)
-            && verifies(z, &c.owner, TYPE_NSEC3)
+            && verifies(z, zone_name, &c.owner, TYPE_NSEC3)
     }) {
         return Some(format!(
             "NSEC3 at {} asserts qname exists without {type_name}",
@@ -135,11 +145,11 @@ fn prove_no_data_with_nsec3(z: &Zone, qname: &str, qtype: u16) -> Option<String>
 
     // Wildcard NODATA (RFC 5155 §8.7): the closest-encloser proof and an
     // NSEC3 matching *.<ce> whose bitmap lacks qtype.
-    let proof = closest_encloser_proof_nsec3(z, &candidates, qname)?;
+    let proof = closest_encloser_proof_nsec3(z, zone_name, &candidates, qname)?;
     let wildcard = wildcard_at(&proof.ce);
     let c = candidates
         .iter()
-        .find(|c| nsec3_matches(z, c, &wildcard) && c.nsec3.proves_no_data(qtype))?;
+        .find(|c| nsec3_matches(z, zone_name, c, &wildcard) && c.nsec3.proves_no_data(qtype))?;
     Some(format!(
         "{proof}; NSEC3 at {} asserts wildcard {wildcard} exists without {type_name}",
         c.owner
@@ -149,11 +159,11 @@ fn prove_no_data_with_nsec3(z: &Zone, qname: &str, qtype: u16) -> Option<String>
 /// The three-record closest-encloser proof of RFC 5155 §8.4: a match for
 /// the closest encloser, a cover for the next closer and a cover for the
 /// wildcard.
-fn prove_nx_domain_with_nsec3(z: &Zone, qname: &str) -> Option<String> {
+fn prove_nx_domain_with_nsec3(z: &Zone, zone_name: &str, qname: &str) -> Option<String> {
     let candidates = nsec3_candidates(z);
-    let proof = closest_encloser_proof_nsec3(z, &candidates, qname)?;
+    let proof = closest_encloser_proof_nsec3(z, zone_name, &candidates, qname)?;
     let wildcard = wildcard_at(&proof.ce);
-    let owner = find_covering_nsec3(z, &candidates, &wildcard)?;
+    let owner = find_covering_nsec3(z, zone_name, &candidates, &wildcard)?;
     Some(format!("{proof}; {owner} covers wildcard {wildcard}"))
 }
 
@@ -182,20 +192,21 @@ impl fmt::Display for Nsec3CeProof {
 /// when `qname` itself matches (it exists) or a half is missing.
 fn closest_encloser_proof_nsec3(
     z: &Zone,
+    zone_name: &str,
     candidates: &[Nsec3Candidate],
     qname: &str,
 ) -> Option<Nsec3CeProof> {
     let (ce, ce_owner) = ancestors_of(qname).into_iter().find_map(|a| {
         candidates
             .iter()
-            .find(|c| nsec3_matches(z, c, &a))
+            .find(|c| nsec3_matches(z, zone_name, c, &a))
             .map(|c| (a, c.owner.clone()))
     })?;
     if equal_canonical_names(&ce, qname) {
         return None;
     }
     let nc = next_closer_name(qname, &ce)?;
-    let nc_owner = find_covering_nsec3(z, candidates, &nc)?;
+    let nc_owner = find_covering_nsec3(z, zone_name, candidates, &nc)?;
     Some(Nsec3CeProof {
         ce,
         ce_owner,
@@ -205,21 +216,23 @@ fn closest_encloser_proof_nsec3(
 }
 
 /// Whether `c`'s owner hash is H(`name`) under its parameters and `c`
-/// verifies under `z`'s keys.
-fn nsec3_matches(z: &Zone, c: &Nsec3Candidate, name: &str) -> bool {
-    c.hash_of(name).is_some_and(|h| h == c.owner_hash) && verifies(z, &c.owner, TYPE_NSEC3)
+/// verifies under the keys of `z`, the zone named `zone_name`.
+fn nsec3_matches(z: &Zone, zone_name: &str, c: &Nsec3Candidate, name: &str) -> bool {
+    c.hash_of(name).is_some_and(|h| h == c.owner_hash)
+        && verifies(z, zone_name, &c.owner, TYPE_NSEC3)
 }
 
 /// The owner of the first NSEC3 covering H(`target`) that verifies under
-/// `z`'s keys.
+/// the keys of `z`, the zone named `zone_name`.
 pub(super) fn find_covering_nsec3(
     z: &Zone,
+    zone_name: &str,
     candidates: &[Nsec3Candidate],
     target: &str,
 ) -> Option<String> {
     candidates
         .iter()
-        .find(|c| c.covers(target) && verifies(z, &c.owner, TYPE_NSEC3))
+        .find(|c| c.covers(target) && verifies(z, zone_name, &c.owner, TYPE_NSEC3))
         .map(|c| c.owner.clone())
 }
 
