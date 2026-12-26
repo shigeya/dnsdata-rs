@@ -4,14 +4,14 @@ use std::cmp::Ordering;
 
 use super::records::join_lines;
 use super::{Error, Registry, ResourceRecord, Zone};
-use crate::wire::{Builder, split_labels, unescape_label};
+use crate::wire::{Builder, canonical_labels, unescape_label};
 
 /// Compares `a` and `b` in DNSSEC canonical name order (RFC 4034 §6.1):
 /// labels compared right to left, case-folded to lower case, a name
 /// sorting before its own descendants. The trailing dot is optional;
 /// `""` and `"."` both mean the root.
 pub fn compare_canonical_names(a: &str, b: &str) -> Ordering {
-    let (la, lb) = (canonical_labels(a), canonical_labels(b));
+    let (la, lb) = (label_octets(a), label_octets(b));
     la.iter()
         .rev()
         .zip(lb.iter().rev())
@@ -24,14 +24,10 @@ pub fn compare_canonical_names(a: &str, b: &str) -> Ordering {
 /// read, UF-014) with ASCII letters lower-cased, which RFC 4034 §6.1
 /// compares; none for the root. A label whose escape is malformed is
 /// compared as written.
-fn canonical_labels(name: &str) -> Vec<Vec<u8>> {
-    split_labels(name)
+fn label_octets(name: &str) -> Vec<Vec<u8>> {
+    canonical_labels(name)
         .into_iter()
-        .map(|l| {
-            let mut octets = unescape_label(l).unwrap_or_else(|_| l.as_bytes().to_vec());
-            octets.make_ascii_lowercase();
-            octets
-        })
+        .map(|l| unescape_label(&l).unwrap_or_else(|_| l.into_bytes()))
         .collect()
 }
 

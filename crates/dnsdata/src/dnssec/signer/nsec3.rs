@@ -7,7 +7,7 @@ use super::{Error, registry, signer_err};
 use crate::codec::{base32hex, hex_upper};
 use crate::dnssec::{NSEC3_HASH_SHA1, compute_nsec3_hash};
 use crate::types::{CLASS_IN, TYPE_DS, TYPE_NSEC3, TYPE_NSEC3PARAM, TYPE_RRSIG};
-use crate::zone::text::go_to_lower;
+use crate::wire::canonical_name;
 use crate::zone::{ResourceRecord, Zone};
 
 /// The opt-out flag (RFC 5155 §3.1.2.1).
@@ -134,7 +134,7 @@ impl ZoneView {
             if self.is_occluded(owner) || (opt_out && !self.is_signed(owner)) {
                 continue;
             }
-            names.insert(go_to_lower(owner), self.nsec3_bitmap_text(owner));
+            names.insert(canonical_name(owner), self.nsec3_bitmap_text(owner));
             let mut n = parent_name(owner);
             while !same_name(&n, &self.apex) && is_at_or_below(&n, &self.apex) {
                 if !self.types.contains_key(&n) {

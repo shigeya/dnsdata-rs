@@ -8,7 +8,7 @@ use super::negative::{
 };
 use crate::dnssec::{Zone, equal_canonical_names};
 use crate::types::{TYPE_NSEC, TYPE_NSEC3, rr_type_name};
-use crate::wire::split_labels;
+use crate::wire::canonical_labels;
 
 /// Proves from `z` that `qname` has no `qtype` RRset although it is not
 /// NXDOMAIN. Three shapes, with NSEC and with NSEC3:
@@ -263,11 +263,7 @@ pub(super) fn find_covering_nsec3<'a>(
 /// `qname`'s ancestors, longest (`qname` itself) first and the root
 /// last, each with the trailing dot, in lower case.
 pub(super) fn ancestors_of(qname: &str) -> Vec<String> {
-    let q = qname.trim().to_lowercase();
-    if q.is_empty() || q == "." {
-        return vec![".".to_string()];
-    }
-    let labels = split_labels(&q); // escaped dots stay in their label (UF-014)
+    let labels = canon_labels_trim(qname);
     let mut out: Vec<String> = (0..labels.len())
         .map(|i| format!("{}.", labels[i..].join(".")))
         .collect();
@@ -317,13 +313,10 @@ fn longest_common_ancestor(a: &str, b: &str) -> String {
     format!("{}.", la[la.len() - matched..].join("."))
 }
 
-/// `name`'s labels left to right, in lower case, without the trailing
-/// dot; none for the root.
+/// The labels of `name`'s canonical spelling left to right, without the
+/// root's; an escaped dot stays in its label (UF-014).
 pub(super) fn canon_labels_trim(name: &str) -> Vec<String> {
-    split_labels(&name.trim().to_lowercase()) // UF-014
-        .into_iter()
-        .map(str::to_string)
-        .collect()
+    canonical_labels(name)
 }
 
 /// The number of labels in `name` (the root has none).

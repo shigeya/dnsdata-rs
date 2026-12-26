@@ -3,13 +3,19 @@
 use std::collections::HashMap;
 
 use super::{Error, ResourceRecord};
+use crate::wire::canonical_name;
 
-/// The key of an RRset: owner name (as written) and type.
+/// The key of an RRset: owner name (in canonical spelling, so that every
+/// record an RRSIG over the owner covers is in the one RRset, however each
+/// spells it) and type.
 type RRsetKey = (String, u16);
 
 /// A collection of resource records keyed by (owner name, type).
 /// Records with the same key form an RRset, kept in insertion order; the
-/// RRsets are kept in the order their first record was added.
+/// RRsets are kept in the order their first record was added. Owner names
+/// that differ only in the case of ASCII letters (RFC 4343), in how an
+/// octet is escaped or in the final dot are the same name; each record
+/// keeps the label it was added with.
 ///
 /// dnsdata-go leaves the order of RRsets to map iteration; here it is
 /// fixed. Use [`Zone::records_canonical`] for the order DNSSEC defines.
@@ -41,7 +47,7 @@ impl Zone {
 
     /// Appends `rr` to its RRset and returns it.
     pub fn add_rr(&mut self, rr: ResourceRecord) -> &ResourceRecord {
-        let key = (rr.label.clone(), rr.rr_type);
+        let key = (canonical_name(&rr.label), rr.rr_type);
         let at = *self.index.entry(key).or_insert_with(|| {
             self.rrsets.push(Vec::new());
             self.rrsets.len() - 1
@@ -57,10 +63,10 @@ impl Zone {
     }
 
     /// The records of the RRset (`name`, `rr_type`); empty when there is
-    /// none. The name is matched as written.
+    /// none.
     pub fn find_rr_set(&self, name: &str, rr_type: u16) -> &[ResourceRecord] {
         self.index
-            .get(&(name.to_owned(), rr_type))
+            .get(&(canonical_name(name), rr_type))
             .map_or(&[], |&at| self.rrsets[at].as_slice())
     }
 

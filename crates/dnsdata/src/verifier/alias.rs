@@ -9,6 +9,8 @@ use super::{
 };
 use crate::dnssec::{KeyVerifyMode, Zone, equal_canonical_names};
 use crate::types::{TYPE_CNAME, TYPE_DNAME};
+use crate::wire::{Builder, wire_to_domain_name};
+use crate::zone::ResourceRecord;
 
 /// Whether a normalised CNAME / DNAME target cannot be chased: the root,
 /// which is also what [`normalize_qname`] makes of an empty or blank
@@ -18,6 +20,26 @@ use crate::types::{TYPE_CNAME, TYPE_DNAME};
 /// dnsdata-js.
 fn is_invalid_alias_target(normalised: &str) -> bool {
     normalised == "."
+}
+
+/// Octets of RDLENGTH in front of the RDATA of a wire body.
+const RDLENGTH_OCTETS: usize = 2;
+
+/// The normalised target of `rr`, a CNAME or DNAME of `zone`: the name in
+/// the RDATA octets that its RRSIG is checked over, so that no other text
+/// in the value can lead elsewhere. A value that does not encode is
+/// returned as it is; its RRset does not verify.
+fn alias_target(zone: &Zone, rr: &ResourceRecord) -> String {
+    let mut b = Builder::new();
+    let encoded = rr.wire_body(zone.registry(), &mut b);
+    let body = b.into_bytes();
+    let target = match encoded {
+        Ok(()) if body.len() > RDLENGTH_OCTETS => {
+            wire_to_domain_name(&body[RDLENGTH_OCTETS..]).ok()
+        }
+        _ => None,
+    };
+    normalize_qname(target.as_deref().unwrap_or(&rr.value))
 }
 
 impl Verifier {
@@ -35,7 +57,7 @@ impl Verifier {
         let (Some(first), Some(ttl)) = (rrset.first(), min_ttl(rrset)) else {
             return Ok(None);
         };
-        let target = normalize_qname(&first.value);
+        let target = alias_target(zone, first);
         if is_invalid_alias_target(&target) {
             return Ok(Some(bogus_outcome(
                 qname,
@@ -93,7 +115,7 @@ impl Verifier {
             let (Some(first), Some(ttl)) = (rrset.first(), min_ttl(rrset)) else {
                 continue;
             };
-            let target = normalize_qname(&first.value);
+            let target = alias_target(zone, first);
             if is_invalid_alias_target(&target) {
                 return Ok(Some(bogus_outcome(
                     anc,

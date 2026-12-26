@@ -23,7 +23,7 @@ use crate::dnssec::{
 };
 use crate::resolver;
 use crate::types::{TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
-use crate::wire::{is_fully_qualified, split_labels};
+use crate::wire::{canonical_labels, canonical_name};
 use crate::zone::ResourceRecord;
 
 /// The most CNAME / DNAME redirects one validation follows. RFC 1035
@@ -317,10 +317,11 @@ impl Verifier {
             return Ok(Descent::Insecure(ReasonCode::DsUnsupported));
         }
 
-        // The child's DNSKEYs go into a zone whose parent holds the
-        // validated DS records.
+        // The child zone gets no parent: the keys that may sign its
+        // DNSKEY RRset are exactly those matched below, against the DS
+        // RRset that has just verified, and no other DS in `parent`
+        // counts.
         let mut zone = self.new_zone();
-        zone.set_parent(Some(Arc::clone(parent)));
         let key_records = self.fetch(child, TYPE_DNSKEY, memo).await?;
         apply_records(&key_records, &mut zone, child, TYPE_DNSKEY, result);
 
@@ -353,7 +354,21 @@ impl Verifier {
                 sigs,
             });
         }
+        let zone = self.with_verified_keys(&zone, child);
         Ok(Descent::Descended { zone, ksk, sigs })
+    }
+
+    /// A zone holding the records of `z`, the zone named `name`, but of
+    /// the DNSKEYs only those of the RRset at `name`, which has just
+    /// verified. Signatures over the zone's data are checked with the keys
+    /// in the returned zone, and [`apply_records`] adds none to it.
+    fn with_verified_keys(&self, z: &Zone, name: &str) -> Zone {
+        let mut out = self.new_zone();
+        let others = z.all_records().filter(|rr| rr.rr_type != TYPE_DNSKEY);
+        for rr in others.chain(z.find_rr_set(name, TYPE_DNSKEY)) {
+            out.add_rr(rr.clone());
+        }
+        out
     }
 
     /// Loads the root DNSKEY RRset, matches it against the trust anchors
@@ -401,7 +416,7 @@ impl Verifier {
             result,
             summarize_zone(".", Some(&root), None, Some(&ksk), check.sigs),
         );
-        Ok(Some(root))
+        Ok(Some(self.with_verified_keys(&root, ".")))
     }
 
     /// The records for (`name`, `qtype`): from the validation's memo
@@ -639,6 +654,10 @@ fn signing_ksk(ksks: &[Dnskey], sigs: &[SigCheck]) -> Dnskey {
 /// A DNSKEY is taken only from the answer to the DNSKEY query for its own
 /// owner, the RRset the descent authenticates; one in any other answer is
 /// dropped, as it would otherwise sign data checked without a key mode.
+/// For the same reason a `z` that holds that RRset already, because the
+/// walk verified it, keeps it as it is: a second answer to the query,
+/// which may differ from the first, adds no DNSKEY, and the records
+/// counted are the verified ones.
 fn apply_records(
     records: &[ResourceRecord],
     z: &mut Zone,
@@ -646,11 +665,13 @@ fn apply_records(
     qtype: u16,
     result: &mut ValidationResult,
 ) -> usize {
-    let mut count = 0;
+    let mut count = match qtype {
+        TYPE_DNSKEY => z.find_rr_set(name, TYPE_DNSKEY).len(),
+        _ => 0,
+    };
+    let takes_keys = qtype == TYPE_DNSKEY && count == 0;
     for rr in records {
-        if rr.rr_type == TYPE_DNSKEY
-            && (qtype != TYPE_DNSKEY || !equal_canonical_names(&rr.label, name))
-        {
+        if rr.rr_type == TYPE_DNSKEY && !(takes_keys && equal_canonical_names(&rr.label, name)) {
             continue;
         }
         z.add_rr(rr.clone());
@@ -842,23 +863,14 @@ fn key_summary(k: &Dnskey) -> KeySummary {
 /// `example.com.`, `www.example.com.`. `qname` is included so the descent
 /// sees "no DS at qname" and stops one level above.
 pub(super) fn descendant_zones(qname: &str) -> Vec<String> {
-    let q = normalize_qname(qname);
-    if q == "." {
-        return Vec::new();
-    }
-    let labels = split_labels(&q); // escaped dots stay in their label (UF-014)
+    let labels = canonical_labels(qname.trim());
     (0..labels.len())
         .rev()
         .map(|i| format!("{}.", labels[i..].join(".")))
         .collect()
 }
 
-/// `s` trimmed, in lower case, with a trailing dot; `.` when empty.
+/// The canonical spelling of `s`, without the white space around it.
 pub(super) fn normalize_qname(s: &str) -> String {
-    let s = s.trim().to_lowercase();
-    if s.is_empty() {
-        return ".".to_string();
-    }
-    // `a\.` is relative (UF-014)
-    if is_fully_qualified(&s) { s } else { s + "." }
+    canonical_name(s.trim())
 }

@@ -9,6 +9,7 @@
 //! escapes (UF-014), so they are printable ASCII.
 
 mod builder;
+mod canonical;
 mod edns;
 mod error;
 mod escape;
@@ -22,6 +23,7 @@ mod rdata_svcb;
 mod typebitmap;
 
 pub use builder::{Builder, compare_bytes};
+pub(crate) use canonical::{canonical_labels, canonical_name};
 pub use edns::{
     DEFAULT_UDP_PAYLOAD_SIZE, EDNS_OPTION_CHAIN, EDNS_OPTION_CLIENT_SUBNET, EDNS_OPTION_COOKIE,
     EDNS_OPTION_NSID, EDNS_OPTION_PADDING, Edns, EdnsOption, OPT_TYPE_CODE, decode_opt,

@@ -6,16 +6,12 @@ use super::ConfigError;
 use super::nsec3::Nsec3Chain;
 use crate::dnssec::{Nsec, Rrsig};
 use crate::types::{TYPE_DNAME, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_RRSIG};
-use crate::wire::{is_fully_qualified, split_labels};
+use crate::wire::{canonical_name, split_labels};
 use crate::zone::ResourceRecord;
 
-/// `name` in lower case and fully qualified.
+/// The canonical spelling of `name`, without the white space around it.
 pub(super) fn normalize(name: &str) -> String {
-    let mut n = name.trim().to_lowercase();
-    if !is_fully_qualified(&n) {
-        n.push('.');
-    }
-    n
+    canonical_name(name.trim())
 }
 
 /// The labels of `name`, left-most first; the root has none. An escaped

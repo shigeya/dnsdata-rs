@@ -7,8 +7,7 @@ use crate::types::{
     CLASS_IN, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_NSEC3PARAM, TYPE_RRSIG, TYPE_SOA,
     rr_type_name,
 };
-use crate::wire::split_labels;
-use crate::zone::text::go_to_lower;
+use crate::wire::{canonical_labels, canonical_name};
 use crate::zone::{Registry, ResourceRecord, Zone};
 
 /// The TTL of DNSKEY and NSEC records when the zone has no SOA to derive
@@ -23,13 +22,10 @@ pub(super) fn is_generated_type(t: u16) -> bool {
     matches!(t, TYPE_RRSIG | TYPE_NSEC | TYPE_NSEC3 | TYPE_NSEC3PARAM)
 }
 
-/// The labels of `name`, lower-cased, right-most last; the root has none.
-/// An escaped dot stays in its label (UF-014).
+/// The labels of `name`'s canonical spelling, right-most last; the root
+/// has none. An escaped dot stays in its label (UF-014).
 pub(super) fn labels_of(name: &str) -> Vec<String> {
-    split_labels(&go_to_lower(name))
-        .into_iter()
-        .map(str::to_owned)
-        .collect()
+    canonical_labels(name)
 }
 
 /// Whether `name` equals `ancestor` or is a descendant of it.
@@ -78,7 +74,7 @@ impl ZoneView {
                     rr.label
                 )));
             }
-            let present = v.types.entry(go_to_lower(&rr.label)).or_insert_with(|| {
+            let present = v.types.entry(canonical_name(&rr.label)).or_insert_with(|| {
                 v.owners.push(rr.label.clone());
                 Vec::new()
             });
@@ -108,7 +104,7 @@ impl ZoneView {
     /// The types at `owner`.
     pub(super) fn types_at(&self, owner: &str) -> &[u16] {
         self.types
-            .get(&go_to_lower(owner))
+            .get(&canonical_name(owner))
             .map_or(&[], Vec::as_slice)
     }
 

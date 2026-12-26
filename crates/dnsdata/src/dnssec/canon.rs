@@ -3,33 +3,15 @@
 
 use super::Error;
 use super::error::presentation;
-use crate::wire::{split_labels, trim_final_dot};
-use crate::zone::text::{go_to_lower, is_digits, parse_decimal, take_token};
+use crate::wire::{canonical_labels, canonical_name};
+use crate::zone::text::{is_digits, parse_decimal, take_token};
 
-/// Whether `a` and `b` are the same name in DNSSEC canonical order:
-/// equal ignoring case and an optional trailing dot. Case is folded as
-/// Go's `strings.EqualFold` does (simple folding: `ſ` equals `s`, the
-/// Kelvin sign equals `k`).
+/// Whether `a` and `b` are the same name: equal in their canonical wire
+/// form (RFC 4034 §6.2), whatever the case of their ASCII letters, the
+/// escapes and the final dot. [`crate::zone::Zone`] keeps its RRsets apart
+/// by the same rule.
 pub fn equal_canonical_names(a: &str, b: &str) -> bool {
-    let (a, b) = (trim_root(a), trim_root(b));
-    a.chars().map(fold).eq(b.chars().map(fold))
-}
-
-/// One character case-folded: its simple upper case, then that
-/// character's simple lower case. A mapping to several characters keeps
-/// the character, as Go's `unicode.ToUpper` / `ToLower` do.
-fn fold(c: char) -> char {
-    let upper = simple(c.to_uppercase(), c);
-    simple(upper.to_lowercase(), upper)
-}
-
-/// The single character of a case mapping, or `fallback` when it maps
-/// to several.
-fn simple(mut mapped: impl Iterator<Item = char>, fallback: char) -> char {
-    match (mapped.next(), mapped.next()) {
-        (Some(m), None) => m,
-        _ => fallback,
-    }
+    a == b || canonical_name(a) == canonical_name(b)
 }
 
 /// The number of labels in `name`, the root not counted: 2 for
@@ -78,20 +60,6 @@ pub(super) fn signer_contains(name: &str, signer: &str, labels: u8) -> bool {
     l >= m || (n == m && l + 1 == m && signer[0] == "*")
 }
 
-/// `name` without a final dot that is not escaped (UF-014).
-fn trim_root(name: &str) -> &str {
-    trim_final_dot(name)
-}
-
-/// The labels of `name`, lower-cased, left-most first, split at the dots
-/// that are not escaped ([`split_labels`], UF-014); none for the root.
-fn canonical_labels(name: &str) -> Vec<String> {
-    split_labels(&go_to_lower(name))
-        .into_iter()
-        .map(str::to_owned)
-        .collect()
-}
-
 /// Splits a value of the form `^(\d+)\s+(\d+)\s+(\d+)\s+(.+)$` (DNSKEY
 /// and DS), already trimmed: three digit fields and the rest, which is
 /// not empty and holds no line feed (RE2's `.`).
@@ -131,9 +99,9 @@ mod tests {
         assert_eq!(last_n_labels("a.example.", 3), ".");
         assert!(equal_canonical_names("Example.COM.", "example.com"));
         assert!(!equal_canonical_names("example.com.", "example.net."));
-        // Go's EqualFold: long s and the Kelvin sign fold to s and k.
-        assert!(equal_canonical_names("\u{17f}.example.", "S.example"));
-        assert!(equal_canonical_names("\u{212a}.example.", "k.example."));
+        // Only ASCII letters fold (RFC 4343): not long s, nor the Kelvin sign.
+        assert!(!equal_canonical_names("\u{17f}.example.", "S.example"));
+        assert!(!equal_canonical_names("\u{212a}.example.", "k.example."));
         assert!(!equal_canonical_names("\u{130}.example.", "i.example."));
         assert!(!equal_canonical_names("a.example.", "a.example.x"));
     }

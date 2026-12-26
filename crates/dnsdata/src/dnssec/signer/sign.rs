@@ -14,8 +14,7 @@ use crate::types::{
     CLASS_IN, TYPE_DNSKEY, TYPE_DS, TYPE_NSEC, TYPE_NSEC3, TYPE_NSEC3PARAM, TYPE_RRSIG,
     rr_type_name,
 };
-use crate::wire::is_fully_qualified;
-use crate::zone::text::go_to_lower;
+use crate::wire::{canonical_name, is_fully_qualified};
 use crate::zone::{ResourceRecord, Zone};
 
 /// Controls [`sign_zone`].
@@ -181,7 +180,7 @@ fn sign_rrsets(
     };
     let no_types = Vec::new();
     for owner in v.owners.iter().filter(|o| !v.is_occluded(o)) {
-        let key = go_to_lower(owner);
+        let key = canonical_name(owner);
         let cut = v.is_cut(owner);
         let at_chain = chain.get(&key).unwrap_or(&no_types);
         for &t in v.types_at(owner).iter().chain(at_chain) {
@@ -192,15 +191,15 @@ fn sign_rrsets(
         }
     }
     for owner in &chain_owners {
-        for &t in chain.get(&go_to_lower(owner)).unwrap_or(&no_types) {
+        for &t in chain.get(&canonical_name(owner)).unwrap_or(&no_types) {
             sign(owner, t)?;
         }
     }
     Ok(sigs)
 }
 
-/// The NSEC / NSEC3 / NSEC3PARAM types in `z` by lower-cased owner, and
-/// in record order the owners that hold nothing else (the hashed NSEC3
+/// The NSEC / NSEC3 / NSEC3PARAM types in `z` by owner in canonical
+/// spelling, and in record order the owners that hold nothing else (the hashed NSEC3
 /// owners).
 fn chain_types_of(z: &Zone, v: &ZoneView) -> (HashMap<String, Vec<u16>>, Vec<String>) {
     let mut chain: HashMap<String, Vec<u16>> = HashMap::new();
@@ -209,7 +208,7 @@ fn chain_types_of(z: &Zone, v: &ZoneView) -> (HashMap<String, Vec<u16>>, Vec<Str
         if !matches!(rr.rr_type, TYPE_NSEC | TYPE_NSEC3 | TYPE_NSEC3PARAM) {
             continue;
         }
-        let key = go_to_lower(&rr.label);
+        let key = canonical_name(&rr.label);
         let present = chain.entry(key.clone()).or_insert_with(|| {
             if !v.types.contains_key(&key) {
                 chain_owners.push(rr.label.clone());

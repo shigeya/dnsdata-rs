@@ -9,8 +9,7 @@ use super::canon::number;
 use super::error::presentation;
 use super::nsec::{covers, covers_type, parse_types, proves_no_data, proves_no_ds};
 use crate::codec::hex_decode;
-use crate::wire::{Builder, domain_name_to_wire, encode_type_bitmap};
-use crate::zone::text::go_to_lower;
+use crate::wire::{Builder, canonical_name, domain_name_to_wire, encode_type_bitmap};
 use crate::zone::{self, RecordHandler};
 
 /// The one hash algorithm IANA defines for NSEC3 (SHA-1).
@@ -235,7 +234,7 @@ pub fn compute_nsec3_hash(
         h.update(salt);
         h.finalize().to_vec()
     };
-    let mut digest = round(&domain_name_to_wire(&go_to_lower(name))?);
+    let mut digest = round(&domain_name_to_wire(&canonical_name(name))?);
     for _ in 0..iterations {
         digest = round(&digest);
     }

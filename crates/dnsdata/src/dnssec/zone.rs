@@ -197,7 +197,9 @@ impl Zone {
     /// RDATA without the signature, then `owner + type + class + original
     /// TTL + RDATA` of each member of the RRset in canonical order,
     /// duplicates dropped (§6.3). `Ok(None)` when there is no RRset
-    /// (`name`, `type_covered`): the signature cannot verify.
+    /// (`name`, `type_covered`), or its records are of more than one class
+    /// (an RRset has one, RFC 2181 §5, which the signature covers): the
+    /// signature cannot verify.
     ///
     /// When the RRSIG's label count is below that of `name`, the answer
     /// was expanded from a wildcard (RFC 4035 §5.3.2), and the owner
@@ -212,6 +214,9 @@ impl Zone {
         let Some(first) = rrset.first() else {
             return Ok(None);
         };
+        if rrset.iter().any(|rr| rr.class != first.class) {
+            return Ok(None);
+        }
         let labels = usize::from(rrsig.labels);
         let owner = if labels < label_count(name) {
             format!("*.{}", last_n_labels(name, labels))

@@ -41,6 +41,9 @@ mod denial_opt_out;
 /// dnsdata-go `denial_proof_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/denial_proof.rs"]
 mod denial_proof;
+/// dnsdata-go `key_identity_test.go`, over a hierarchy of its own.
+#[path = "resolver_memory_signed/key_identity.rs"]
+mod key_identity;
 /// dnsdata-go `signer_containment_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/signer_containment.rs"]
 mod signer_containment;
