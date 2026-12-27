@@ -4,7 +4,7 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.22.0] — 2026-12-27
 
 A security release, together with dnsdata-go and dnsdata-js: DNS responses
 made for the purpose could keep a CPU busy for seconds, or for minutes, in
