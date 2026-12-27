@@ -6,7 +6,7 @@ use std::sync::Arc;
 use super::key_identity::{Edit, Edited, record};
 use super::*;
 use dnsdata::types::{TYPE_DS, TYPE_NSEC3};
-use dnsdata::verifier::{CutDiscovery, MAX_ALIAS_HOPS};
+use dnsdata::verifier::{CutDiscovery, MAX_ALIAS_HOPS, VerifierBuilder};
 
 /// The largest number of NSEC3 hashes one validation computes.
 const MAX_HASHES: usize = 3000;
@@ -29,7 +29,7 @@ pub fn prepending(extra: Vec<ResourceRecord>) -> Edit {
     Box::new(move |records, _| [extra.clone(), records].concat())
 }
 
-fn appending(extra: Vec<ResourceRecord>) -> Edit {
+pub fn appending(extra: Vec<ResourceRecord>) -> Edit {
     Box::new(move |records, _| [records, extra.clone()].concat())
 }
 
@@ -39,14 +39,21 @@ pub fn limit_verifier(
     edits: Vec<(&str, u16, Edit)>,
     mode: CutDiscovery,
 ) -> Verifier {
+    limit_builder(h, edits, mode).build().expect("verifier")
+}
+
+/// The builder of [`limit_verifier`].
+pub fn limit_builder(
+    h: &Hierarchy,
+    edits: Vec<(&str, u16, Edit)>,
+    mode: CutDiscovery,
+) -> VerifierBuilder {
     let anchors = signer::root_anchors(std::slice::from_ref(&h.root_ksk)).expect("anchors");
     Verifier::builder()
         .resolver(Edited::new(&Arc::new(authority(h, &h.leaf)), edits))
         .trust_anchors(anchors)
         .clock(|| NOW)
         .cut_discovery(mode)
-        .build()
-        .expect("verifier")
 }
 
 /// What is asked, the answer the records are added to, the zone they are

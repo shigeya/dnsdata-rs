@@ -31,6 +31,7 @@ mod rrsig;
 mod sigcheck;
 #[cfg(feature = "signer")]
 pub mod signer;
+mod verified_signatures;
 mod zone;
 
 pub use crate::zone::compare_canonical_names;
@@ -47,4 +48,5 @@ pub use nsec::{Nsec, decode_bitmap};
 pub use nsec3::{NSEC3_HASH_SHA1, Nsec3, Nsec3Param, compute_nsec3_hash, owner_hash_from_name};
 pub use rrsig::Rrsig;
 pub use sigcheck::{SigResult, SigStatus, rrset_verified};
+pub use verified_signatures::VerifiedSignatures;
 pub use zone::{Clock, KeyVerifyMode, Zone};

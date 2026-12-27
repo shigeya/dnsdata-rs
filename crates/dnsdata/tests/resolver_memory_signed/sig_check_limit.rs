@@ -2,8 +2,11 @@
 //! signature checks one validation makes.
 
 use super::key_identity::{Edit, of_type};
-use super::nsec3_hash_limit::limit_verifier;
+use std::sync::Arc;
+
+use super::nsec3_hash_limit::{limit_builder, limit_verifier};
 use super::*;
+use dnsdata::dnssec::VerifiedSignatures;
 use dnsdata::types::{TYPE_DNSKEY, TYPE_DS, rr_type_name};
 use dnsdata::verifier::CutDiscovery;
 
@@ -95,11 +98,26 @@ const CASES: [Case; 11] = [
 #[test]
 fn checks_of_one_validation() {
     let h = build_hierarchy(None);
+    // The signatures remembered are those of all the cases before.
+    let remembered = Arc::new(VerifiedSignatures::new());
     for (mode, ask, at, covered, own, within) in CASES {
-        for added in [MAX_SIG_CHECKS - own, MAX_SIG_CHECKS - own + 1] {
-            let what = format!("{mode:?} {ask:?}, {added} added at {at:?}");
+        let most = MAX_SIG_CHECKS - own;
+        for (added, is_shared) in [
+            (most, false),
+            (most, true),
+            (most + 1, false),
+            (most + 1, true),
+        ] {
+            let what = format!("{mode:?} {ask:?}, {added} added at {at:?}, shared: {is_shared}");
             let edits = vec![(at.0, at.1, with_bad_sigs(covered, added))];
-            let v = limit_verifier(&h, edits, mode);
+            let v = if is_shared {
+                limit_builder(&h, edits, mode)
+                    .verified_signatures(Arc::clone(&remembered))
+                    .build()
+                    .expect("verifier")
+            } else {
+                limit_verifier(&h, edits, mode)
+            };
             let res = validate(&v, ask.0, ask.1);
             if own + added > MAX_SIG_CHECKS {
                 assert_beyond_limit(&res, &what);
@@ -117,7 +135,7 @@ fn checks_of_one_validation() {
 
 /// The DNSKEY records of `n` keys with the key tag of `key`, whose octets
 /// they have in another order: the tag is a sum of 16-bit words.
-fn same_tag_keys(key: &Key, n: usize) -> String {
+pub fn same_tag_keys(key: &Key, n: usize) -> String {
     let data = key.public_key();
     let pairs = (0..data.len())
         .step_by(2)

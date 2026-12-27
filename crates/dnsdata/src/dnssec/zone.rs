@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use super::canon::{equal_canonical_names, label_count, last_n_labels};
 use super::ds::supports_digest_type;
-use super::{Dnskey, Ds, Error, Rrsig};
+use super::{Dnskey, Ds, Error, Rrsig, VerifiedSignatures};
 use crate::types::{self, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
 use crate::wire::{Builder, domain_name_to_wire};
 use crate::zone::{self, RecordHandler, Registry, ResourceRecord};
@@ -48,6 +48,7 @@ pub struct Zone {
     parent: Option<Arc<Zone>>,
     trusted: Vec<Dnskey>,
     clock: Option<Clock>,
+    verified: Option<Arc<VerifiedSignatures>>,
     registry: Registry,
     serial: u64,
 }
@@ -97,17 +98,31 @@ impl Zone {
             parent: None,
             trusted: Vec::new(),
             clock: None,
+            verified: None,
             registry,
             serial: 0,
         }
     }
 
-    /// An empty zone with the registry and the clock of this one.
+    /// An empty zone with the registry, the clock and the signatures
+    /// remembered of this one.
     pub(crate) fn empty_like(&self) -> Self {
         Self {
             clock: self.clock.clone(),
+            verified: self.verified.clone(),
             ..Self::with_registry(self.registry.clone())
         }
+    }
+
+    /// Makes the RRSIG checks remember in `verified` the signatures that
+    /// verify, and skip the public-key computation for those it holds
+    /// already. With `None` (the default) every signature is computed.
+    pub(crate) fn set_verified_signatures(&mut self, verified: Option<Arc<VerifiedSignatures>>) {
+        self.verified = verified;
+    }
+
+    pub(super) fn verified_signatures(&self) -> Option<&VerifiedSignatures> {
+        self.verified.as_deref()
     }
 
     /// The number that tells the zones of one validation apart, 0 when none

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use super::events::{StepEvent, StepHandler};
 use super::sig_checks::SigChecker;
 use super::{Cache, CutDiscovery, Error, Resolver};
-use crate::dnssec::{Clock, RootAnchors, Zone, builtin_root_anchors};
+use crate::dnssec::{Clock, RootAnchors, VerifiedSignatures, Zone, builtin_root_anchors};
 use crate::zone::Registry;
 
 /// The chain-of-trust walker. Build one with [`Verifier::builder`].
@@ -20,6 +20,7 @@ pub struct Verifier {
     pub(super) anchors: RootAnchors,
     pub(super) clock: Clock,
     pub(super) cache: Option<Arc<dyn Cache>>,
+    verified_signatures: Option<Arc<VerifiedSignatures>>,
     pub(super) registry: Registry,
     pub(super) on_step: Option<StepHandler>,
     pub(super) cut_discovery: CutDiscovery,
@@ -30,6 +31,7 @@ impl fmt::Debug for Verifier {
         f.debug_struct("Verifier")
             .field("anchors", &self.anchors)
             .field("has_cache", &self.cache.is_some())
+            .field("verified_signatures", &self.verified_signatures)
             .field("registry", &self.registry)
             .field("has_step_handler", &self.on_step.is_some())
             .field("cut_discovery", &self.cut_discovery)
@@ -45,12 +47,14 @@ impl Verifier {
 
     /// An empty zone whose RRSIG checks use the verifier's clock
     /// (RFC 4035 §5.3.1: a signature outside its validity window does
-    /// not verify) and whose handlers come from the verifier's registry,
-    /// for the validation whose checks `sigs` makes.
+    /// not verify) and the signatures it remembers, and whose handlers come
+    /// from the verifier's registry, for the validation whose checks `sigs`
+    /// makes.
     pub(super) fn new_zone(&self, sigs: &mut SigChecker) -> Zone {
         let mut z = Zone::with_registry(self.registry.clone());
         z.set_serial(sigs.next_serial());
         z.set_clock(Some(Arc::clone(&self.clock)));
+        z.set_verified_signatures(self.verified_signatures.clone());
         z
     }
 }
@@ -62,6 +66,7 @@ pub struct VerifierBuilder {
     anchors: Option<RootAnchors>,
     clock: Option<Clock>,
     cache: Option<Arc<dyn Cache>>,
+    verified_signatures: Option<Arc<VerifiedSignatures>>,
     registry: Option<Registry>,
     zone_handlers: bool,
     on_step: Option<StepHandler>,
@@ -95,6 +100,23 @@ impl VerifierBuilder {
     /// validations (and verifiers) that hold the same `Arc`.
     pub fn cache(mut self, cache: Arc<dyn Cache>) -> Self {
         self.cache = Some(cache);
+        self
+    }
+
+    /// Remembers in `s` the signatures that verify, and skips the public-key
+    /// computation for those it holds already, from an earlier validation or
+    /// from another verifier. Use it to validate a number of names one after
+    /// another: each chain starts at the root, so they share many
+    /// signatures. The caller decides how long `s` is used, by creating and
+    /// dropping it, as with [`VerifierBuilder::cache`].
+    ///
+    /// Only the time differs: a validation gives the same result, whatever
+    /// `s` holds. The validity window of each signature, the keys and the DS
+    /// records are checked each time ([`VerifiedSignatures`]), and a
+    /// signature found in `s` counts toward the limit on signature checks as
+    /// the others do.
+    pub fn verified_signatures(mut self, s: Arc<VerifiedSignatures>) -> Self {
+        self.verified_signatures = Some(s);
         self
     }
 
@@ -164,6 +186,7 @@ impl VerifierBuilder {
             anchors: self.anchors.unwrap_or_else(builtin_root_anchors),
             clock,
             cache: self.cache,
+            verified_signatures: self.verified_signatures,
             registry,
             on_step: self.on_step,
             cut_discovery: self.cut_discovery,

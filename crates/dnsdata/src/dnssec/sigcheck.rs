@@ -5,6 +5,7 @@ use std::fmt;
 
 use super::canon::signer_contains;
 use super::error::join;
+use super::verified_signatures::verify_with;
 use super::{Dnskey, Error, KeyVerifyMode, Rrsig, Zone};
 
 /// The outcome of checking one RRSIG ([`Zone::check_rrsig`]). Its string
@@ -139,7 +140,10 @@ impl Zone {
         match digest_target() {
             Err(e) => (SigStatus::Invalid, Some(e)),
             Ok(None) => (SigStatus::Invalid, None),
-            Ok(Some(target)) => verify_with_any(&keys, &target, &rrsig.signature),
+            Ok(Some(target)) => verify_with_any(
+                &keys,
+                verify_with(self.verified_signatures(), &target, &rrsig.signature),
+            ),
         }
     }
 
@@ -244,12 +248,15 @@ impl Zone {
     }
 }
 
-/// Checks `signature` over `data` under each key in turn: verified as
+/// Checks a signature under each key in turn with `verify`: verified as
 /// soon as one verifies, otherwise the status and error of the first.
-fn verify_with_any(keys: &[Dnskey], data: &[u8], signature: &[u8]) -> (SigStatus, Option<Error>) {
+fn verify_with_any(
+    keys: &[Dnskey],
+    verify: impl Fn(&Dnskey) -> Result<bool, Error>,
+) -> (SigStatus, Option<Error>) {
     let mut first = None;
     for k in keys {
-        let outcome = k.verify(data, signature);
+        let outcome = verify(k);
         if outcome == Ok(true) {
             return (SigStatus::Verified, None);
         }
