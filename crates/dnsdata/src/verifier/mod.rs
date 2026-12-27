@@ -69,6 +69,7 @@ mod events;
 mod leaf_negative;
 mod negative;
 mod negative_soa;
+mod nsec3_hashes;
 mod reason;
 mod resolver;
 mod result;

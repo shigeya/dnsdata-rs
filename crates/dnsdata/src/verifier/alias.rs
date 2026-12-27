@@ -3,6 +3,7 @@
 use super::chain::{HopOutcome, normalize_qname};
 use super::leaf_negative::{ancestors_of, canon_labels_trim};
 use super::negative_soa::min_ttl;
+use super::nsec3_hashes::Nsec3Hashes;
 use super::reason::bogus_outcome;
 use super::signed::{signed_rdata, verified_sigs};
 use super::{
@@ -46,6 +47,7 @@ impl Verifier {
         zone_name: &str,
         qname: &str,
         result: &mut ValidationResult,
+        hashes: &mut Nsec3Hashes,
     ) -> Result<Option<HopOutcome>, Error> {
         let rrset = zone.find_rr_set(qname, TYPE_CNAME);
         let (Some(first), Some(ttl)) = (rrset.first(), min_ttl(rrset)) else {
@@ -76,7 +78,8 @@ impl Verifier {
             )));
         }
         let rrset = (qname, TYPE_CNAME);
-        let wildcard = match self.proven_wildcard(zone, zone_name, rrset, check.sigs, result) {
+        let proven = self.proven_wildcard(zone, zone_name, rrset, check.sigs, result, hashes);
+        let wildcard = match proven {
             Ok(wildcard) => wildcard,
             Err(failed) => return Ok(Some(*failed)),
         };
@@ -101,6 +104,7 @@ impl Verifier {
         zone_name: &str,
         qname: &str,
         result: &mut ValidationResult,
+        hashes: &mut Nsec3Hashes,
     ) -> Result<Option<HopOutcome>, Error> {
         for anc in ancestors_of(qname) {
             if equal_canonical_names(&anc, qname) {
@@ -135,7 +139,8 @@ impl Verifier {
                 )));
             }
             let rrset = (anc.as_str(), TYPE_DNAME);
-            let wildcard = match self.proven_wildcard(zone, zone_name, rrset, check.sigs, result) {
+            let proven = self.proven_wildcard(zone, zone_name, rrset, check.sigs, result, hashes);
+            let wildcard = match proven {
                 Ok(wildcard) => wildcard,
                 Err(failed) => return Ok(Some(*failed)),
             };

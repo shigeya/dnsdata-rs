@@ -2,7 +2,8 @@
 
 use super::chain::HopOutcome;
 use super::leaf_negative::{find_covering_nsec3, wildcard_at};
-use super::negative::{Denial, nsec_candidates, nsec3_candidates, verifies};
+use super::negative::{Denial, nsec_candidates, verifies};
+use super::nsec3_hashes::Nsec3Hashes;
 use super::reason::bogus_outcome;
 use super::{ReasonCode, SigCheck, ValidationResult, Verifier, WildcardInfo};
 use crate::dnssec::{KeyVerifyMode, SigStatus, Zone, last_n_labels, rrsig_label_count};
@@ -28,11 +29,12 @@ impl Verifier {
         (owner, rrtype): (&str, u16),
         sigs: Vec<SigCheck>,
         result: &mut ValidationResult,
+        hashes: &mut Nsec3Hashes,
     ) -> Result<Option<WildcardInfo>, Box<HopOutcome>> {
         let wildcard = detect_wildcard(z, zone_name, owner, rrtype);
         let proof = wildcard
             .as_ref()
-            .and_then(|wc| prove_qname_non_existence(z, zone_name, &wc.next_closer));
+            .and_then(|wc| prove_qname_non_existence(z, zone_name, &wc.next_closer, hashes));
         let proof_reason = match proof {
             Some(Denial {
                 span: Some(span), ..
@@ -111,6 +113,7 @@ pub(super) fn prove_qname_non_existence(
     z: &Zone,
     zone_name: &str,
     next_closer: &str,
+    hashes: &mut Nsec3Hashes,
 ) -> Option<Denial> {
     if let Some(c) = nsec_candidates(z).into_iter().find(|c| {
         c.covers(zone_name, next_closer)
@@ -122,8 +125,8 @@ pub(super) fn prove_qname_non_existence(
             span: None,
         });
     }
-    let candidates = nsec3_candidates(z);
-    let cover = find_covering_nsec3(z, zone_name, &candidates, next_closer)?;
+    let nsec3s = hashes.nsec3s_of(z);
+    let cover = find_covering_nsec3(z, zone_name, &nsec3s, next_closer)?;
     Some(Denial {
         reason: format!(
             "NSEC3 at {} covers hash of next-closer {next_closer}",

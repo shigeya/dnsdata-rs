@@ -24,13 +24,16 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   with it alone is Bogus (`no-matching-key`) (dnsdata-go UF-025). Only a
   key in a DNSKEY RRset that itself verified was affected, so this could
   not be used without the zone's keys.
-- An NSEC3 record could make the verifier hash each name up to 65,535
-  times, so one response could keep a CPU busy for seconds or more. An
-  NSEC3 with more than 50 iterations is now not used in a proof (RFC 9276
-  §3.2; zones should use 0) (dnsdata-go UF-026). In a zone with more, a
-  denial or a wildcard answer is Indeterminate or Bogus, and so is an
-  answer from an unsigned zone delegated from it; other signed answers
-  stay Secure.
+- The NSEC3 records of a response could keep a CPU busy for seconds or
+  more: before a signature was checked, the verifier hashed every ancestor
+  of the name for each of them, up to 65,535 times over. Two limits now
+  apply (dnsdata-go UF-026). An NSEC3 with more than 50 iterations is not
+  used in a proof (RFC 9276 §3.2; zones should use 0): in a zone with more,
+  a denial or a wildcard answer is Indeterminate or Bogus, and so is an
+  answer from an unsigned zone delegated from it; other signed answers stay
+  Secure. And one `validate` computes at most 1,500 NSEC3 hashes, more than
+  the answers of signed zones need; past that it uses no NSEC3 in a proof,
+  with the same outcomes.
 
 ### Changed
 

@@ -3,9 +3,9 @@
 use std::fmt;
 
 use super::negative::{
-    Denial, Nsec3Candidate, NsecCandidate, OptOutSpan, denies_below, nsec_candidates,
-    nsec3_candidates, verifies,
+    Denial, Nsec3Candidate, NsecCandidate, OptOutSpan, denies_below, nsec_candidates, verifies,
 };
+use super::nsec3_hashes::{Nsec3Hashes, Nsec3Set};
 use crate::dnssec::{Zone, equal_canonical_names};
 use crate::types::{TYPE_NSEC, TYPE_NSEC3, rr_type_name};
 use crate::wire::canonical_labels;
@@ -27,19 +27,30 @@ use crate::wire::canonical_labels;
 /// Every record used must verify under the keys of `z`, the zone named
 /// `zone_name`, by an RRSIG whose signer is `zone_name` ([`verifies`]).
 /// The [`Denial`] names the records of the proof.
-pub(super) fn prove_no_data(z: &Zone, zone_name: &str, qname: &str, qtype: u16) -> Option<Denial> {
+pub(super) fn prove_no_data(
+    z: &Zone,
+    zone_name: &str,
+    qname: &str,
+    qtype: u16,
+    hashes: &mut Nsec3Hashes,
+) -> Option<Denial> {
     prove_no_data_with_nsec(z, zone_name, qname, qtype)
         .map(|reason| Denial { reason, span: None })
-        .or_else(|| prove_no_data_with_nsec3(z, zone_name, qname, qtype))
+        .or_else(|| prove_no_data_with_nsec3(z, zone_name, qname, qtype, hashes))
 }
 
 /// Proves from `z` that `qname` does not exist: a record covering it,
 /// and one covering (or matching without the type) the wildcard at the
 /// closest encloser, so that no wildcard could have answered.
-pub(super) fn prove_nx_domain(z: &Zone, zone_name: &str, qname: &str) -> Option<Denial> {
+pub(super) fn prove_nx_domain(
+    z: &Zone,
+    zone_name: &str,
+    qname: &str,
+    hashes: &mut Nsec3Hashes,
+) -> Option<Denial> {
     prove_nx_domain_with_nsec(z, zone_name, qname)
         .map(|reason| Denial { reason, span: None })
-        .or_else(|| prove_nx_domain_with_nsec3(z, zone_name, qname))
+        .or_else(|| prove_nx_domain_with_nsec3(z, zone_name, qname, hashes))
 }
 
 // --- NSEC ------------------------------------------------------------------
@@ -135,13 +146,21 @@ fn closest_encloser_nsec(qname: &str, owner: &str, next: &str) -> Option<String>
 
 // --- NSEC3 -----------------------------------------------------------------
 
-fn prove_no_data_with_nsec3(z: &Zone, zone_name: &str, qname: &str, qtype: u16) -> Option<Denial> {
-    let candidates = nsec3_candidates(z);
+fn prove_no_data_with_nsec3(
+    z: &Zone,
+    zone_name: &str,
+    qname: &str,
+    qtype: u16,
+    hashes: &mut Nsec3Hashes,
+) -> Option<Denial> {
+    let nsec3s = hashes.nsec3s_of(z);
     let type_name = rr_type_name(qtype);
-    if let Some(c) = candidates
-        .iter()
-        .find(|c| nsec3_matches(z, zone_name, c, qname) && c.denies_type(zone_name, qname, qtype))
-    {
+    let find_denial = |name: &str| {
+        nsec3s.matching(name).into_iter().find(|c| {
+            c.denies_type(zone_name, name, qtype) && verifies(z, zone_name, &c.owner, TYPE_NSEC3)
+        })
+    };
+    if let Some(c) = find_denial(qname) {
         return Some(Denial {
             reason: format!(
                 "NSEC3 at {} asserts qname exists without {type_name}",
@@ -153,11 +172,9 @@ fn prove_no_data_with_nsec3(z: &Zone, zone_name: &str, qname: &str, qtype: u16) 
 
     // Wildcard NODATA (RFC 5155 §8.7): the closest-encloser proof and an
     // NSEC3 matching *.<ce> whose bitmap lacks qtype.
-    let proof = closest_encloser_proof_nsec3(z, zone_name, &candidates, qname)?;
+    let proof = closest_encloser_proof_nsec3(z, zone_name, &nsec3s, qname)?;
     let wildcard = wildcard_at(&proof.ce);
-    let c = candidates.iter().find(|c| {
-        nsec3_matches(z, zone_name, c, &wildcard) && c.denies_type(zone_name, &wildcard, qtype)
-    })?;
+    let c = find_denial(&wildcard)?;
     Some(Denial {
         reason: format!(
             "{proof}; NSEC3 at {} asserts wildcard {wildcard} exists without {type_name}",
@@ -170,11 +187,16 @@ fn prove_no_data_with_nsec3(z: &Zone, zone_name: &str, qname: &str, qtype: u16) 
 /// The three-record closest-encloser proof of RFC 5155 §8.4: a match for
 /// the closest encloser, a cover for the next closer and a cover for the
 /// wildcard.
-fn prove_nx_domain_with_nsec3(z: &Zone, zone_name: &str, qname: &str) -> Option<Denial> {
-    let candidates = nsec3_candidates(z);
-    let proof = closest_encloser_proof_nsec3(z, zone_name, &candidates, qname)?;
+fn prove_nx_domain_with_nsec3(
+    z: &Zone,
+    zone_name: &str,
+    qname: &str,
+    hashes: &mut Nsec3Hashes,
+) -> Option<Denial> {
+    let nsec3s = hashes.nsec3s_of(z);
+    let proof = closest_encloser_proof_nsec3(z, zone_name, &nsec3s, qname)?;
     let wildcard = wildcard_at(&proof.ce);
-    let owner = &find_covering_nsec3(z, zone_name, &candidates, &wildcard)?.owner;
+    let owner = &find_covering_nsec3(z, zone_name, &nsec3s, &wildcard)?.owner;
     Some(Denial {
         reason: format!("{proof}; {owner} covers wildcard {wildcard}"),
         span: proof.span,
@@ -211,20 +233,21 @@ impl fmt::Display for Nsec3CeProof {
 pub(super) fn closest_encloser_proof_nsec3(
     z: &Zone,
     zone_name: &str,
-    candidates: &[Nsec3Candidate],
+    nsec3s: &Nsec3Set<'_>,
     qname: &str,
 ) -> Option<Nsec3CeProof> {
     let (ce, matching) = ancestors_of(qname).into_iter().find_map(|a| {
-        candidates
-            .iter()
-            .find(|c| nsec3_matches(z, zone_name, c, &a))
+        nsec3s
+            .matching(&a)
+            .into_iter()
+            .find(|c| verifies(z, zone_name, &c.owner, TYPE_NSEC3))
             .map(|c| (a, c))
     })?;
     if equal_canonical_names(&ce, qname) || !denies_below(&matching.nsec3, zone_name, &ce) {
         return None;
     }
     let nc = next_closer_name(qname, &ce)?;
-    let cover = find_covering_nsec3(z, zone_name, candidates, &nc)?;
+    let cover = find_covering_nsec3(z, zone_name, nsec3s, &nc)?;
     Some(Nsec3CeProof {
         ce,
         ce_owner: matching.owner.clone(),
@@ -234,25 +257,18 @@ pub(super) fn closest_encloser_proof_nsec3(
     })
 }
 
-/// Whether `c`'s owner hash is H(`name`) under its parameters and `c`
-/// verifies under the keys of `z`, the zone named `zone_name`.
-fn nsec3_matches(z: &Zone, zone_name: &str, c: &Nsec3Candidate, name: &str) -> bool {
-    c.hash_of(name).is_some_and(|h| h == c.owner_hash)
-        && verifies(z, zone_name, &c.owner, TYPE_NSEC3)
-}
-
 /// The NSEC3 that covers H(`target`) and verifies under the keys of `z`,
 /// the zone named `zone_name`. One without the Opt-Out flag, which proves
 /// `target` absent, goes before one with it.
 pub(super) fn find_covering_nsec3<'a>(
     z: &Zone,
     zone_name: &str,
-    candidates: &'a [Nsec3Candidate],
+    nsec3s: &'a Nsec3Set<'_>,
     target: &str,
 ) -> Option<&'a Nsec3Candidate> {
     let mut opt_out = None;
-    for c in candidates {
-        if !c.covers(target) || !verifies(z, zone_name, &c.owner, TYPE_NSEC3) {
+    for c in nsec3s.covering(target) {
+        if !verifies(z, zone_name, &c.owner, TYPE_NSEC3) {
             continue;
         }
         if !c.nsec3.has_opt_out() {

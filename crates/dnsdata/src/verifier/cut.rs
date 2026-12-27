@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use super::chain::normalize_qname;
 use super::events::StepKind;
 use super::leaf_negative::ancestors_of;
+use super::nsec3_hashes::Nsec3Hashes;
 use super::{Error, Verifier};
 use crate::dnssec::{Rrsig, equal_canonical_names};
 use crate::types::{TYPE_CNAME, TYPE_DNAME, TYPE_DS, TYPE_RRSIG, TYPE_SOA};
@@ -79,27 +80,33 @@ impl CutFallback {
     }
 }
 
-/// The records of the lookups made during one validation, so that a name
-/// asked for while finding the cuts is not asked for again when the chain
-/// is verified. Unlike a [`Cache`](super::Cache) it lives only for the
-/// call. It holds nothing (and remembers nothing) with
-/// [`CutDiscovery::Label`].
-pub(super) struct Memo(Option<HashMap<(String, u16), Vec<ResourceRecord>>>);
+/// What one validation keeps to itself. Unlike a [`Cache`](super::Cache) it
+/// lives only for the call.
+pub(super) struct Memo {
+    /// The records of the lookups made, so that a name asked for while
+    /// finding the cuts is not asked for again when the chain is verified;
+    /// `None` with [`CutDiscovery::Label`].
+    lookups: Option<HashMap<(String, u16), Vec<ResourceRecord>>>,
+    pub(super) nsec3_hashes: Nsec3Hashes,
+}
 
 impl Memo {
     pub(super) fn new(mode: CutDiscovery) -> Self {
-        Self((mode == CutDiscovery::Signer).then(HashMap::new))
+        Self {
+            lookups: (mode == CutDiscovery::Signer).then(HashMap::new),
+            nsec3_hashes: Nsec3Hashes::default(),
+        }
     }
 
     pub(super) fn recall(&self, name: &str, qtype: u16) -> Option<Vec<ResourceRecord>> {
-        self.0
+        self.lookups
             .as_ref()?
             .get(&(normalize_qname(name), qtype))
             .cloned()
     }
 
     pub(super) fn remember(&mut self, name: &str, qtype: u16, records: &[ResourceRecord]) {
-        if let Some(m) = &mut self.0 {
+        if let Some(m) = &mut self.lookups {
             m.insert((normalize_qname(name), qtype), records.to_vec());
         }
     }

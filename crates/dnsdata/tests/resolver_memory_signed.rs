@@ -53,6 +53,9 @@ mod denial_qtype;
 /// dnsdata-go `key_identity_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/key_identity.rs"]
 mod key_identity;
+/// dnsdata-go `nsec3_hash_limit_test.go`, over the hierarchy below.
+#[path = "resolver_memory_signed/nsec3_hash_limit.rs"]
+mod nsec3_hash_limit;
 /// Queries about the name itself (`query_type_test.go`).
 #[path = "resolver_memory_signed/query_type.rs"]
 mod query_type;

@@ -8,6 +8,7 @@ use super::cut::Memo;
 use super::events::StepKind;
 use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
 use super::negative::{Denial, handler_as, is_qtype_or_meta, prove_no_ds};
+use super::nsec3_hashes::Nsec3Hashes;
 use super::reason::bogus_outcome;
 use super::verdict::combine_verdicts;
 use super::{
@@ -211,27 +212,28 @@ impl Verifier {
         let records = self.fetch(qname, qtype, memo).await?;
         let added = apply_records(&records, Arc::make_mut(zone), qname, qtype, result);
         let z: &Zone = zone;
-        if by_signer && let Some(hop) = insecure_below(z, zone_name, qname, result) {
+        let hashes = &mut memo.nsec3_hashes;
+        if by_signer && let Some(hop) = insecure_below(z, zone_name, qname, result, hashes) {
             return Ok(hop);
         }
         if added > 0 {
-            return self.positive_leaf(z, zone_name, qname, qtype, result);
+            return self.positive_leaf(z, zone_name, qname, qtype, result, hashes);
         }
         // DNAME first: a DNAME answer also carries the CNAME synthesised
         // from it, which has no RRSIG of its own (RFC 6672 §5.3.1), so
         // trying the CNAME first would report the signed DNAME as Bogus.
-        if let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result)? {
+        if let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result, hashes)? {
             return Ok(hop);
         }
         if follows_cname(qtype)
-            && let Some(hop) = self.try_cname(z, zone_name, qname, result)?
+            && let Some(hop) = self.try_cname(z, zone_name, qname, result, hashes)?
         {
             return Ok(hop);
         }
-        if let Some(denial) = prove_no_data(z, zone_name, qname, qtype) {
+        if let Some(denial) = prove_no_data(z, zone_name, qname, qtype, hashes) {
             return Ok(self.denial_outcome(Verdict::SecureNoData, denial, z, zone_name));
         }
-        if let Some(denial) = prove_nx_domain(z, zone_name, qname) {
+        if let Some(denial) = prove_nx_domain(z, zone_name, qname, hashes) {
             return Ok(self.denial_outcome(Verdict::SecureNxDomain, denial, z, zone_name));
         }
         Ok(HopOutcome::default())
@@ -247,6 +249,7 @@ impl Verifier {
         qname: &str,
         qtype: u16,
         result: &mut ValidationResult,
+        hashes: &mut Nsec3Hashes,
     ) -> Result<HopOutcome, Error> {
         if qtype == TYPE_NSEC && holds_parent_nsec(z, qname) {
             return Ok(HopOutcome::default());
@@ -255,7 +258,7 @@ impl Verifier {
         if !check.ok {
             // The CNAME synthesised from a DNAME has no RRSIG.
             if qtype == TYPE_CNAME
-                && let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result)?
+                && let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result, hashes)?
             {
                 return Ok(hop);
             }
@@ -267,7 +270,8 @@ impl Verifier {
             ));
         }
         let rrset = (qname, qtype);
-        let wildcard = match self.proven_wildcard(z, zone_name, rrset, check.sigs, result) {
+        let proven = self.proven_wildcard(z, zone_name, rrset, check.sigs, result, hashes);
+        let wildcard = match proven {
             Ok(wildcard) => wildcard,
             Err(failed) => return Ok(*failed),
         };
@@ -291,8 +295,9 @@ impl Verifier {
         qname: &str,
         qtype: u16,
         result: &mut ValidationResult,
+        hashes: &mut Nsec3Hashes,
     ) -> Result<Option<HopOutcome>, Error> {
-        let hop = self.try_dname(z, zone_name, qname, result)?;
+        let hop = self.try_dname(z, zone_name, qname, result, hashes)?;
         Ok(hop.map(|hop| match hop.alias {
             Some(_) if qtype == TYPE_CNAME => HopOutcome::default(),
             _ => hop,
@@ -340,7 +345,8 @@ impl Verifier {
         // below), so this does not copy it.
         let ds_count = apply_records(&ds_records, Arc::make_mut(parent), child, TYPE_DS, result);
         if ds_count == 0 {
-            return Ok(no_ds_descent(parent, parent_name, child, result));
+            let hashes = &mut memo.nsec3_hashes;
+            return Ok(no_ds_descent(parent, parent_name, child, result, hashes));
         }
 
         let ds_check = self.check_rrset(
@@ -531,6 +537,7 @@ fn insecure_below(
     zone_name: &str,
     qname: &str,
     result: &mut ValidationResult,
+    hashes: &mut Nsec3Hashes,
 ) -> Option<HopOutcome> {
     let mut below = zone_name == ".";
     for name in descendant_zones(qname) {
@@ -538,7 +545,7 @@ fn insecure_below(
             below = equal_canonical_names(&name, zone_name);
             continue;
         }
-        if let Descent::Insecure(code) = no_ds_descent(zone, zone_name, &name, result) {
+        if let Descent::Insecure(code) = no_ds_descent(zone, zone_name, &name, result, hashes) {
             return Some(HopOutcome {
                 verdict: Verdict::Insecure,
                 insecure_at: name,
@@ -658,6 +665,7 @@ fn no_ds_descent(
     parent_name: &str,
     child: &str,
     result: &mut ValidationResult,
+    hashes: &mut Nsec3Hashes,
 ) -> Descent {
     // A name below a DNAME is never a zone cut (RFC 6672 §2.4), and the
     // denial records of the DNAME owner say nothing about it (RFC 6840
@@ -665,7 +673,7 @@ fn no_ds_descent(
     if below_dname(parent, child) {
         return Descent::NoCut;
     }
-    match prove_no_ds(parent, parent_name, child) {
+    match prove_no_ds(parent, parent_name, child, hashes) {
         Some((code, reason)) => {
             result.insecure_reason = reason;
             Descent::Insecure(code)

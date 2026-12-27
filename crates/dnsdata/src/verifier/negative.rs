@@ -3,10 +3,11 @@
 
 use super::chain::HopOutcome;
 use super::leaf_negative::{closest_encloser_proof_nsec3, is_strict_subdomain};
+use super::nsec3_hashes::{Nsec3Hashes, Nsec3Set};
 use super::{ReasonCode, Verdict};
 use crate::dnssec::{
-    KeyVerifyMode, Nsec, Nsec3, Zone, compute_nsec3_hash, equal_canonical_names,
-    owner_hash_from_name, rrsig_label_count,
+    KeyVerifyMode, NSEC3_HASH_SHA1, Nsec, Nsec3, Zone, equal_canonical_names, owner_hash_from_name,
+    rrsig_label_count,
 };
 use crate::types::{TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_SOA};
 use crate::zone::ResourceRecord;
@@ -31,12 +32,17 @@ pub(super) fn prove_no_ds(
     parent: &Zone,
     parent_name: &str,
     child: &str,
+    hashes: &mut Nsec3Hashes,
 ) -> Option<(ReasonCode, String)> {
-    prove_no_ds_with_nsec(parent, parent_name, child)
-        .or_else(|| prove_no_ds_with_nsec3(parent, parent_name, child))
+    if let Some(reason) = prove_no_ds_with_nsec(parent, parent_name, child) {
+        return Some((ReasonCode::NoDs, reason));
+    }
+    let nsec3s = hashes.nsec3s_of(parent);
+    prove_no_ds_with_nsec3(parent, parent_name, &nsec3s, child)
         .map(|reason| (ReasonCode::NoDs, reason))
         .or_else(|| {
-            prove_opt_out(parent, parent_name, child).map(|reason| (ReasonCode::OptOut, reason))
+            prove_opt_out(parent, parent_name, &nsec3s, child)
+                .map(|reason| (ReasonCode::OptOut, reason))
         })
 }
 
@@ -48,19 +54,29 @@ fn prove_no_ds_with_nsec(parent: &Zone, parent_name: &str, child: &str) -> Optio
         .map(|c| format!("NSEC at {} asserts NS without DS", c.owner))
 }
 
-fn prove_no_ds_with_nsec3(parent: &Zone, parent_name: &str, child: &str) -> Option<String> {
-    nsec3_candidates(parent)
-        .iter()
-        .filter(|c| c.hash_of(child).is_some_and(|h| h == c.owner_hash) && c.nsec3.proves_no_ds())
+fn prove_no_ds_with_nsec3(
+    parent: &Zone,
+    parent_name: &str,
+    nsec3s: &Nsec3Set<'_>,
+    child: &str,
+) -> Option<String> {
+    nsec3s
+        .matching(child)
+        .into_iter()
+        .filter(|c| c.nsec3.proves_no_ds())
         .find(|c| verifies(parent, parent_name, &c.owner, TYPE_NSEC3))
         .map(|c| format!("NSEC3 at {} (matching hash) asserts NS without DS", c.owner))
 }
 
 /// A closest encloser proof for `child` whose next closer name is in an
 /// Opt-Out span (RFC 5155 §8.6, §8.9).
-fn prove_opt_out(parent: &Zone, parent_name: &str, child: &str) -> Option<String> {
-    let candidates = nsec3_candidates(parent);
-    let proof = closest_encloser_proof_nsec3(parent, parent_name, &candidates, child)?;
+fn prove_opt_out(
+    parent: &Zone,
+    parent_name: &str,
+    nsec3s: &Nsec3Set<'_>,
+    child: &str,
+) -> Option<String> {
+    let proof = closest_encloser_proof_nsec3(parent, parent_name, nsec3s, child)?;
     proof.span.map(|span| span.reason())
 }
 
@@ -216,24 +232,6 @@ pub(super) struct Nsec3Candidate {
 }
 
 impl Nsec3Candidate {
-    /// H(`name`) under this record's parameters; `None` when it cannot
-    /// be computed.
-    pub(super) fn hash_of(&self, name: &str) -> Option<Vec<u8>> {
-        compute_nsec3_hash(
-            name,
-            self.nsec3.hash_algorithm,
-            self.nsec3.iterations,
-            &self.nsec3.salt,
-        )
-        .ok()
-    }
-
-    /// Whether the record's range covers H(`name`).
-    pub(super) fn covers(&self, name: &str) -> bool {
-        self.hash_of(name)
-            .is_some_and(|h| self.nsec3.covers_hash(&self.owner_hash, &h))
-    }
-
     /// The span the record, known to cover H(`next_closer`), stands for
     /// when it has the Opt-Out flag.
     pub(super) fn opt_out_span(&self, next_closer: &str) -> Option<OptOutSpan> {
@@ -261,13 +259,14 @@ const MAX_NSEC3_FLAGS: u8 = 1;
 /// The largest iterations value of an NSEC3 that is used in a proof. Each
 /// hash of a name costs that many rounds, and names are hashed before a
 /// signature is checked, so a response must not choose it freely
-/// (RFC 9276 §3.2; zones should use 0, §3.1).
+/// (RFC 9276 §3.2; zones should use 0, §3.1). How many hashes are computed
+/// is limited by [`Nsec3Hashes`].
 const MAX_NSEC3_ITERATIONS: u16 = 50;
 
 /// Every NSEC3 in `z` whose owner decodes as base32hex, in zone order
 /// (one that does not cannot take part in a proof), without those that
-/// have an unknown flag (RFC 5155 §8.2) or more iterations than
-/// [`MAX_NSEC3_ITERATIONS`].
+/// have an unknown hash algorithm or flag (RFC 5155 §8.1, §8.2) or more
+/// iterations than [`MAX_NSEC3_ITERATIONS`].
 pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
     z.all_records()
         .filter(|rr| rr.rr_type == TYPE_NSEC3)
@@ -276,7 +275,9 @@ pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
                 owner: rr.label.clone(),
                 owner_hash: owner_hash_from_name(&rr.label).ok()?,
                 nsec3: handler_as::<Nsec3>(z, rr).filter(|h| {
-                    h.flags <= MAX_NSEC3_FLAGS && h.iterations <= MAX_NSEC3_ITERATIONS
+                    h.hash_algorithm == NSEC3_HASH_SHA1
+                        && h.flags <= MAX_NSEC3_FLAGS
+                        && h.iterations <= MAX_NSEC3_ITERATIONS
                 })?,
             })
         })
