@@ -167,11 +167,16 @@ fn svcb_address_hints() {
         "20010db8000000000000000000000001"
     );
 
-    // Keys fold case as Go's strings.ToLower does (U+0130 to "i").
-    let dotted = Svcb::parse("1 . \u{130}pv4hint=192.0.2.1").expect("İpv4hint");
-    assert_eq!(dotted.params[0].key, SVC_KEY_IPV4HINT);
+    // The names of the keys are ASCII, in either case. U+0130 and U+212A
+    // have a lower case in ASCII (i, k) and are other letters.
+    let capitals = Svcb::parse("1 . IPv4Hint=192.0.2.1 KEY65400=abcd").expect("capitals");
+    assert_eq!(capitals.params[0].key, SVC_KEY_IPV4HINT);
+    assert_eq!(capitals.params[1].key, 65400);
 
     for bad in [
+        "1 . \u{130}pv4hint=192.0.2.1",
+        "1 . \u{212a}ey65400=abcd",
+        "1 . mandatory=\u{130}pv4hint ipv4hint=192.0.2.1",
         "1 . ipv4hint=2001:db8::1",
         "1 . ipv6hint=192.0.2.1",
         "1 . ipv6hint=::ffff:192.0.2.1",

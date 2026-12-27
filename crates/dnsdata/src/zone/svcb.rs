@@ -7,7 +7,7 @@ use std::net::IpAddr;
 use super::builtin::len16;
 use super::error::{presentation, rdata};
 use super::registry::RecordHandler;
-use super::text::{go_to_lower, ipv4_octets, ipv6_octets, parse_decimal, parse_ip};
+use super::text::{ipv4_octets, ipv6_octets, parse_decimal, parse_ip};
 use super::{Error, ResourceRecord};
 use crate::codec::{base64_std_decode, hex_decode};
 use crate::wire::{Builder, be16, domain_name_to_wire_preserve_case, parse_domain_name};
@@ -155,7 +155,7 @@ pub(super) fn factory(_rr: &ResourceRecord, value: &str) -> Option<Box<dyn Recor
 /// A registered mnemonic (`alpn`) or the numeric form `keyNNNNN` (§2.1),
 /// either case.
 fn parse_key(s: &str) -> Result<u16, String> {
-    let lower = go_to_lower(s);
+    let lower = s.to_ascii_lowercase();
     if let Some((_, k)) = KEY_MNEMONICS.iter().find(|(m, _)| *m == lower) {
         return Ok(*k);
     }

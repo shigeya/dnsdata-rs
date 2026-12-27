@@ -10,15 +10,6 @@ pub(crate) fn is_re_space(c: char) -> bool {
     c.is_ascii_whitespace()
 }
 
-/// Go's `strings.ToLower`: each character mapped on its own to its
-/// simple lower case. `str::to_lowercase` differs: it maps U+0130 to two
-/// characters and a word-final Σ to ς.
-pub(crate) fn go_to_lower(s: &str) -> String {
-    s.chars()
-        .map(|c| c.to_lowercase().next().unwrap_or(c))
-        .collect()
-}
-
 /// `strconv.ParseUint(s, 10, bits)` with `max` = 2^bits - 1: `None` for
 /// an empty string, a character that is not an ASCII digit (a sign
 /// included), or a value above `max`.
@@ -134,13 +125,6 @@ mod tests {
         assert!(!is_digits("01a"));
         assert_eq!(first_field("  a b"), "a");
         assert_eq!(strip_ascii_whitespace("a b\tc\r\nd"), "abcd");
-    }
-
-    #[test]
-    fn go_to_lower_maps_each_character_alone() {
-        assert_eq!(go_to_lower("İpv4HINT"), "ipv4hint");
-        assert_eq!(go_to_lower("ΑΣ"), "ασ");
-        assert_eq!(go_to_lower("Example."), "example.");
     }
 
     #[test]

@@ -72,6 +72,11 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   of an RRSIG given as text; spaces and tabs already were (dnsdata-go
   UF-034). When no trust anchor matches, `bogus_reason` names those whose
   digest is empty or not hexadecimal.
+- In records given as text, some letters outside ASCII were read as ASCII
+  ones: U+0131 and U+017F as "I" and "S" in the hashes of an NSEC3, and
+  U+212A and U+0130 as "k" and "i" in the names of SvcParamKeys (dnsdata-go
+  UF-035). Such a record is now malformed. No forged data could be made to
+  verify that way, and records read off the wire do not have these letters.
 
 ### Changed
 

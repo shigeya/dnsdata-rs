@@ -242,15 +242,13 @@ pub fn compute_nsec3_hash(
 }
 
 /// Decodes base32hex (RFC 4648 §7) as dnsdata-go does: trailing `=`
-/// dropped, case folded to upper, leftover bits ignored.
+/// dropped, ASCII letters in either case, leftover bits ignored.
 fn base32hex_decode(input: &str) -> Result<Vec<u8>, String> {
     let (mut acc, mut bits) = (0u32, 0u32);
     let mut out = Vec::new();
     for c in input.trim_end_matches('=').chars() {
-        let upper = go_to_upper_char(c);
         let value = BASE32HEX
-            .find(upper)
-            .filter(|_| upper.is_ascii())
+            .find(c.to_ascii_uppercase())
             .ok_or_else(|| format!("invalid base32hex character {c:?}"))?;
         acc = (acc << 5) | value as u32;
         bits += 5;
@@ -261,16 +259,6 @@ fn base32hex_decode(input: &str) -> Result<Vec<u8>, String> {
         }
     }
     Ok(out)
-}
-
-/// Go's `unicode.ToUpper` for one character: its upper case when that is
-/// a single character, else the character itself.
-fn go_to_upper_char(c: char) -> char {
-    let mut up = c.to_uppercase();
-    match (up.next(), up.next()) {
-        (Some(u), None) => u,
-        _ => c,
-    }
 }
 
 #[cfg(test)]
@@ -284,11 +272,14 @@ mod tests {
             assert_eq!(base32hex_decode(&base32hex(data)).unwrap(), data);
         }
         assert_eq!(base32hex_decode("cpnmu===").unwrap(), b"foo");
-        // Dotless i upper-cases to I, as Go's ToUpper maps it.
         assert_eq!(
-            base32hex_decode("\u{131}0").unwrap(),
-            base32hex_decode("I0").unwrap()
+            base32hex_decode("i0s0").unwrap(),
+            base32hex_decode("I0S0").unwrap()
         );
+        // U+0131 and U+017F have the upper cases I and S, and are not
+        // letters of ASCII.
+        assert!(base32hex_decode("\u{131}0").is_err());
+        assert!(base32hex_decode("\u{17f}0").is_err());
         assert!(base32hex_decode("W").is_err());
         assert!(base32hex_decode("A=B").is_err());
     }
