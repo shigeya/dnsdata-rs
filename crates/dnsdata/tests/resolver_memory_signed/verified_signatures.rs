@@ -53,7 +53,7 @@ enum Tampering {
 }
 
 /// An edit of the record at `i`: left out, or changed, a signature in one
-/// bit and any other in its figures.
+/// bit and any other as [`changed_value`] does.
 fn tampering(i: usize, how: Tampering) -> Edit {
     Box::new(move |mut records, _| {
         match how {
@@ -71,9 +71,27 @@ fn changed(rr: &ResourceRecord) -> ResourceRecord {
         signature[5] ^= 1;
         Rrsig { signature, ..sig }.value_string()
     } else {
-        rr.value.replace('1', "2")
+        changed_value(&rr.value)
     };
+    assert_ne!(value, rr.value);
     ResourceRecord::new(&rr.label, rr.ttl, rr.class, rr.rr_type, value)
+}
+
+/// `value` with other figures, or another first letter when it has no 1, or
+/// a name when it has neither (the root).
+fn changed_value(value: &str) -> String {
+    if value.contains('1') {
+        return value.replace('1', "2");
+    }
+    let Some(first) = value.find(|c: char| c.is_ascii_alphabetic()) else {
+        return "changed.".to_owned();
+    };
+    let other = if value[first..].starts_with(['a', 'A']) {
+        "b"
+    } else {
+        "a"
+    };
+    [&value[..first], other, &value[first + 1..]].concat()
 }
 
 /// One `VerifiedSignatures` is used for every question, in both orders and
@@ -137,27 +155,34 @@ fn same_results_opt_out() {
 /// zone, and none is added by the same validation again.
 #[test]
 fn each_signature_is_remembered() {
-    let h = build_hierarchy(None);
+    let nsec = build_hierarchy(None);
+    let nsec3 = build_hierarchy(Some(Nsec3Options::default()));
     for mode in MODES {
-        for (q, want) in [
+        for (h, q, want) in [
             // The DNSKEYs of three zones, two DS, and the answer.
-            (WWW, 6),
+            (&nsec, WWW, 6),
+            // The CNAME, and the A record of the target.
+            (&nsec, ("alias.example.test.", TYPE_A), 7),
             // The SOA and two NSEC for the answer.
-            (("nope.example.test.", TYPE_A), 8),
+            (&nsec, ("nope.example.test.", TYPE_A), 8),
+            // The SOA and three NSEC3.
+            (&nsec3, ("nope.example.test.", TYPE_A), 9),
             // An NSEC beside the answer.
-            (("x.wild.example.test.", TYPE_A), 7),
+            (&nsec, ("x.wild.example.test.", TYPE_A), 7),
         ] {
             let remembered = Arc::new(VerifiedSignatures::new());
             let len_after = |q| {
                 // A new verifier each time: what is remembered is not in it.
-                let v =
-                    limit_builder(&h, vec![], mode).verified_signatures(Arc::clone(&remembered));
+                let v = limit_builder(h, vec![], mode).verified_signatures(Arc::clone(&remembered));
                 result_text(v, q);
                 remembered.len()
             };
             assert_eq!([len_after(q), len_after(q)], [want; 2], "{mode:?} {q:?}");
-            // Another name of the zone has one signature of its own.
-            assert_eq!(len_after(("ns1.example.test.", TYPE_A)), want + 1);
+            // Another name of the zone has one signature of its own, and that
+            // of its NSEC3 when its DS is asked for.
+            let asks_ds = std::ptr::eq(h, &nsec3) && mode == CutDiscovery::Label;
+            let own = if asks_ds { 2 } else { 1 };
+            assert_eq!(len_after(("ns1.example.test.", TYPE_A)), want + own);
         }
     }
 }
@@ -338,4 +363,5 @@ fn threads_share_what_is_remembered() {
             });
         }
     });
+    assert!(!remembered.is_empty());
 }

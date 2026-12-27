@@ -14,6 +14,20 @@ use super::{Dnskey, Error};
 /// which most names share, are among the first.
 const MAX_VERIFIED_SIGNATURES: usize = 4096;
 
+/// The largest RSA modulus in DNSSEC, and the largest exponent (RFC 3110 §2:
+/// 4096 bits each).
+const MAX_RSA_OCTETS: usize = 4096 / 8;
+
+/// The most octets of a signature that a [`VerifiedSignatures`] is used with:
+/// those of an RSA signature, which is as long as the modulus. No DNSSEC
+/// algorithm has larger ones. Larger ones are not hashed: a server can put one
+/// beside thousands of keys that take no time to reject.
+const MAX_REMEMBERED_SIGNATURE_OCTETS: usize = MAX_RSA_OCTETS;
+
+/// The same of a public key: those of an RSA key, the length of the exponent
+/// in up to 3 octets, the exponent and the modulus.
+const MAX_REMEMBERED_KEY_OCTETS: usize = 3 + 2 * MAX_RSA_OCTETS;
+
 /// A SHA-256 digest.
 type Sha256Digest = [u8; 32];
 
@@ -33,8 +47,10 @@ type Sha256Digest = [u8; 32];
 /// and no outcome differs from that without it.
 ///
 /// A signature that did not verify, or could not be checked, is not
-/// remembered. Nor is one beyond the first 4,096: it is checked again each
-/// time. Safe to share between threads.
+/// remembered. Nor is one beyond the first 4,096, which a single zone with
+/// many signatures can fill, or one of more than 512 octets or by a key of
+/// more than 1,027, the most that DNSSEC allows. Each of these is checked
+/// again each time, with the same outcome. Safe to share between threads.
 ///
 /// [`VerifierBuilder::verified_signatures`]: crate::verifier::VerifierBuilder::verified_signatures
 #[derive(Default)]
@@ -93,9 +109,12 @@ pub(super) fn verify_with<'a>(
     signature: &'a [u8],
 ) -> impl Fn(&Dnskey) -> Result<bool, Error> + 'a {
     // The digest once: any number of keys can have one tag.
-    let known = verified.map(|v| (v, Sha256Digest::from(Sha256::digest(data))));
+    let known = verified
+        .filter(|_| signature.len() <= MAX_REMEMBERED_SIGNATURE_OCTETS)
+        .map(|v| (v, Sha256Digest::from(Sha256::digest(data))));
     move |key| {
-        let Some((verified, digest)) = &known else {
+        let usable = (known.as_ref()).filter(|_| key.key_data.len() <= MAX_REMEMBERED_KEY_OCTETS);
+        let Some((verified, digest)) = usable else {
             return key.verify(data, signature);
         };
         let name = name_of_signature(key, digest, signature);
@@ -135,7 +154,8 @@ mod tests {
     use super::*;
     use crate::codec::base64_std;
     use crate::types::{
-        ALGO_ECDSAP256SHA256, ALGO_ECDSAP384SHA384, ALGO_ED25519, CLASS_IN, TYPE_A, TYPE_DNSKEY,
+        ALGO_ECDSAP256SHA256, ALGO_ECDSAP384SHA384, ALGO_ED25519, ALGO_RSASHA256, CLASS_IN, TYPE_A,
+        TYPE_DNSKEY,
     };
     use crate::zone::ResourceRecord;
 
@@ -287,6 +307,71 @@ mod tests {
             name_of_signature(&long, &digest, &[]),
             name_of_signature(&key(vec![1]), &digest, &digest)
         );
+        // The octets of the two are the same but for the length of the key.
+        let other: Sha256Digest = Sha256::digest(b"other data").into();
+        let length = |n: usize| (n as u64).to_be_bytes();
+        let signature = [&other[..], &length(1), &[9]].concat();
+        let longer = key([&[1][..], &digest, &length(signature.len())].concat());
+        assert_ne!(
+            name_of_signature(&key(vec![1]), &digest, &signature),
+            name_of_signature(&longer, &other, &[9])
+        );
+    }
+
+    /// The largest signature is that of an RSA key of 4096 bits, and the
+    /// largest key one whose exponent has 4096 bits too. For larger ones
+    /// nothing is looked up or remembered.
+    #[test]
+    fn is_not_used_for_larger_parts_than_dnssec_has() {
+        for (key_octets, signature_octets, is_used) in
+            [(1027, 512, true), (1028, 512, false), (1027, 513, false)]
+        {
+            let d = Signed {
+                key: Dnskey::new(APEX, FLAGS_ZSK, 3, ALGO_ED25519, vec![0; key_octets]),
+                data: b"data".to_vec(),
+                signature: vec![0; signature_octets],
+            };
+            let v = VerifiedSignatures::new();
+            assert!(d.verify(&v).is_err_and(|e| e.is_invalid_key()));
+            v.add(d.name());
+            assert_eq!(
+                d.verify(&v) == Ok(true),
+                is_used,
+                "a key of {key_octets} octets, a signature of {signature_octets}"
+            );
+        }
+    }
+
+    /// The RSA key and signature of `tests/dnssec_crypto.rs`. Zeros before
+    /// the exponent give another form of the same key.
+    #[test]
+    fn remembers_an_rsa_key_of_the_largest_size() {
+        const MESSAGE: &[u8] = b"dnsdata-rs known answer";
+        const KEY: &str = "AwEAAdDDNV9QtqoYJmTFH2UwpyAHdRrlD3qOCFfgNiC1B9EyKSPm+Wf34PfSefz/muvVDXDktf85cU7rFC2cdT+lgqy8zdlDad1qKuwZaDzUVxt8tncUvpjrcwHk2Fnk5pr87K/ynkk9RIfem9+fyIKCUelzqi+my53aeyHs2L0CHWQh";
+        const SIGNATURE: &str = "PLYELWnZUZAJbU76quMACJeZtclL4dlEf0EUpILiUdL1y271cSrlGf+j4PEUbU0P+Z3HbaxXGK1vvJ1qBwzRHOAwSN5goDuIuBVrjaebK5+7kVU1beKLfzB8UR7SfZ9PjCeGV5mZt8h0IOCV7SmfvqD9XTuChoh0F7lcC5d1M30=";
+        const EXPONENT: &[u8] = &[1, 0, 1];
+        const MODULUS_OCTETS: usize = 128;
+        let parsed = Dnskey::parse(APEX, &format!("256 3 {ALGO_RSASHA256} {KEY}")).expect("key");
+        let modulus = &parsed.key_data[parsed.key_data.len() - MODULUS_OCTETS..];
+        let rrsig = format!("A {ALGO_RSASHA256} 1 60 0 0 1 {APEX} {SIGNATURE}");
+        let signature = Rrsig::parse(&rrsig).expect("RRSIG").signature;
+        for (octets, len) in [(1027, 1), (1028, 0)] {
+            let exponent_octets = octets - 3 - MODULUS_OCTETS;
+            let [_, _, .., high, low] = exponent_octets.to_be_bytes();
+            let zeros = vec![0; exponent_octets - EXPONENT.len()];
+            let key_data = [&[0, high, low][..], &zeros, EXPONENT, modulus].concat();
+            assert_eq!(key_data.len(), octets);
+            let d = Signed {
+                key: Dnskey::new(APEX, FLAGS_ZSK, 3, ALGO_RSASHA256, key_data),
+                data: MESSAGE.to_vec(),
+                signature: signature.clone(),
+            };
+            let v = VerifiedSignatures::new();
+            for _ in 0..2 {
+                assert_eq!(d.verify(&v), Ok(true), "{octets} octets");
+                assert_eq!(v.len(), len, "{octets} octets");
+            }
+        }
     }
 
     /// What does not verify, and what cannot be checked, is not remembered,
@@ -372,20 +457,24 @@ mod tests {
         assert_eq!(v.len(), SIGNATURES);
     }
 
-    /// A zone of an A record, its RRSIG by `key`, valid from 1000 to 2000,
-    /// and the DNSKEY of `key` with the given flags and protocol; and the
-    /// RRSIG.
     fn signed_a(key: &Key, flags: u16, protocol: u8) -> (Zone, Rrsig) {
+        signed_a_at(OWNER, key, flags, protocol)
+    }
+
+    /// A zone of an A record at `at`, its RRSIG by `key`, valid from 1000 to
+    /// 2000, and the DNSKEY of `key` with the given flags and protocol; and
+    /// the RRSIG.
+    fn signed_a_at(at: &str, key: &Key, flags: u16, protocol: u8) -> (Zone, Rrsig) {
         let add = |z: &mut Zone, owner: &str, rr_type: u16, value: &str| {
             z.add_rr(ResourceRecord::new(owner, 300, CLASS_IN, rr_type, value));
         };
         let mut z = Zone::new();
-        add(&mut z, OWNER, TYPE_A, "192.0.2.1");
+        add(&mut z, at, TYPE_A, "192.0.2.1");
         let unsigned = Rrsig {
             signer: APEX.to_string(),
-            ..Rrsig::new(OWNER, 300, TYPE_A, 1000, 2000, &key.dnskey())
+            ..Rrsig::new(at, 300, TYPE_A, 1000, 2000, &key.dnskey())
         };
-        let target = z.create_digest_target(&unsigned, OWNER, TYPE_A);
+        let target = z.create_digest_target(&unsigned, at, TYPE_A);
         let sig = Rrsig {
             signature: key
                 .sign(&target.expect("digest").expect("RRset"))
@@ -426,6 +515,26 @@ mod tests {
         assert!(v.holds(&same.name()), "it is the signature remembered");
         let checked = other.check_rrsig(OWNER, TYPE_A, &sig, KeyVerifyMode::None);
         assert_eq!(checked, (SigStatus::NoMatchingKey, None));
+    }
+
+    /// A signature that verifies, by the key of a zone that does not have the
+    /// name, is rejected with the signature remembered too.
+    #[test]
+    fn the_signer_is_checked_each_time() {
+        const OUTSIDE: &str = "www.other.";
+        let key = signing_key(ALGO_ECDSAP256SHA256, 1);
+        let (mut z, sig) = signed_a_at(OUTSIDE, &key, FLAGS_ZSK, 3);
+        let target = z.create_digest_target(&sig, OUTSIDE, TYPE_A);
+        let same = Signed {
+            key: key.dnskey(),
+            data: target.expect("digest").expect("RRset"),
+            signature: sig.signature.clone(),
+        };
+        let v = Arc::new(VerifiedSignatures::new());
+        assert_eq!((same.verify(&v), v.len()), (Ok(true), 1));
+        z.set_verified_signatures(Some(Arc::clone(&v)));
+        let checked = z.check_rrsig(OUTSIDE, TYPE_A, &sig, KeyVerifyMode::None);
+        assert_eq!(checked, (SigStatus::Invalid, None));
     }
 
     /// The checks before the signature are made each time.
