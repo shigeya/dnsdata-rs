@@ -41,8 +41,9 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   answers of signed zones need; past that the verdict is Bogus, with the
   new reason code `sig-check-limit` (`ReasonCode::SigCheckLimit`). A
   signature over the same RRset under the same keys is checked once, and a
-  check counts once for each 64 KiB of the RRset. What an RRset has beyond
-  64 KiB counts in every answer that carries it, checked or not. An RSA key
+  check counts once for each 64 KiB of the RRset. What a signed RRset has
+  beyond 64 KiB counts in every answer it is looked at in, also when no check
+  is left to make. An RSA key
   of more than 4096 bits, the most DNSSEC allows, verifies no signature (it
   was 16,384).
 - The answers of one zone were joined before they were judged (dnsdata-go

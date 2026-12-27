@@ -133,7 +133,7 @@ impl SigChecker {
     /// `name`, for a check in [`KeyVerifyMode::Ksk`].
     pub(super) fn trust(&mut self, name: &str, ksks: &[Dnskey]) {
         let keys = ZoneKeys {
-            id: self.content_id(name, Some(ksks.iter().map(Dnskey::rdata).collect())),
+            id: self.content_id(name, ksks.iter().map(Dnskey::rdata).collect(), true),
             trusted: ksks.to_vec(),
             by_tag: HashMap::new(),
         };
@@ -151,8 +151,9 @@ impl SigChecker {
                 by_tag.entry(tag).or_default().push(rr.clone());
             }
         }
+        let (content, all) = content_of(z, rrset);
         let keys = ZoneKeys {
-            id: self.content_id(name, content_of(z, rrset)),
+            id: self.content_id(name, content, all),
             trusted: Vec::new(),
             by_tag,
         };
@@ -160,13 +161,13 @@ impl SigChecker {
     }
 
     /// Names the set of `parts` at `owner`. The order of the parts and
-    /// repeated ones make no difference. Without parts the name is one that
-    /// no other set has.
-    fn content_id(&mut self, owner: &str, parts: Option<Vec<Vec<u8>>>) -> ContentId {
-        let Some(mut parts) = parts else {
+    /// repeated ones make no difference. When they are not `all`, the name is
+    /// one that no other set has.
+    fn content_id(&mut self, owner: &str, mut parts: Vec<Vec<u8>>, all: bool) -> ContentId {
+        if !all {
             self.unnamed += 1;
             return ContentId::Unnamed(self.unnamed);
-        };
+        }
         parts.sort_unstable();
         parts.dedup();
         let mut h = Sha256::new();
@@ -234,13 +235,13 @@ impl SigChecker {
         if sigs.is_empty() {
             return (Vec::new(), 0);
         }
-        let content = content_of(t.z, t.rrset());
-        let cost = t.cost(content.as_deref());
+        let (content, all) = content_of(t.z, t.rrset());
+        let cost = t.cost(&content);
         let covered = Covered {
             mode: t.mode as u8,
             rr_type: t.rr_type,
             keys: self.keys.get(&canonical_name(t.zone_name)).map(|k| k.id),
-            rrset: self.content_id(t.owner, content),
+            rrset: self.content_id(t.owner, content, all),
         };
         let name = |(_, sig): &(_, Rrsig)| CheckName {
             covered,
@@ -397,15 +398,16 @@ impl<'a> Target<'a> {
     }
 
     /// What each check over the RRset, with that content, counts, by the size
-    /// of its records in the form that is signed (RFC 4034 §3.1.8.1).
-    fn cost(&self, content: Option<&[Vec<u8>]>) -> usize {
+    /// of its records in the form that is signed (RFC 4034 §3.1.8.1). One that
+    /// cannot be encoded gets no check as far as a signature, but what was
+    /// encoded of it counts as well.
+    fn cost(&self, content: &[Vec<u8>]) -> usize {
         // Type, class, original TTL and RDLENGTH, of which the content has
         // the class.
         const FIXED_OCTETS: usize = 10 - 2;
-        let (Ok(owner), Some(content)) = (domain_name_to_wire(self.owner), content) else {
-            return 1; // no check gets as far as a hash
-        };
-        let sizes = content.iter().map(|c| owner.len() + FIXED_OCTETS + c.len());
+        const MAX_NAME_OCTETS: usize = 255; // RFC 1035 §2.3.4
+        let owner = domain_name_to_wire(self.owner).map_or(MAX_NAME_OCTETS, |o| o.len());
+        let sizes = content.iter().map(|c| owner + FIXED_OCTETS + c.len());
         sizes.sum::<usize>().div_ceil(SIG_CHECK_OCTETS).max(1)
     }
 
@@ -449,14 +451,16 @@ impl ZoneKeys {
     }
 }
 
-/// The class and the RDATA octets of each record of `rrset`, records of `z`;
-/// `None` when one cannot be encoded.
-fn content_of(z: &Zone, rrset: &[ResourceRecord]) -> Option<Vec<Vec<u8>>> {
+/// The class and the RDATA octets of each record of `rrset`, records of `z`.
+/// They stop at one that cannot be encoded, and then the flag is `false`.
+fn content_of(z: &Zone, rrset: &[ResourceRecord]) -> (Vec<Vec<u8>>, bool) {
     let content = |rr: &ResourceRecord| {
         let rdata = encoded_rdata(z, rr).ok().flatten()?;
         Some([&rr.class.to_be_bytes(), rdata.as_slice()].concat())
     };
-    rrset.iter().map(content).collect()
+    let parts: Vec<_> = rrset.iter().map_while(content).collect();
+    let all = parts.len() == rrset.len();
+    (parts, all)
 }
 
 /// The RRSIGs by `signer` over the (`owner`, `rr_type`) RRset of `z`, with

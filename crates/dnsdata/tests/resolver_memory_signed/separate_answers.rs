@@ -131,6 +131,9 @@ fn a_large_rrset() {
 /// The octets of 64 KiB, those of an RRset that one check stands for.
 const UNIT: usize = 1 << 16;
 
+/// The index of the key tag in an RRSIG's value.
+const FIELD_KEY_TAG: usize = 6;
+
 /// Go `TestSeparateAnswers_LargeRRsetCountsMore`: a check over an RRset of
 /// more than 64 KiB in the form that is signed counts once for each 64 KiB
 /// begun. The RRset itself still validates.
@@ -223,7 +226,6 @@ fn a_large_rrset_without_checks() {
         (UNIT + 1, 12 + 2 + 1, 5 + 1),
         (2 * UNIT + 1, 12 + 3 + 2, 5 + 2),
     ];
-    const FIELD_KEY_TAG: usize = 6;
     let h = build_hierarchy(None);
     let key = fixed_key("test.", "test-ksk", FLAGS_KSK);
     for (octets, again, no_key) in CASES {
@@ -250,6 +252,45 @@ fn a_large_rrset_without_checks() {
                 } else {
                     assert_eq!(res.verdict, want, "{what}");
                     assert_ne!(res.reason_code, Some(ReasonCode::SigCheckLimit), "{what}");
+                }
+            }
+        }
+    }
+}
+
+/// Go `TestSeparateAnswers_LargeRRsetThatDoesNotEncode`, with its counts: of
+/// NSECs with one that does not encode, here with a name of more than 255
+/// octets, the ones before it count: they were encoded to find out.
+#[test]
+fn a_large_rrset_that_does_not_encode() {
+    // name, type, class, TTL, RDLENGTH, next name, types
+    const OCTETS: usize = 18 + 2 + 2 + 4 + 2 + 255 + 3;
+    const REST: usize = 8; // the checks of the rest of the walk
+    let h = build_hierarchy(None);
+    let label = "x".repeat(63);
+    let next = format!("{}.{label}.{label}.{}.", &label[..59], &label[..61]);
+    for (units, with_key, no_key) in [(1, 1, 1), (2, 2, 1), (3, 3, 2)] {
+        let mut rrset: Vec<ResourceRecord> = (0..units * UNIT / OCTETS)
+            .map(|i| record(WWW, TYPE_NSEC, &format!("{i:04}{next} A")))
+            .collect();
+        let sig = signed_by(&h.leaf_keys[0], LEAF, &rrset);
+        let without_key = broken_sig(&sig, &[(FIELD_KEY_TAG, "1")]);
+        rrset.push(record(WWW, TYPE_NSEC, &format!("{} A", "a.".repeat(128))));
+        for (sig, own) in [(sig, REST + with_key), (without_key, REST + no_key)] {
+            let answer = [rrset.clone(), vec![sig]].concat();
+            let most = MAX_SIG_CHECKS - own;
+            for added in [most, most + 1] {
+                let edits = vec![
+                    (WWW, TYPE_MX, replacing(answer.clone())),
+                    (LEAF, TYPE_DS, with_bad_sigs(TYPE_DS, added)),
+                ];
+                let v = limit_verifier(&h, edits, CutDiscovery::Label);
+                let res = validate(&v, WWW, TYPE_MX);
+                let what = format!("{units} times 64 KiB, {added} signatures added");
+                if added > most {
+                    assert_beyond_limit(&res, &what);
+                } else {
+                    assert_eq!(res.verdict, Verdict::Indeterminate, "{what}");
                 }
             }
         }
@@ -358,6 +399,37 @@ fn an_nsec_made_for_the_query() {
         ];
         let res = validate(&limit_verifier(&h, edits, mode), WWW, TYPE_MX);
         assert_eq!(res.verdict, Verdict::SecureNoData, "{mode:?}");
+    }
+}
+
+/// Go `TestSeparateAnswers_NSECWithoutTypes`: an NSEC may list no types. The
+/// signature covers the types that were read, so one that was not is not
+/// taken to be absent.
+#[test]
+fn an_nsec_without_types() {
+    const NEXT: &str = "\\000.www.example.test.";
+    let h = build_hierarchy(None);
+    let with_mx = signed_leaf(&h, WWW, TYPE_NSEC, &format!("{NEXT} MX")).remove(1);
+    let unsigned = |value: &str| vec![record(WWW, TYPE_NSEC, value), with_mx.clone()];
+    let cases = [
+        (
+            signed_leaf(&h, WWW, TYPE_NSEC, NEXT),
+            Verdict::SecureNoData,
+            "none",
+        ),
+        (unsigned(NEXT), Verdict::Indeterminate, "one left out"),
+        (
+            unsigned(&format!("{NEXT} NOSUCHTYPE")),
+            Verdict::Indeterminate,
+            "one not read",
+        ),
+    ];
+    for (answer, want, what) in cases {
+        for mode in MODES {
+            let edits = vec![(WWW, TYPE_MX, replacing(answer.clone()))];
+            let res = validate(&limit_verifier(&h, edits, mode), WWW, TYPE_MX);
+            assert_eq!(res.verdict, want, "{what}, {mode:?}");
+        }
     }
 }
 
