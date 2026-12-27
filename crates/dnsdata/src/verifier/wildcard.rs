@@ -1,12 +1,12 @@
 //! Wildcard-synthesised positive answers.
 
 use super::chain::HopOutcome;
+use super::cut::Memo;
 use super::leaf_negative::{find_covering_nsec3, wildcard_at};
-use super::negative::{Denial, nsec_candidates, verifies};
-use super::nsec3_hashes::Nsec3Hashes;
+use super::negative::{Denial, nsec_candidates};
 use super::reason::bogus_outcome;
 use super::{ReasonCode, SigCheck, ValidationResult, Verifier, WildcardInfo};
-use crate::dnssec::{KeyVerifyMode, SigStatus, Zone, last_n_labels, rrsig_label_count};
+use crate::dnssec::{Rrsig, Zone, last_n_labels, rrsig_label_count};
 use crate::types::TYPE_NSEC;
 
 impl Verifier {
@@ -29,12 +29,12 @@ impl Verifier {
         (owner, rrtype): (&str, u16),
         sigs: Vec<SigCheck>,
         result: &mut ValidationResult,
-        hashes: &mut Nsec3Hashes,
+        memo: &mut Memo,
     ) -> Result<Option<WildcardInfo>, Box<HopOutcome>> {
-        let wildcard = detect_wildcard(z, zone_name, owner, rrtype);
+        let wildcard = detect_wildcard(memo.sigs.verified(z, zone_name, owner, rrtype), owner);
         let proof = wildcard
             .as_ref()
-            .and_then(|wc| prove_qname_non_existence(z, zone_name, &wc.next_closer, hashes));
+            .and_then(|wc| prove_qname_non_existence(z, zone_name, &wc.next_closer, memo));
         let proof_reason = match proof {
             Some(Denial {
                 span: Some(span), ..
@@ -60,12 +60,11 @@ impl Verifier {
     }
 }
 
-/// Whether the verified (`qname`, `qtype`) RRset of `z`, the zone named
-/// `zone_name`, was expanded from a wildcard: the Labels field of its
-/// RRSIGs is below the one of an RRSIG made at `qname` itself
-/// ([`rrsig_label_count`], RFC 4035 §5.3.2). Only the RRSIGs by
-/// `zone_name` that verify are used: the Labels field of any other is not
-/// authenticated.
+/// Whether the RRset at `qname` that `verified` lists the RRSIGs of was
+/// expanded from a wildcard: their Labels field is below the one of an
+/// RRSIG made at `qname` itself ([`rrsig_label_count`], RFC 4035 §5.3.2).
+/// `verified` holds only RRSIGs by the zone that verify: the Labels field
+/// of any other is not authenticated.
 ///
 /// Of several, the largest Labels field decides. One equal to that of
 /// `qname` signs the RRset at `qname` itself; otherwise a wildcard with
@@ -73,18 +72,8 @@ impl Verifier {
 ///
 /// The info returned has no proof yet; the caller proves the next closer
 /// name absent first.
-pub(super) fn detect_wildcard(
-    z: &Zone,
-    zone_name: &str,
-    qname: &str,
-    qtype: u16,
-) -> Option<WildcardInfo> {
-    let labels = z
-        .check_rrset(qname, qtype, KeyVerifyMode::None, Some(zone_name))
-        .into_iter()
-        .filter(|r| r.status == SigStatus::Verified)
-        .map(|r| usize::from(r.rrsig.labels))
-        .max()?;
+fn detect_wildcard(verified: &[Rrsig], qname: &str) -> Option<WildcardInfo> {
+    let labels = verified.iter().map(|sig| usize::from(sig.labels)).max()?;
     if labels >= usize::from(rrsig_label_count(qname)) {
         return None;
     }
@@ -109,24 +98,25 @@ pub(super) fn detect_wildcard(
 /// - an NSEC3 covering H(`next_closer`); an empty non-terminal has an
 ///   NSEC3 of its own (RFC 5155 §7.1). With the Opt-Out flag it does not
 ///   rule out an unsigned delegation there, and the span is set.
-pub(super) fn prove_qname_non_existence(
+fn prove_qname_non_existence(
     z: &Zone,
     zone_name: &str,
     next_closer: &str,
-    hashes: &mut Nsec3Hashes,
+    memo: &mut Memo,
 ) -> Option<Denial> {
+    let sigs = &mut memo.sigs;
     if let Some(c) = nsec_candidates(z).into_iter().find(|c| {
         c.covers(zone_name, next_closer)
             && !c.shows_empty_non_terminal(next_closer)
-            && verifies(z, zone_name, &c.owner, TYPE_NSEC)
+            && sigs.verifies(z, zone_name, &c.owner, TYPE_NSEC)
     }) {
         return Some(Denial {
             reason: format!("NSEC at {} covers next-closer {next_closer}", c.owner),
             span: None,
         });
     }
-    let nsec3s = hashes.nsec3s_of(z);
-    let cover = find_covering_nsec3(z, zone_name, &nsec3s, next_closer)?;
+    let nsec3s = memo.nsec3_hashes.nsec3s_of(z);
+    let cover = find_covering_nsec3(z, zone_name, &nsec3s, next_closer, sigs)?;
     Some(Denial {
         reason: format!(
             "NSEC3 at {} covers hash of next-closer {next_closer}",

@@ -6,6 +6,7 @@ use serde::{Serialize, Serializer};
 
 use super::chain::HopOutcome;
 use super::errors::{Error, Failure};
+use super::sig_checks::SigChecker;
 use super::sigcheck::sig_checks;
 use super::{SigCheck, ValidationResult, Verdict, Verifier};
 use crate::dnssec::{KeyVerifyMode, SigResult, SigStatus, Zone, rrset_verified};
@@ -73,6 +74,9 @@ pub enum ReasonCode {
     /// `"wildcard-proof-missing"`: a wildcard-synthesised answer lacks
     /// the proof that the next closer name does not exist.
     WildcardProofMissing,
+    /// `"sig-check-limit"`: the responses ask for more signature checks
+    /// than one validation makes.
+    SigCheckLimit,
 }
 
 impl ReasonCode {
@@ -95,6 +99,7 @@ impl ReasonCode {
             Self::AliasLimit => "alias-limit",
             Self::AliasTargetInvalid => "alias-target-invalid",
             Self::WildcardProofMissing => "wildcard-proof-missing",
+            Self::SigCheckLimit => "sig-check-limit",
         }
     }
 
@@ -112,7 +117,8 @@ impl ReasonCode {
             Self::AliasLoop
             | Self::AliasLimit
             | Self::AliasTargetInvalid
-            | Self::WildcardProofMissing => return None,
+            | Self::WildcardProofMissing
+            | Self::SigCheckLimit => return None,
         })
     }
 }
@@ -212,24 +218,28 @@ impl Verifier {
     /// listed, and an RRset with no other is [`ReasonCode::NoRrsig`]. When
     /// the check cannot be carried out it is an [`Error::Verifier`]; when
     /// the cause is an unsupported algorithm, `result.reason_code` records
-    /// it.
+    /// it. Past the limit of `sigs` nothing verifies
+    /// ([`ReasonCode::SigCheckLimit`]).
     pub(super) fn check_rrset(
         &self,
         z: &Zone,
         zone_name: &str,
-        name: &str,
-        rr_type: u16,
+        (name, rr_type): (&str, u16),
         mode: KeyVerifyMode,
         result: &mut ValidationResult,
+        sigs: &mut SigChecker,
     ) -> Result<RrsetCheck, Error> {
-        let results = z.check_rrset(name, rr_type, mode, Some(zone_name));
-        let verified = rrset_verified(&results);
+        let results = sigs.results(z, zone_name, name, rr_type, mode);
+        let verified = rrset_verified(results);
         let ok = matches!(verified, Ok(true));
-        let check = RrsetCheck {
+        let mut check = RrsetCheck {
             ok,
-            code: (!ok).then(|| sig_failure_code(&results)),
-            sigs: sig_checks(name, &results),
+            code: (!ok).then(|| sig_failure_code(results)),
+            sigs: sig_checks(name, results),
         };
+        if sigs.is_exhausted() {
+            check.code = Some(ReasonCode::SigCheckLimit);
+        }
         self.emit_rrset_check(name, rr_type, &check, verified.is_err());
         match verified {
             Err(e) => {

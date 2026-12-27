@@ -12,6 +12,7 @@ use dnsdata::dnssec::{Dnskey, Rrsig, supports_algorithm, supports_digest_type};
 use dnsdata::types::{CLASS_IN, TYPE_A, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG};
 use dnsdata::verifier::{ReasonCode, Verdict};
 use dnsdata::zone::ResourceRecord;
+use sha1::Sha1;
 use sha2::{Digest, Sha256};
 
 const CHILD_ZONE: &str = "other.com.";
@@ -36,6 +37,12 @@ fn ds_for(key: &Dnskey, algorithm: u8, digest_type: u8) -> String {
         key.key_tag,
         hex_upper(&digest)
     )
+}
+
+/// The SHA-1 DS for `key`.
+fn ds_sha1(key: &Dnskey) -> String {
+    let digest = Sha1::digest(key.ds_digest_data().expect("DS digest data"));
+    format!("{} {} 1 {}", key.key_tag, key.algorithm, hex_upper(&digest))
 }
 
 /// Adds an Ed448 KSK to `child`'s DNSKEY RRset with an RRSIG over that
@@ -134,6 +141,50 @@ fn cases() -> Vec<Case> {
                 vec![
                     ds_for(&c.key, c.key.algorithm, UNKNOWN_DIGEST_TYPE),
                     ds_for(&c.key, c.key.algorithm, DIGEST_SHA256),
+                ]
+            },
+            verdict: Verdict::Secure,
+            code: None,
+        },
+        Case {
+            name: "SHA-1 only",
+            ds: |c| vec![ds_sha1(&c.key)],
+            verdict: Verdict::Secure,
+            code: None,
+        },
+        Case {
+            name: "SHA-1 and SHA-256",
+            ds: |c| {
+                vec![
+                    ds_sha1(&c.key),
+                    ds_for(&c.key, c.key.algorithm, DIGEST_SHA256),
+                ]
+            },
+            verdict: Verdict::Secure,
+            code: None,
+        },
+        // RFC 4509 §3: the SHA-1 one is ignored where a SHA-256 one is
+        // there.
+        Case {
+            name: "SHA-1 beside a SHA-256 matching no key",
+            ds: |c| {
+                let other = SignedZone::new(CHILD_ZONE, 9);
+                vec![
+                    ds_sha1(&c.key),
+                    ds_for(&other.key, other.key.algorithm, DIGEST_SHA256),
+                ]
+            },
+            verdict: Verdict::Bogus,
+            code: Some(ReasonCode::DsMismatch),
+        },
+        // A SHA-256 one that cannot be used does not take the SHA-1 one
+        // away.
+        Case {
+            name: "SHA-1 beside a SHA-256 of an unknown algorithm",
+            ds: |c| {
+                vec![
+                    ds_for(&c.key, UNKNOWN_DS_ALGORITHM, DIGEST_SHA256),
+                    ds_sha1(&c.key),
                 ]
             },
             verdict: Verdict::Secure,

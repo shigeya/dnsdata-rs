@@ -5,7 +5,7 @@
 //! with.
 
 use super::Verifier;
-use crate::dnssec::{KeyVerifyMode, Rrsig, Zone};
+use crate::dnssec::{Rrsig, Zone};
 use crate::types;
 use crate::wire::{Builder, canonical_name, format_generic_rdata, rdata_to_string};
 use crate::zone::{self, ResourceRecord};
@@ -57,21 +57,9 @@ fn spelled_as(signed: String, received: &str) -> String {
     }
 }
 
-/// The RRSIGs over the (`owner`, `rr_type`) RRset of `z`, the zone named
-/// `zone_name`, that `zone_name` made and that verify.
-pub(super) fn verified_sigs(z: &Zone, zone_name: &str, owner: &str, rr_type: u16) -> Vec<Rrsig> {
-    z.find_rrsigs(owner, rr_type, Some(zone_name))
-        .into_iter()
-        .filter(|sig| {
-            let check = z.verify_rrsig(owner, rr_type, sig, KeyVerifyMode::None);
-            matches!(check, Ok(true))
-        })
-        .collect()
-}
-
 impl Verifier {
     /// `ttl`, as received, or the longest time one of `sigs`, the
-    /// [`verified_sigs`] of the record, lets it be used if that is
+    /// verified ones over the record, lets it be used if that is
     /// shorter: its original TTL, and no longer than until it expires
     /// (RFC 4035 §5.3.3).
     pub(super) fn signed_ttl(&self, ttl: u32, sigs: &[Rrsig]) -> u32 {

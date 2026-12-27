@@ -31,10 +31,12 @@ const SEC1_UNCOMPRESSED: u8 = 0x04;
 const RSA_MIN_KEY_DATA: usize = 3;
 /// The smallest public exponent dnsdata-go accepts.
 const RSA_MIN_EXPONENT: u64 = 3;
-/// Go's crypto/rsa: the modulus sizes it verifies with, and the largest
+/// The largest RSA modulus in DNSSEC (RFC 3110 §2, RFC 5702 §2). A
+/// signature under a larger key is not checked: it would take long.
+const RSA_MAX_MODULUS_BITS: usize = 4096;
+/// Go's crypto/rsa: the smallest modulus it verifies with, and the largest
 /// exponent (`1<<31 - 1`); an even exponent is refused too.
 const RSA_MIN_MODULUS_BITS: usize = 1024;
-const RSA_MAX_MODULUS_BITS: usize = 16384;
 const RSA_MAX_EXPONENT: u64 = (1 << 31) - 1;
 /// The most octets of an exponent that fit in a u64.
 const U64_OCTETS: usize = 8;

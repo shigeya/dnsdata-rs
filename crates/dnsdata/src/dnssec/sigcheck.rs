@@ -100,13 +100,33 @@ impl Zone {
         rrsig: &Rrsig,
         mode: KeyVerifyMode,
     ) -> (SigStatus, Option<Error>) {
+        self.check_rrsig_among(name, type_covered, rrsig, mode, None)
+    }
+
+    /// [`Zone::check_rrsig`] with the DNSKEYs at the signer, when they have
+    /// been read already.
+    fn check_rrsig_among(
+        &self,
+        name: &str,
+        type_covered: u16,
+        rrsig: &Rrsig,
+        mode: KeyVerifyMode,
+        keys_at_signer: Option<&[Dnskey]>,
+    ) -> (SigStatus, Option<Error>) {
         if let Some(s) = self.validity_status(rrsig) {
             return (s, None);
         }
         if !signer_contains(name, &rrsig.signer, rrsig.labels) {
             return (SigStatus::Invalid, None);
         }
-        let mut candidates = self.find_dnskeys(&rrsig.signer, rrsig.key_tag, rrsig.algorithm);
+        let mut candidates = match keys_at_signer {
+            Some(keys) => keys
+                .iter()
+                .filter(|k| k.key_tag == rrsig.key_tag && k.algorithm == rrsig.algorithm)
+                .cloned()
+                .collect(),
+            None => self.find_dnskeys(&rrsig.signer, rrsig.key_tag, rrsig.algorithm),
+        };
         candidates.retain(Dnskey::signs_zone_data);
         let (keys, err) = self.keys_for_mode(candidates, mode);
         if keys.is_empty() {
@@ -130,10 +150,16 @@ impl Zone {
         mode: KeyVerifyMode,
         signer: Option<&str>,
     ) -> Vec<SigResult> {
+        // With a signer the DNSKEYs are the same for every RRSIG, and are
+        // read once: a zone can have many.
+        let keys: Option<Vec<Dnskey>> = signer
+            .filter(|s| !s.is_empty())
+            .map(|s| self.dnskeys_at(s).collect());
         self.find_rrsigs(name, type_covered, signer)
             .into_iter()
             .map(|rrsig| {
-                let (status, error) = self.check_rrsig(name, type_covered, &rrsig, mode);
+                let (status, error) =
+                    self.check_rrsig_among(name, type_covered, &rrsig, mode, keys.as_deref());
                 SigResult {
                     rrsig,
                     status,

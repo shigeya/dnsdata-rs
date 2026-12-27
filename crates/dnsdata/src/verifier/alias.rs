@@ -1,11 +1,11 @@
 //! CNAME and DNAME hops.
 
 use super::chain::{HopOutcome, normalize_qname};
+use super::cut::Memo;
 use super::leaf_negative::{ancestors_of, canon_labels_trim};
 use super::negative_soa::min_ttl;
-use super::nsec3_hashes::Nsec3Hashes;
 use super::reason::bogus_outcome;
-use super::signed::{signed_rdata, verified_sigs};
+use super::signed::signed_rdata;
 use super::{
     AliasStep, AliasType, Error, ReasonCode, ValidationResult, Verdict, Verifier, WildcardInfo,
 };
@@ -47,7 +47,7 @@ impl Verifier {
         zone_name: &str,
         qname: &str,
         result: &mut ValidationResult,
-        hashes: &mut Nsec3Hashes,
+        memo: &mut Memo,
     ) -> Result<Option<HopOutcome>, Error> {
         let rrset = zone.find_rr_set(qname, TYPE_CNAME);
         let (Some(first), Some(ttl)) = (rrset.first(), min_ttl(rrset)) else {
@@ -61,14 +61,9 @@ impl Verifier {
                 Some(ReasonCode::AliasTargetInvalid),
             )));
         }
-        let check = self.check_rrset(
-            zone,
-            zone_name,
-            qname,
-            TYPE_CNAME,
-            KeyVerifyMode::None,
-            result,
-        )?;
+        let rrset = (qname, TYPE_CNAME);
+        let sigs = &mut memo.sigs;
+        let check = self.check_rrset(zone, zone_name, rrset, KeyVerifyMode::None, result, sigs)?;
         if !check.ok {
             self.add_zone_sigs(result, zone_name, check.sigs);
             return Ok(Some(bogus_outcome(
@@ -77,13 +72,13 @@ impl Verifier {
                 check.code,
             )));
         }
-        let rrset = (qname, TYPE_CNAME);
-        let proven = self.proven_wildcard(zone, zone_name, rrset, check.sigs, result, hashes);
+        let proven = self.proven_wildcard(zone, zone_name, rrset, check.sigs, result, memo);
         let wildcard = match proven {
             Ok(wildcard) => wildcard,
             Err(failed) => return Ok(Some(*failed)),
         };
-        let ttl = self.signed_ttl(ttl, &verified_sigs(zone, zone_name, qname, TYPE_CNAME));
+        let sigs = memo.sigs.verified(zone, zone_name, qname, TYPE_CNAME);
+        let ttl = self.signed_ttl(ttl, sigs);
         Ok(Some(alias_hop(
             AliasType::Cname,
             qname,
@@ -104,7 +99,7 @@ impl Verifier {
         zone_name: &str,
         qname: &str,
         result: &mut ValidationResult,
-        hashes: &mut Nsec3Hashes,
+        memo: &mut Memo,
     ) -> Result<Option<HopOutcome>, Error> {
         for anc in ancestors_of(qname) {
             if equal_canonical_names(&anc, qname) {
@@ -122,14 +117,10 @@ impl Verifier {
                     Some(ReasonCode::AliasTargetInvalid),
                 )));
             }
-            let check = self.check_rrset(
-                zone,
-                zone_name,
-                &anc,
-                TYPE_DNAME,
-                KeyVerifyMode::None,
-                result,
-            )?;
+            let rrset = (anc.as_str(), TYPE_DNAME);
+            let sigs = &mut memo.sigs;
+            let check =
+                self.check_rrset(zone, zone_name, rrset, KeyVerifyMode::None, result, sigs)?;
             if !check.ok {
                 self.add_zone_sigs(result, zone_name, check.sigs);
                 return Ok(Some(bogus_outcome(
@@ -138,8 +129,7 @@ impl Verifier {
                     check.code,
                 )));
             }
-            let rrset = (anc.as_str(), TYPE_DNAME);
-            let proven = self.proven_wildcard(zone, zone_name, rrset, check.sigs, result, hashes);
+            let proven = self.proven_wildcard(zone, zone_name, rrset, check.sigs, result, memo);
             let wildcard = match proven {
                 Ok(wildcard) => wildcard,
                 Err(failed) => return Ok(Some(*failed)),
@@ -151,7 +141,8 @@ impl Verifier {
                     Some(ReasonCode::AliasTargetInvalid),
                 )));
             };
-            let ttl = self.signed_ttl(ttl, &verified_sigs(zone, zone_name, &anc, TYPE_DNAME));
+            let sigs = memo.sigs.verified(zone, zone_name, &anc, TYPE_DNAME);
+            let ttl = self.signed_ttl(ttl, sigs);
             return Ok(Some(alias_hop(
                 AliasType::Dname,
                 &anc,

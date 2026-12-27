@@ -9,7 +9,7 @@ use dnsdata::types::{TYPE_DS, TYPE_NSEC3};
 use dnsdata::verifier::{CutDiscovery, MAX_ALIAS_HOPS};
 
 /// The largest number of NSEC3 hashes one validation computes.
-const MAX_HASHES: usize = 1500;
+const MAX_HASHES: usize = 3000;
 
 /// `n` NSEC3 records of `zone` without RRSIGs, each with a salt of its own,
 /// so that every name tested against them costs `n` hashes.
@@ -33,7 +33,12 @@ fn appending(extra: Vec<ResourceRecord>) -> Edit {
     Box::new(move |records, _| [records, extra.clone()].concat())
 }
 
-fn limit_verifier(h: &Hierarchy, edits: Vec<(&str, u16, Edit)>, mode: CutDiscovery) -> Verifier {
+/// A verifier of the hierarchy's answers changed by `edits`.
+pub fn limit_verifier(
+    h: &Hierarchy,
+    edits: Vec<(&str, u16, Edit)>,
+    mode: CutDiscovery,
+) -> Verifier {
     let anchors = signer::root_anchors(std::slice::from_ref(&h.root_ksk)).expect("anchors");
     Verifier::builder()
         .resolver(Edited::new(&Arc::new(authority(h, &h.leaf)), edits))
@@ -199,9 +204,15 @@ fn opt_out_found_first() {
 
 /// Go `TestNSEC3HashLimit_LongestNamesAndAliases`: aliases up to the limit
 /// of hops, each at a name of the most labels and none sharing an ancestor
-/// below the apex, are the most a signed zone can ask for.
+/// below the apex, are the most a signed zone can ask for: the hashes and
+/// the signature checks stay within their limits.
 #[test]
 fn longest_names_and_aliases() {
+    check_longest_names_and_aliases(None);
+    check_longest_names_and_aliases(Some(Nsec3Options::default()));
+}
+
+fn check_longest_names_and_aliases(nsec3: Option<Nsec3Options>) {
     let labels = (255 - b"\x07example\x04test\x00".len()) / b"\x01a".len();
     let names: Vec<String> = "bcdefghijkl"
         .chars()
@@ -211,12 +222,12 @@ fn longest_names_and_aliases() {
         .windows(2)
         .map(|w| format!("{} CNAME {}\n", w[0], w[1]))
         .collect();
-    let h = build_hierarchy(Some(Nsec3Options::default()));
+    let h = build_hierarchy(nsec3.clone());
     let leaf = sign(
         &read_zone(&format!("{LEAF_TEXT}{aliases}")),
         LEAF,
         &h.leaf_keys,
-        &options(Some(Nsec3Options::default())),
+        &options(nsec3),
     );
     let res = validate(&verifier(&h, &leaf, NOW), &names[0], TYPE_A);
     assert_eq!(res.verdict, Verdict::SecureNxDomain);

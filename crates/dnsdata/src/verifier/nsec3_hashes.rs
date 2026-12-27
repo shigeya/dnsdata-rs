@@ -16,8 +16,9 @@ use crate::dnssec::{NSEC3_HASH_SHA1, Zone, compute_nsec3_hash};
 /// the names are the query name, its ancestors up to the root and a
 /// wildcard, at most 129 for the 127 labels a name can have, at each of the
 /// 1 + [`MAX_ALIAS_HOPS`](super::MAX_ALIAS_HOPS) names of an alias chain:
-/// 1,419 hashes in all.
-const MAX_NSEC3_HASHES: usize = 1500;
+/// 1,419 hashes in all, and twice as many while a zone replaces its
+/// parameters and has both sets.
+const MAX_NSEC3_HASHES: usize = 3000;
 
 /// The parameters of an NSEC3 hash (RFC 5155 §5), of which SHA-1 is the
 /// only algorithm.

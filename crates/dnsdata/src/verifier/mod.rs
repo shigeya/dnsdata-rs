@@ -73,6 +73,7 @@ mod nsec3_hashes;
 mod reason;
 mod resolver;
 mod result;
+mod sig_checks;
 mod sigcheck;
 mod signed;
 mod verdict;

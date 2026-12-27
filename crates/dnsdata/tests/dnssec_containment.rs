@@ -8,7 +8,7 @@ mod common;
 
 use common::signed::{EXPIRE, INCEPTION, SignedZone};
 use dnsdata::dnssec::{KeyVerifyMode, Rrsig, SigStatus};
-use dnsdata::types::{CLASS_IN, TYPE_A, TYPE_RRSIG};
+use dnsdata::types::{CLASS_CHAOS, CLASS_IN, TYPE_A, TYPE_RRSIG};
 use dnsdata::zone::ResourceRecord;
 
 /// (owner, signer, labels, may authenticate).
@@ -74,6 +74,22 @@ fn check_rrsig_requires_signer_containment() {
             "verify_rrsig: {owner} by {signer}, labels {labels}"
         );
     }
+}
+
+/// Go `TestZone_MixedClasses`: records of two classes at one name are not
+/// one RRset (RFC 2181 §5), so no signature covers them and there is nothing
+/// to sign.
+#[test]
+fn records_of_two_classes_are_no_rrset() {
+    const OWNER: &str = "www.example.";
+    let (mut z, sig) = signed(OWNER, "example.", 2);
+    let one = z.zone.check_rrsig(OWNER, TYPE_A, &sig, KeyVerifyMode::None);
+    assert_eq!(one, (SigStatus::Verified, None));
+    let other = ResourceRecord::new(OWNER, 300, CLASS_CHAOS, TYPE_A, "192.0.2.2");
+    z.zone.add_rr(other);
+    let two = z.zone.check_rrsig(OWNER, TYPE_A, &sig, KeyVerifyMode::None);
+    assert_eq!(two, (SigStatus::Invalid, None));
+    assert_eq!(z.zone.create_digest_target(&sig, OWNER, TYPE_A), Ok(None));
 }
 
 #[test]

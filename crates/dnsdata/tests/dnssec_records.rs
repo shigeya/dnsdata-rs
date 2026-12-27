@@ -320,6 +320,25 @@ fn nsec3_owner_hash_and_hashing() {
     );
 }
 
+/// Go `TestComputeNSEC3Hash_SpellingOfTheName`: the hash is over the
+/// canonical form of the name (RFC 5155 §5), so the case of its letters, an
+/// escape and the final dot do not change it.
+#[test]
+fn nsec3_hash_of_other_spellings() {
+    let hash = |name: &str| compute_nsec3_hash(name, 1, 12, &hex("aabbccdd")).unwrap();
+    let want = hash("ns1.example.");
+    for name in [
+        "NS1.EXAMPLE.",
+        "Ns1.eXample.",
+        "ns1.example",
+        r"\110s1.example.",
+        r"\078s1.example.",
+    ] {
+        assert_eq!(hash(name), want, "{name}");
+    }
+    assert_ne!(hash("ns1x.example."), want);
+}
+
 #[test]
 fn canonical_name_order_of_rfc4034() {
     // RFC 4034 §6.1 with the escaped octets as raw characters, as

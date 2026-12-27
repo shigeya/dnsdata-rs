@@ -1,7 +1,7 @@
 //! The SOA behind a secure negative answer (dnsdata-go UP-025).
 
-use super::negative::verifies;
-use super::signed::{signed_rdata, verified_sigs};
+use super::sig_checks::SigChecker;
+use super::signed::signed_rdata;
 use super::{NegativeSoa, Verifier};
 use crate::dnssec::Zone;
 use crate::types::TYPE_SOA;
@@ -17,15 +17,20 @@ impl Verifier {
     /// its RDATA does not parse, or no RRSIG over it verifies: the SOA is
     /// not part of the denial proof (RFC 4035 §5.4), so its absence leaves
     /// the verdict as it is.
-    pub(super) fn negative_soa(&self, z: &Zone, zone_name: &str) -> Option<NegativeSoa> {
+    pub(super) fn negative_soa(
+        &self,
+        z: &Zone,
+        zone_name: &str,
+        checks: &mut SigChecker,
+    ) -> Option<NegativeSoa> {
         let rrset = z.find_rr_set(zone_name, TYPE_SOA);
         let rdata = signed_rdata(z, rrset.first()?).ok()?;
         let minimum = u32::from_be_bytes(*rdata.last_chunk::<SOA_MINIMUM_OCTETS>()?);
-        if !verifies(z, zone_name, zone_name, TYPE_SOA) {
+        if !checks.verifies(z, zone_name, zone_name, TYPE_SOA) {
             return None;
         }
-        let sigs = verified_sigs(z, zone_name, zone_name, TYPE_SOA);
-        let ttl = self.signed_ttl(min_ttl(rrset)?, &sigs);
+        let sigs = checks.verified(z, zone_name, zone_name, TYPE_SOA);
+        let ttl = self.signed_ttl(min_ttl(rrset)?, sigs);
         Some(NegativeSoa {
             zone: zone_name.to_string(),
             ttl,

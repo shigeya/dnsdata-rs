@@ -1,6 +1,7 @@
 //! The validated answer.
 
-use super::signed::{signed_name, signed_rdata, signed_value, verified_sigs};
+use super::sig_checks::SigChecker;
+use super::signed::{signed_name, signed_rdata, signed_value};
 use super::{Answer, AnswerRecord, AnswerSignature, Error, Verifier};
 use crate::dnssec::Zone;
 
@@ -15,8 +16,9 @@ impl Verifier {
         zone_name: &str,
         qname: &str,
         qtype: u16,
+        checks: &mut SigChecker,
     ) -> Result<Answer, Error> {
-        let sigs = verified_sigs(z, zone_name, qname, qtype);
+        let sigs = checks.verified(z, zone_name, qname, qtype);
         let mut records: Vec<AnswerRecord> = Vec::new();
         for rr in z.find_rr_set(qname, qtype) {
             let rdata = signed_rdata(z, rr)
@@ -26,7 +28,7 @@ impl Verifier {
             }
             records.push(AnswerRecord {
                 name: signed_name(&rr.label),
-                ttl: self.signed_ttl(rr.ttl, &sigs),
+                ttl: self.signed_ttl(rr.ttl, sigs),
                 class: rr.class,
                 rr_type: rr.rr_type,
                 value: signed_value(rr, &rdata),

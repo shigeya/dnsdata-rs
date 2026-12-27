@@ -4,6 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use super::events::{StepEvent, StepHandler};
+use super::sig_checks::SigChecker;
 use super::{Cache, CutDiscovery, Error, Resolver};
 use crate::dnssec::{Clock, RootAnchors, Zone, builtin_root_anchors};
 use crate::zone::Registry;
@@ -44,9 +45,11 @@ impl Verifier {
 
     /// An empty zone whose RRSIG checks use the verifier's clock
     /// (RFC 4035 §5.3.1: a signature outside its validity window does
-    /// not verify) and whose handlers come from the verifier's registry.
-    pub(super) fn new_zone(&self) -> Zone {
+    /// not verify) and whose handlers come from the verifier's registry,
+    /// for the validation whose checks `sigs` makes.
+    pub(super) fn new_zone(&self, sigs: &mut SigChecker) -> Zone {
         let mut z = Zone::with_registry(self.registry.clone());
+        z.set_serial(sigs.next_serial());
         z.set_clock(Some(Arc::clone(&self.clock)));
         z
     }

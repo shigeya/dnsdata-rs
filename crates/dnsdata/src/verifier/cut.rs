@@ -2,12 +2,13 @@
 //!
 //! Ports dnsdata-go `verifier/cut.go`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::chain::normalize_qname;
 use super::events::StepKind;
 use super::leaf_negative::ancestors_of;
 use super::nsec3_hashes::Nsec3Hashes;
+use super::sig_checks::SigChecker;
 use super::{Error, Verifier};
 use crate::dnssec::{Rrsig, equal_canonical_names};
 use crate::types::{TYPE_CNAME, TYPE_DNAME, TYPE_DS, TYPE_RRSIG, TYPE_SOA};
@@ -28,14 +29,14 @@ pub enum CutDiscovery {
     /// of the DS RRsets, so it asks for the DS of the actual zone cuts
     /// only. The names found are only where to look: the chain is then
     /// verified from the root down as with `Label`, and the verdict and
-    /// `chain` are the same but for two kinds of query. One of type DS at
-    /// a signed delegation is Secure here and Bogus with `Label`. One of
-    /// type RRSIG or * that a wildcard CNAME in an Opt-Out span answers is
-    /// Insecure with `Label`, and Bogus or Indeterminate here.
+    /// `chain` are the same but for one kind of query: one of type `*` or
+    /// RRSIG that a wildcard CNAME in an Opt-Out span answers is Insecure
+    /// with `Label`, and Indeterminate here.
     ///
-    /// When the answer or a DS RRset on the way gives no usable signer (an unsigned answer, which may lie below an
-    /// insecure delegation, among others) it falls back to `Label` and
-    /// emits [`StepKind::CutFallback`]. `evidence` then holds no denial
+    /// When the answer or a DS RRset on the way gives no usable signer (an
+    /// unsigned answer, which may lie below an insecure delegation, among
+    /// others) it falls back to `Label` and emits
+    /// [`StepKind::CutFallback`]. `evidence` then holds no denial
     /// records of the DS queries at names that are not cuts. Below the
     /// signer's zone, the names `Label` would ask the DS of are tested
     /// against the denial records the answer carried, so an Opt-Out span
@@ -88,6 +89,9 @@ pub(super) struct Memo {
     /// `None` with [`CutDiscovery::Label`].
     lookups: Option<HashMap<(String, u16), Vec<ResourceRecord>>>,
     pub(super) nsec3_hashes: Nsec3Hashes,
+    pub(super) sigs: SigChecker,
+    /// What the result's evidence holds: the type, the key and the value.
+    pub(super) evidence: HashSet<(u16, String, String)>,
 }
 
 impl Memo {
@@ -95,6 +99,8 @@ impl Memo {
         Self {
             lookups: (mode == CutDiscovery::Signer).then(HashMap::new),
             nsec3_hashes: Nsec3Hashes::default(),
+            sigs: SigChecker::default(),
+            evidence: HashSet::new(),
         }
     }
 

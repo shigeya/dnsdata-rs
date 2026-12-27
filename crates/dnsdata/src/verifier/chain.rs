@@ -8,8 +8,8 @@ use super::cut::Memo;
 use super::events::StepKind;
 use super::leaf_negative::{ancestors_of, prove_no_data, prove_nx_domain};
 use super::negative::{Denial, handler_as, is_qtype_or_meta, prove_no_ds};
-use super::nsec3_hashes::Nsec3Hashes;
 use super::reason::bogus_outcome;
+use super::sig_checks::SigChecker;
 use super::verdict::combine_verdicts;
 use super::{
     AliasStep, Answer, DsSummary, Error, KeySummary, NegativeSoa, ReasonCode, SigCheck,
@@ -94,6 +94,10 @@ impl Verifier {
             let mut outcome = self
                 .validate_one_hop(&current, qtype, result, &mut memo)
                 .await?;
+            if let Some(beyond) = memo.sigs.outcome(&current) {
+                outcome = beyond;
+                result.insecure_reason.clear();
+            }
             let verdict =
                 combined.map_or(outcome.verdict, |c| combine_verdicts(c, outcome.verdict));
             combined = Some(verdict);
@@ -141,10 +145,18 @@ impl Verifier {
         let mut zone = Arc::new(root);
         let mut zone_name = ".".to_string();
         for child in names {
-            match self
-                .descend_into(&mut zone, &zone_name, &child, result, memo)
-                .await?
-            {
+            // The DS at a zone cut is data of the parent zone, whose keys
+            // sign it (RFC 4035 §2.4): a query for it ends there.
+            let step = Step {
+                parent_name: &zone_name,
+                child: &child,
+                wants_ds: qtype == TYPE_DS && child == qname,
+            };
+            let descent = self.descend_into(&mut zone, step, result, memo).await?;
+            if let Some(beyond) = memo.sigs.outcome(qname) {
+                return Ok(beyond);
+            }
+            match descent {
                 Descent::Descended { zone: z, ksk, sigs } => {
                     self.add_step(
                         result,
@@ -210,38 +222,39 @@ impl Verifier {
             by_signer,
         } = *leaf;
         let records = self.fetch(qname, qtype, memo).await?;
-        let added = apply_records(&records, Arc::make_mut(zone), qname, qtype, result);
+        let added = apply_records(&records, Arc::make_mut(zone), qname, qtype, result, memo);
         let z: &Zone = zone;
-        let hashes = &mut memo.nsec3_hashes;
-        if by_signer && let Some(hop) = insecure_below(z, zone_name, qname, result, hashes) {
+        if by_signer && let Some(hop) = insecure_below(z, zone_name, qname, result, memo) {
             return Ok(hop);
         }
         if added > 0 {
-            return self.positive_leaf(z, zone_name, qname, qtype, result, hashes);
+            return self.positive_leaf(z, zone_name, qname, qtype, result, memo);
         }
         // DNAME first: a DNAME answer also carries the CNAME synthesised
         // from it, which has no RRSIG of its own (RFC 6672 §5.3.1), so
         // trying the CNAME first would report the signed DNAME as Bogus.
-        if let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result, hashes)? {
+        if let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result, memo)? {
             return Ok(hop);
         }
         if follows_cname(qtype)
-            && let Some(hop) = self.try_cname(z, zone_name, qname, result, hashes)?
+            && let Some(hop) = self.try_cname(z, zone_name, qname, result, memo)?
         {
             return Ok(hop);
         }
-        if let Some(denial) = prove_no_data(z, zone_name, qname, qtype, hashes) {
-            return Ok(self.denial_outcome(Verdict::SecureNoData, denial, z, zone_name));
-        }
-        if let Some(denial) = prove_nx_domain(z, zone_name, qname, hashes) {
-            return Ok(self.denial_outcome(Verdict::SecureNxDomain, denial, z, zone_name));
-        }
-        Ok(HopOutcome::default())
+        let (verdict, denial) = if let Some(d) = prove_no_data(z, zone_name, qname, qtype, memo) {
+            (Verdict::SecureNoData, d)
+        } else if let Some(d) = prove_nx_domain(z, zone_name, qname, memo) {
+            (Verdict::SecureNxDomain, d)
+        } else {
+            return Ok(HopOutcome::default());
+        };
+        Ok(self.denial_outcome(verdict, denial, z, zone_name, memo))
     }
 
     /// The verdict on an RRset that came back: Secure when it verifies
     /// (and, for a wildcard expansion, the next closer name is proven
-    /// absent, RFC 4035 §5.3.4), Bogus otherwise.
+    /// absent, RFC 4035 §5.3.4), Bogus otherwise. An RRSIG is not signed
+    /// itself (RFC 4035 §2.2), so an answer of RRSIGs is neither.
     fn positive_leaf(
         &self,
         z: &Zone,
@@ -249,16 +262,18 @@ impl Verifier {
         qname: &str,
         qtype: u16,
         result: &mut ValidationResult,
-        hashes: &mut Nsec3Hashes,
+        memo: &mut Memo,
     ) -> Result<HopOutcome, Error> {
-        if qtype == TYPE_NSEC && holds_parent_nsec(z, qname) {
+        if qtype == TYPE_RRSIG || (qtype == TYPE_NSEC && holds_parent_nsec(z, qname)) {
             return Ok(HopOutcome::default());
         }
-        let check = self.check_rrset(z, zone_name, qname, qtype, KeyVerifyMode::None, result)?;
+        let rrset = (qname, qtype);
+        let sigs = &mut memo.sigs;
+        let check = self.check_rrset(z, zone_name, rrset, KeyVerifyMode::None, result, sigs)?;
         if !check.ok {
             // The CNAME synthesised from a DNAME has no RRSIG.
             if qtype == TYPE_CNAME
-                && let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result, hashes)?
+                && let Some(hop) = self.through_dname(z, zone_name, qname, qtype, result, memo)?
             {
                 return Ok(hop);
             }
@@ -269,16 +284,16 @@ impl Verifier {
                 check.code,
             ));
         }
-        let rrset = (qname, qtype);
-        let proven = self.proven_wildcard(z, zone_name, rrset, check.sigs, result, hashes);
+        let proven = self.proven_wildcard(z, zone_name, rrset, check.sigs, result, memo);
         let wildcard = match proven {
             Ok(wildcard) => wildcard,
             Err(failed) => return Ok(*failed),
         };
+        let answer = self.build_answer(z, zone_name, qname, qtype, &mut memo.sigs)?;
         Ok(HopOutcome {
             verdict: Verdict::Secure,
             wildcard,
-            answer: Some(self.build_answer(z, zone_name, qname, qtype)?),
+            answer: Some(answer),
             ..HopOutcome::default()
         })
     }
@@ -295,9 +310,9 @@ impl Verifier {
         qname: &str,
         qtype: u16,
         result: &mut ValidationResult,
-        hashes: &mut Nsec3Hashes,
+        memo: &mut Memo,
     ) -> Result<Option<HopOutcome>, Error> {
-        let hop = self.try_dname(z, zone_name, qname, result, hashes)?;
+        let hop = self.try_dname(z, zone_name, qname, result, memo)?;
         Ok(hop.map(|hop| match hop.alias {
             Some(_) if qtype == TYPE_CNAME => HopOutcome::default(),
             _ => hop,
@@ -313,6 +328,7 @@ impl Verifier {
         denial: Denial,
         z: &Zone,
         zone_name: &str,
+        memo: &mut Memo,
     ) -> HopOutcome {
         if let Some(span) = denial.span {
             return span.outcome();
@@ -320,7 +336,7 @@ impl Verifier {
         HopOutcome {
             verdict,
             negative_reason: denial.reason,
-            negative_soa: self.negative_soa(z, zone_name),
+            negative_soa: self.negative_soa(z, zone_name, &mut memo.sigs),
             ..HopOutcome::default()
         }
     }
@@ -331,31 +347,41 @@ impl Verifier {
     ///
     /// Without DS records, an NSEC / NSEC3 proof of no DS in the same
     /// response makes `child` an insecure delegation; without one,
-    /// `child` is taken as no zone cut.
+    /// `child` is taken as no zone cut, and so it is with DS records when
+    /// they are what the query is for (`wants_ds`).
     async fn descend_into(
         &self,
         parent: &mut Arc<Zone>,
-        parent_name: &str,
-        child: &str,
+        step: Step<'_>,
         result: &mut ValidationResult,
         memo: &mut Memo,
     ) -> Result<Descent, Error> {
+        let Step {
+            parent_name,
+            child,
+            wants_ds,
+        } = step;
         let ds_records = self.fetch(child, TYPE_DS, memo).await?;
         // The parent is not shared yet (a child is made from it only
         // below), so this does not copy it.
-        let ds_count = apply_records(&ds_records, Arc::make_mut(parent), child, TYPE_DS, result);
+        let z = Arc::make_mut(parent);
+        let ds_count = apply_records(&ds_records, z, child, TYPE_DS, result, memo);
         if ds_count == 0 {
-            let hashes = &mut memo.nsec3_hashes;
-            return Ok(no_ds_descent(parent, parent_name, child, result, hashes));
+            return Ok(no_ds_descent(parent, parent_name, child, result, memo));
+        }
+        if wants_ds {
+            return Ok(Descent::NoCut);
         }
 
+        let rrset = (child, TYPE_DS);
+        let checks = &mut memo.sigs;
         let ds_check = self.check_rrset(
             parent,
             parent_name,
-            child,
-            TYPE_DS,
+            rrset,
             KeyVerifyMode::None,
             result,
+            checks,
         )?;
         let mut sigs = ds_check.sigs;
         if !ds_check.ok {
@@ -375,13 +401,13 @@ impl Verifier {
         // DNSKEY RRset are exactly those matched below, against the DS
         // RRset that has just verified, and no other DS in `parent`
         // counts.
-        let mut zone = self.new_zone();
+        let mut zone = self.new_zone(&mut memo.sigs);
         let key_records = self.fetch(child, TYPE_DNSKEY, memo).await?;
-        apply_records(&key_records, &mut zone, child, TYPE_DNSKEY, result);
+        apply_records(&key_records, &mut zone, child, TYPE_DNSKEY, result, memo);
 
         // Trust exactly the keys that match a DS as KSKs: the DNSKEY
         // RRset must verify under one of them.
-        let ksks = match match_ksk_with_ds(&zone, parent, child) {
+        let ksks = match match_ksk_with_ds(&zone, parent, child, &mut memo.sigs) {
             Ok(k) => k,
             Err(e) => {
                 result.bogus_reason = e.message;
@@ -395,8 +421,10 @@ impl Verifier {
         for k in &ksks {
             zone.add_trusted_key(k);
         }
+        let rrset = (child, TYPE_DNSKEY);
+        let checks = &mut memo.sigs;
         let key_check =
-            self.check_rrset(&zone, child, child, TYPE_DNSKEY, KeyVerifyMode::Ksk, result)?;
+            self.check_rrset(&zone, child, rrset, KeyVerifyMode::Ksk, result, checks)?;
         let ksk = signing_ksk(&ksks, &key_check.sigs);
         sigs.extend(key_check.sigs);
         if !key_check.ok {
@@ -408,7 +436,7 @@ impl Verifier {
                 sigs,
             });
         }
-        let zone = self.with_verified_keys(&zone, child);
+        let zone = self.with_verified_keys(&zone, child, &mut memo.sigs);
         Ok(Descent::Descended { zone, ksk, sigs })
     }
 
@@ -416,11 +444,11 @@ impl Verifier {
     /// the DNSKEYs only those of the RRset at `name`, which has just
     /// verified. Signatures over the zone's data are checked with the keys
     /// in the returned zone, and [`apply_records`] adds none to it.
-    fn with_verified_keys(&self, z: &Zone, name: &str) -> Zone {
-        let mut out = self.new_zone();
+    fn with_verified_keys(&self, z: &Zone, name: &str, sigs: &mut SigChecker) -> Zone {
+        let mut out = self.new_zone(sigs);
         let others = z.all_records().filter(|rr| rr.rr_type != TYPE_DNSKEY);
         for rr in others.chain(z.find_rr_set(name, TYPE_DNSKEY)) {
-            out.add_rr(rr.clone());
+            sigs.add_rr(&mut out, rr);
         }
         out
     }
@@ -434,10 +462,10 @@ impl Verifier {
         result: &mut ValidationResult,
         memo: &mut Memo,
     ) -> Result<Option<Zone>, Error> {
-        let mut root = self.new_zone();
+        let mut root = self.new_zone(&mut memo.sigs);
         let records = self.fetch(".", TYPE_DNSKEY, memo).await?;
-        apply_records(&records, &mut root, ".", TYPE_DNSKEY, result);
-        let ksks = match match_ksk_with_anchors(&root, &self.anchors) {
+        apply_records(&records, &mut root, ".", TYPE_DNSKEY, result, memo);
+        let ksks = match match_ksk_with_anchors(&root, &self.anchors, &mut memo.sigs) {
             Ok(k) => k,
             Err(reason) => {
                 self.add_step(
@@ -451,7 +479,9 @@ impl Verifier {
         for k in &ksks {
             root.add_trusted_key(k);
         }
-        let check = self.check_rrset(&root, ".", ".", TYPE_DNSKEY, KeyVerifyMode::Ksk, result)?;
+        let rrset = (".", TYPE_DNSKEY);
+        let checks = &mut memo.sigs;
+        let check = self.check_rrset(&root, ".", rrset, KeyVerifyMode::Ksk, result, checks)?;
         if !check.ok {
             self.add_step(
                 result,
@@ -470,7 +500,7 @@ impl Verifier {
             result,
             summarize_zone(".", Some(&root), None, Some(&ksk), check.sigs),
         );
-        Ok(Some(self.with_verified_keys(&root, ".")))
+        Ok(Some(self.with_verified_keys(&root, ".", &mut memo.sigs)))
     }
 
     /// The records for (`name`, `qtype`): from the validation's memo
@@ -515,6 +545,15 @@ impl Verifier {
     }
 }
 
+/// What [`Verifier::descend_into`] looks at: `child` below the zone
+/// `parent_name`. With `wants_ds` the query is for the DS of `child`.
+#[derive(Clone, Copy)]
+struct Step<'a> {
+    parent_name: &'a str,
+    child: &'a str,
+    wants_ds: bool,
+}
+
 /// What [`Verifier::resolve_leaf`] resolves: (`qname`, `qtype`) in the zone
 /// `zone_name`, whose cuts were found from the signers when `by_signer`.
 #[derive(Clone, Copy)]
@@ -537,7 +576,7 @@ fn insecure_below(
     zone_name: &str,
     qname: &str,
     result: &mut ValidationResult,
-    hashes: &mut Nsec3Hashes,
+    memo: &mut Memo,
 ) -> Option<HopOutcome> {
     let mut below = zone_name == ".";
     for name in descendant_zones(qname) {
@@ -545,7 +584,7 @@ fn insecure_below(
             below = equal_canonical_names(&name, zone_name);
             continue;
         }
-        if let Descent::Insecure(code) = no_ds_descent(zone, zone_name, &name, result, hashes) {
+        if let Descent::Insecure(code) = no_ds_descent(zone, zone_name, &name, result, memo) {
             return Some(HopOutcome {
                 verdict: Verdict::Insecure,
                 insecure_at: name,
@@ -665,7 +704,7 @@ fn no_ds_descent(
     parent_name: &str,
     child: &str,
     result: &mut ValidationResult,
-    hashes: &mut Nsec3Hashes,
+    memo: &mut Memo,
 ) -> Descent {
     // A name below a DNAME is never a zone cut (RFC 6672 §2.4), and the
     // denial records of the DNAME owner say nothing about it (RFC 6840
@@ -673,7 +712,7 @@ fn no_ds_descent(
     if below_dname(parent, child) {
         return Descent::NoCut;
     }
-    match prove_no_ds(parent, parent_name, child, hashes) {
+    match prove_no_ds(parent, parent_name, child, memo) {
         Some((code, reason)) => {
             result.insecure_reason = reason;
             Descent::Insecure(code)
@@ -726,6 +765,7 @@ fn apply_records(
     name: &str,
     qtype: u16,
     result: &mut ValidationResult,
+    memo: &mut Memo,
 ) -> usize {
     let mut count = match qtype {
         TYPE_DNSKEY => z.find_rr_set(name, TYPE_DNSKEY).len(),
@@ -736,35 +776,32 @@ fn apply_records(
         if rr.rr_type == TYPE_DNSKEY && !(takes_keys && equal_canonical_names(&rr.label, name)) {
             continue;
         }
-        z.add_rr(rr.clone());
+        memo.sigs.add_rr(z, rr);
         let ev = &mut result.evidence;
-        match rr.rr_type {
-            TYPE_DNSKEY => add_evidence(ev.dnskeys.entry(rr.label.clone()).or_default(), &rr.value),
-            TYPE_DS => add_evidence(ev.dses.entry(rr.label.clone()).or_default(), &rr.value),
-            TYPE_RRSIG => add_evidence(
-                ev.rrsigs
-                    .entry(format!("{}/{}", rr.label, rrsig_covered_name(z, rr, qtype)))
-                    .or_default(),
-                &rr.value,
-            ),
-            _ => {}
+        let (lists, key) = match rr.rr_type {
+            TYPE_DNSKEY => (Some(&mut ev.dnskeys), rr.label.clone()),
+            TYPE_DS => (Some(&mut ev.dses), rr.label.clone()),
+            TYPE_RRSIG => {
+                let covered = rrsig_covered_name(z, rr, qtype);
+                (Some(&mut ev.rrsigs), format!("{}/{covered}", rr.label))
+            }
+            _ => (None, String::new()),
+        };
+        // A list stands for an RRset, which never holds the same record
+        // twice (RFC 2181 §5), but the walk sees the same record more than
+        // once: each alias hop walks again from the root, and two answers
+        // can carry the same NSEC / NSEC3 and its RRSIG. dnsdata-go UF-011.
+        if let Some(lists) = lists {
+            let held = (rr.rr_type, key.clone(), rr.value.clone());
+            if memo.evidence.insert(held) {
+                lists.entry(key).or_default().push(rr.value.clone());
+            }
         }
         if rr.rr_type == qtype && equal_canonical_names(&rr.label, name) {
             count += 1;
         }
     }
     count
-}
-
-/// Appends `value` to an evidence list unless the list already holds it.
-/// A list stands for an RRset, which never holds the same record twice
-/// (RFC 2181 §5), but the walk sees the same record more than once: each
-/// alias hop walks again from the root, and two answers can carry the
-/// same NSEC / NSEC3 and its RRSIG. dnsdata-go UF-011.
-fn add_evidence(list: &mut Vec<String>, value: &str) {
-    if !list.iter().any(|v| v == value) {
-        list.push(value.to_string());
-    }
 }
 
 /// The type an RRSIG covers, the type part of its evidence key, so that
@@ -780,7 +817,11 @@ fn rrsig_covered_name(z: &Zone, rr: &ResourceRecord, qtype: u16) -> String {
 
 /// Every root DNSKEY whose DS digest matches a trust anchor (the SEP flag
 /// is a hint only, RFC 4034 §2.1.1). `Err` holds the Bogus reason.
-fn match_ksk_with_anchors(root: &Zone, anchors: &RootAnchors) -> Result<Vec<Dnskey>, String> {
+fn match_ksk_with_anchors(
+    root: &Zone,
+    anchors: &RootAnchors,
+    sigs: &mut SigChecker,
+) -> Result<Vec<Dnskey>, String> {
     let anchor_ds = anchors.ds.as_deref().unwrap_or_default();
     if anchor_ds.is_empty() {
         return Err("no trust anchors configured".to_string());
@@ -796,7 +837,7 @@ fn match_ksk_with_anchors(root: &Zone, anchors: &RootAnchors) -> Result<Vec<Dnsk
             })
         })
         .collect();
-    let ksks = keys_matching_ds(root, ".", &ds_set);
+    let ksks = keys_matching_ds(root, ".", &ds_set, sigs);
     if ksks.is_empty() {
         return Err(ReasonCode::TrustAnchorMismatch
             .sentinel_text()
@@ -825,12 +866,14 @@ struct KeyMatchError {
     message: String,
 }
 
-/// Every DNSKEY of `child` whose DS digest matches a DS in `parent` (the
-/// SEP flag is not consulted).
+/// Every DNSKEY of `child` whose DS digest matches a DS in `parent`, those
+/// of SHA-1 aside where one of SHA-256 is there ([`without_sha1`]). The SEP
+/// flag is not consulted.
 fn match_ksk_with_ds(
     zone: &Zone,
     parent: &Zone,
     child: &str,
+    sigs: &mut SigChecker,
 ) -> Result<Vec<Dnskey>, KeyMatchError> {
     let fail = |code: ReasonCode, message: String| Err(KeyMatchError { code, message });
     if zone.find_rr_set(child, TYPE_DNSKEY).is_empty() {
@@ -846,7 +889,7 @@ fn match_ksk_with_ds(
         .iter()
         .filter_map(|rr| handler_as::<Ds>(parent, rr))
         .collect();
-    let ksks = keys_matching_ds(zone, child, &ds_set);
+    let ksks = keys_matching_ds(zone, child, &without_sha1(ds_set), sigs);
     if ksks.is_empty() {
         return fail(
             ReasonCode::DsMismatch,
@@ -856,10 +899,30 @@ fn match_ksk_with_ds(
     Ok(ksks)
 }
 
+/// DS digest types (RFC 4034 §5.1.3, RFC 4509 §5).
+const DIGEST_SHA1: u8 = 1;
+const DIGEST_SHA256: u8 = 2;
+
+/// `ds_set` without the DS records of digest type SHA-1 when it has one of
+/// SHA-256 (RFC 4509 §3), or as it is. One of an algorithm not implemented
+/// here does not count: without the others the delegation would be
+/// Insecure.
+fn without_sha1(ds_set: Vec<Ds>) -> Vec<Ds> {
+    let has_sha256 = ds_set
+        .iter()
+        .any(|ds| ds.digest_type == DIGEST_SHA256 && supports_algorithm(ds.algorithm));
+    ds_set
+        .into_iter()
+        .filter(|ds| !(has_sha256 && ds.digest_type == DIGEST_SHA1))
+        .collect()
+}
+
 /// The DNSKEYs at `name` in `z` whose key tag, algorithm and digest
-/// match one of `ds_set`.
-fn keys_matching_ds(z: &Zone, name: &str, ds_set: &[Ds]) -> Vec<Dnskey> {
-    z.find_rr_set(name, TYPE_DNSKEY)
+/// match one of `ds_set`. Each digest compared counts as a check of `sigs`;
+/// past its limit no key matches.
+fn keys_matching_ds(z: &Zone, name: &str, ds_set: &[Ds], sigs: &mut SigChecker) -> Vec<Dnskey> {
+    let keys: Vec<Dnskey> = z
+        .find_rr_set(name, TYPE_DNSKEY)
         .iter()
         .filter_map(|rr| handler_as::<Dnskey>(z, rr))
         .filter(|k| {
@@ -869,10 +932,15 @@ fn keys_matching_ds(z: &Zone, name: &str, ds_set: &[Ds]) -> Vec<Dnskey> {
             ds_set.iter().any(|ds| {
                 ds.key_tag == k.key_tag
                     && ds.algorithm == k.algorithm
+                    && sigs.take(1)
                     && matches!(ds.verify_digest(&data), Ok(true))
             })
         })
-        .collect()
+        .collect();
+    if sigs.is_exhausted() {
+        return Vec::new();
+    }
+    keys
 }
 
 /// The chain step of `zone_name`: its DNSKEYs from `z` (`None` when the

@@ -49,6 +49,7 @@ pub struct Zone {
     trusted: Vec<Dnskey>,
     clock: Option<Clock>,
     registry: Registry,
+    serial: u64,
 }
 
 impl Default for Zone {
@@ -97,7 +98,18 @@ impl Zone {
             trusted: Vec::new(),
             clock: None,
             registry,
+            serial: 0,
         }
+    }
+
+    /// The number that tells the zones of one validation apart, 0 when none
+    /// was given. A clone keeps it.
+    pub(crate) fn serial(&self) -> u64 {
+        self.serial
+    }
+
+    pub(crate) fn set_serial(&mut self, serial: u64) {
+        self.serial = serial;
     }
 
     /// The registry the zone reads handlers through.
@@ -187,7 +199,8 @@ impl Zone {
             .find(|k| key_tag.is_none_or(|t| k.key_tag == t))
     }
 
-    fn dnskeys_at(&self, owner: &str) -> impl Iterator<Item = Dnskey> + '_ {
+    /// Every DNSKEY at `owner`, in zone order.
+    pub(crate) fn dnskeys_at(&self, owner: &str) -> impl Iterator<Item = Dnskey> + '_ {
         self.find_rr_set(owner, TYPE_DNSKEY)
             .iter()
             .filter_map(|rr| self.handler_as::<Dnskey>(rr))

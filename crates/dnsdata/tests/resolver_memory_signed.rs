@@ -56,9 +56,15 @@ mod key_identity;
 /// dnsdata-go `nsec3_hash_limit_test.go`, over the hierarchy below.
 #[path = "resolver_memory_signed/nsec3_hash_limit.rs"]
 mod nsec3_hash_limit;
+/// dnsdata-go `nsec3_iterations_test.go`, over the hierarchy below.
+#[path = "resolver_memory_signed/nsec3_iterations.rs"]
+mod nsec3_iterations;
 /// Queries about the name itself (`query_type_test.go`).
 #[path = "resolver_memory_signed/query_type.rs"]
 mod query_type;
+/// dnsdata-go `sig_check_limit_test.go`, over the hierarchy below.
+#[path = "resolver_memory_signed/sig_check_limit.rs"]
+mod sig_check_limit;
 /// dnsdata-go `signer_containment_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/signer_containment.rs"]
 mod signer_containment;
@@ -372,45 +378,6 @@ fn hierarchy_verdicts_nsec3() {
     };
     for params in [Nsec3Options::default(), salted] {
         check_verdicts(&build_hierarchy(Some(params)), &[]);
-    }
-}
-
-/// The largest NSEC3 iteration count the verifier uses.
-const MAX_ITERATIONS: u16 = 50;
-
-fn with_iterations(iterations: u16) -> Hierarchy {
-    build_hierarchy(Some(Nsec3Options {
-        iterations,
-        ..Nsec3Options::default()
-    }))
-}
-
-/// Go `TestHierarchy_NSEC3IterationsAtTheLimit`.
-#[test]
-fn nsec3_iterations_at_the_limit() {
-    check_verdicts(&with_iterations(MAX_ITERATIONS), &[]);
-}
-
-/// Go `TestHierarchy_NSEC3IterationsAboveTheLimit`: such an NSEC3 proves
-/// nothing, so what needs a denial is not Secure and not Insecure, and an
-/// answer that needs none stays Secure.
-#[test]
-fn nsec3_iterations_above_the_limit() {
-    let cases = [
-        ("www.example.test.", TYPE_A, Verdict::Secure),
-        ("alias.example.test.", TYPE_A, Verdict::Secure),
-        ("nope.example.test.", TYPE_A, Verdict::Indeterminate),
-        ("www.example.test.", TYPE_MX, Verdict::Indeterminate),
-        ("x.wild.example.test.", TYPE_A, Verdict::Bogus),
-        ("www.insecure.test.", TYPE_A, Verdict::Indeterminate),
-    ];
-    for iterations in [MAX_ITERATIONS + 1, 1000] {
-        let h = with_iterations(iterations);
-        let v = verifier(&h, &h.leaf, NOW);
-        for (qname, qtype, want) in cases {
-            let got = validate(&v, qname, qtype).verdict;
-            assert_eq!(got, want, "{iterations} iterations, {qname} {qtype}");
-        }
     }
 }
 

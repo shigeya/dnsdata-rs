@@ -11,14 +11,11 @@ use dnsdata::types::{TYPE_DS, TYPE_NS, string_to_rr_type};
 use dnsdata::verifier::{CutDiscovery, QueryFuture, Resolver};
 
 /// Name and type; the outcome with NSEC, with NSEC3 and with NSEC3
-/// Opt-Out; and the one with `CutDiscovery::Signer`, where it differs.
-/// Under Opt-Out a name whose next closer name is only covered is
-/// Insecure (RFC 5155 §9.2). With NSEC, a name whose closest encloser is
-/// the root is not proven absent. A wildcard that is an empty non-terminal
+/// Opt-Out, the same with either `CutDiscovery`. Under Opt-Out a name whose next closer name is only covered is
+/// Insecure (RFC 5155 §9.2). A wildcard that is an empty non-terminal
 /// (`*.we.test.`) exists (RFC 4592 §2.2.2), so the names it applies to have
-/// no data but are not NXDOMAIN. Known limit, at `child.test. DS`: the
-/// label walk has gone on into the child when it asks for the DS as the
-/// answer, and finds it signed by the parent.
+/// no data but are not NXDOMAIN. The DS of `child.test.` is data of the
+/// parent (RFC 4035 §2.4), and an RRSIG is not signed itself (§2.2).
 const HONEST: &str = "
 www.test. A | secure | secure | secure
 www.test. TXT | secure-nodata | secure-nodata | secure-nodata
@@ -61,7 +58,14 @@ au.test. A | insecure no-ds u.test. | insecure no-ds u.test. | insecure opt-out 
 child.test. A | secure | secure | secure
 child.test. NS | secure | secure | secure
 child.test. MX | secure-nodata | secure-nodata | secure-nodata
-child.test. DS | bogus no-rrsig child.test. | bogus no-rrsig child.test. | bogus no-rrsig child.test. | secure
+child.test. DS | secure | secure | secure
+s.deep.test. DS | secure | secure | secure
+test. DS | secure | secure | secure
+www.test. RRSIG | indeterminate | indeterminate | indeterminate
+child.test. RRSIG | indeterminate | indeterminate | indeterminate
+www.child.test. RRSIG | indeterminate | indeterminate | indeterminate
+. RRSIG | indeterminate | indeterminate | indeterminate
+nope.test. RRSIG | secure-nxdomain | secure-nxdomain | insecure opt-out nope.test.
 www.child.test. A | secure | secure | secure
 www.child.test. MX | secure-nodata | secure-nodata | secure-nodata
 nope.child.test. A | secure-nxdomain | secure-nxdomain | insecure opt-out nope.child.test.
@@ -79,13 +83,14 @@ a.sub.child.test. A | insecure no-ds sub.child.test. | insecure no-ds sub.child.
 . DS | secure-nodata | secure-nodata | secure-nodata
 test. SOA | secure | secure | secure
 test. MX | secure-nodata | secure-nodata | secure-nodata
-nope. A | indeterminate | secure-nxdomain | insecure opt-out nope.
-a.nope. A | indeterminate | secure-nxdomain | insecure opt-out nope.
+nope. A | secure-nxdomain | secure-nxdomain | insecure opt-out nope.
+a.nope. A | secure-nxdomain | secure-nxdomain | insecure opt-out nope.
+zz. A | secure-nxdomain | secure-nxdomain | insecure opt-out zz.
+nope. DS | secure-nxdomain | secure-nxdomain | insecure opt-out nope.
 unsigned. A | insecure no-ds unsigned. | insecure no-ds unsigned. | insecure opt-out unsigned.
 www.unsigned. A | insecure no-ds unsigned. | insecure no-ds unsigned. | insecure opt-out unsigned.
 ";
-const HONEST_CASES: usize = 63;
-const BY_SIGNER_COLUMN: usize = 4;
+const HONEST_CASES: usize = 72;
 
 /// Go `TestDenialProof_HonestAnswers`: the outcome of the authority's own
 /// answers, for each kind of denial and with either cut discovery.
@@ -103,10 +108,7 @@ fn honest_answers() {
         for mode in MODES {
             for row in &rows {
                 let (qname, qtype) = row[0].split_once(' ').expect("name and type");
-                let by_signer = row
-                    .get(BY_SIGNER_COLUMN)
-                    .filter(|_| mode == CutDiscovery::Signer);
-                let want = *by_signer.unwrap_or(&row[1 + i]);
+                let want = row[1 + i];
                 let script = Scripted {
                     qname: qname.to_string(),
                     qtype: string_to_rr_type(qtype).expect("type"),

@@ -31,9 +31,30 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   used in a proof (RFC 9276 §3.2; zones should use 0): in a zone with more,
   a denial or a wildcard answer is Indeterminate or Bogus, and so is an
   answer from an unsigned zone delegated from it; other signed answers stay
-  Secure. And one `validate` computes at most 1,500 NSEC3 hashes, more than
+  Secure. And one `validate` computes at most 3,000 NSEC3 hashes, more than
   the answers of signed zones need; past that it uses no NSEC3 in a proof,
   with the same outcomes.
+- The keys and signatures of a zone could keep a CPU busy for minutes: key
+  tags are not unique, and every signature was checked under every key with
+  its tag, again for each step of the walk (dnsdata-go UF-027). One
+  `validate` now makes at most 2,000 signature checks, more than the
+  answers of signed zones need; past that the verdict is Bogus, with the
+  new reason code `sig-check-limit` (`ReasonCode::SigCheckLimit`). An RRset
+  is checked once, not for each use. An RSA key of more than 4096 bits, the
+  most DNSSEC allows, verifies no signature (it was 16,384).
+- A name whose top-level domain does not exist was Indeterminate although
+  the root zone, signed with NSEC, denies it. It is SecureNxDomain
+  (dnsdata-go UF-028).
+- A query of type DS at a signed delegation was Bogus (`no-rrsig`) with
+  `CutDiscovery::Label`, the default. It is Secure: the DS is data of the
+  parent zone (RFC 4035 §2.4) (dnsdata-go UF-029).
+- A query of type RRSIG answered with RRSIGs was Bogus. An RRSIG is not
+  signed itself (RFC 4035 §2.2), so the verdict is Indeterminate
+  (dnsdata-go UF-030).
+- A DS with a SHA-1 digest is ignored where the delegation has one with a
+  SHA-256 digest and a supported algorithm (RFC 4509 §3) (dnsdata-go
+  UF-031). A zone whose keys match the SHA-1 one only is Bogus
+  (`ds-mismatch`).
 
 ### Changed
 

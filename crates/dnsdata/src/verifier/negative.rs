@@ -2,12 +2,13 @@
 //! candidates every denial proof draws on.
 
 use super::chain::HopOutcome;
+use super::cut::Memo;
 use super::leaf_negative::{closest_encloser_proof_nsec3, is_strict_subdomain};
-use super::nsec3_hashes::{Nsec3Hashes, Nsec3Set};
+use super::nsec3_hashes::Nsec3Set;
+use super::sig_checks::SigChecker;
 use super::{ReasonCode, Verdict};
 use crate::dnssec::{
-    KeyVerifyMode, NSEC3_HASH_SHA1, Nsec, Nsec3, Zone, equal_canonical_names, owner_hash_from_name,
-    rrsig_label_count,
+    NSEC3_HASH_SHA1, Nsec, Nsec3, Zone, equal_canonical_names, owner_hash_from_name,
 };
 use crate::types::{TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_SOA};
 use crate::zone::ResourceRecord;
@@ -24,7 +25,8 @@ use crate::zone::ResourceRecord;
 ///   signed delegation.
 ///
 /// Every candidate must verify under `parent`'s keys, by an RRSIG whose
-/// signer is `parent_name` ([`verifies`]); one that does not is skipped.
+/// signer is `parent_name` ([`SigChecker::verifies`]); one that does not is
+/// skipped.
 /// `Some((code, reason))` names the proof: [`ReasonCode::NoDs`] when the
 /// DS is proven absent, [`ReasonCode::OptOut`] for an Opt-Out span, which
 /// proves only that no signed delegation exists (UF-019).
@@ -32,25 +34,30 @@ pub(super) fn prove_no_ds(
     parent: &Zone,
     parent_name: &str,
     child: &str,
-    hashes: &mut Nsec3Hashes,
+    memo: &mut Memo,
 ) -> Option<(ReasonCode, String)> {
-    if let Some(reason) = prove_no_ds_with_nsec(parent, parent_name, child) {
+    let sigs = &mut memo.sigs;
+    if let Some(reason) = prove_no_ds_with_nsec(parent, parent_name, child, sigs) {
         return Some((ReasonCode::NoDs, reason));
     }
-    let nsec3s = hashes.nsec3s_of(parent);
-    prove_no_ds_with_nsec3(parent, parent_name, &nsec3s, child)
-        .map(|reason| (ReasonCode::NoDs, reason))
-        .or_else(|| {
-            prove_opt_out(parent, parent_name, &nsec3s, child)
-                .map(|reason| (ReasonCode::OptOut, reason))
-        })
+    let nsec3s = memo.nsec3_hashes.nsec3s_of(parent);
+    if let Some(reason) = prove_no_ds_with_nsec3(parent, parent_name, &nsec3s, child, sigs) {
+        return Some((ReasonCode::NoDs, reason));
+    }
+    prove_opt_out(parent, parent_name, &nsec3s, child, sigs)
+        .map(|reason| (ReasonCode::OptOut, reason))
 }
 
-fn prove_no_ds_with_nsec(parent: &Zone, parent_name: &str, child: &str) -> Option<String> {
+fn prove_no_ds_with_nsec(
+    parent: &Zone,
+    parent_name: &str,
+    child: &str,
+    sigs: &mut SigChecker,
+) -> Option<String> {
     nsec_candidates(parent)
         .into_iter()
         .filter(|c| c.nsec.matches_name(&c.owner, child) && c.nsec.proves_no_ds())
-        .find(|c| verifies(parent, parent_name, &c.owner, TYPE_NSEC))
+        .find(|c| sigs.verifies(parent, parent_name, &c.owner, TYPE_NSEC))
         .map(|c| format!("NSEC at {} asserts NS without DS", c.owner))
 }
 
@@ -59,12 +66,13 @@ fn prove_no_ds_with_nsec3(
     parent_name: &str,
     nsec3s: &Nsec3Set<'_>,
     child: &str,
+    sigs: &mut SigChecker,
 ) -> Option<String> {
     nsec3s
         .matching(child)
         .into_iter()
         .filter(|c| c.nsec3.proves_no_ds())
-        .find(|c| verifies(parent, parent_name, &c.owner, TYPE_NSEC3))
+        .find(|c| sigs.verifies(parent, parent_name, &c.owner, TYPE_NSEC3))
         .map(|c| format!("NSEC3 at {} (matching hash) asserts NS without DS", c.owner))
 }
 
@@ -75,8 +83,9 @@ fn prove_opt_out(
     parent_name: &str,
     nsec3s: &Nsec3Set<'_>,
     child: &str,
+    sigs: &mut SigChecker,
 ) -> Option<String> {
-    let proof = closest_encloser_proof_nsec3(parent, parent_name, nsec3s, child)?;
+    let proof = closest_encloser_proof_nsec3(parent, parent_name, nsec3s, child, sigs)?;
     proof.span.map(|span| span.reason())
 }
 
@@ -260,7 +269,7 @@ const MAX_NSEC3_FLAGS: u8 = 1;
 /// hash of a name costs that many rounds, and names are hashed before a
 /// signature is checked, so a response must not choose it freely
 /// (RFC 9276 §3.2; zones should use 0, §3.1). How many hashes are computed
-/// is limited by [`Nsec3Hashes`].
+/// is limited by [`Nsec3Hashes`](super::nsec3_hashes::Nsec3Hashes).
 const MAX_NSEC3_ITERATIONS: u16 = 50;
 
 /// Every NSEC3 in `z` whose owner decodes as base32hex, in zone order
@@ -282,23 +291,6 @@ pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
             })
         })
         .collect()
-}
-
-/// Whether the RRset (`owner`, `rr_type`) of `z`, the zone named
-/// `zone_name`, verifies as a record of `owner` itself: under an RRSIG
-/// whose signer is `zone_name` (RFC 4035 §5.3.1) and whose Labels field is
-/// that of `owner`. An RRset expanded from a wildcard verifies with a
-/// smaller one, but an NSEC or NSEC3 then says nothing about `owner`. A
-/// check that cannot be carried out counts as not verified.
-pub(super) fn verifies(z: &Zone, zone_name: &str, owner: &str, rr_type: u16) -> bool {
-    let labels = rrsig_label_count(owner);
-    z.find_rrsigs(owner, rr_type, Some(zone_name))
-        .iter()
-        .filter(|sig| sig.labels == labels)
-        .any(|sig| {
-            let check = z.verify_rrsig(owner, rr_type, sig, KeyVerifyMode::None);
-            matches!(check, Ok(true))
-        })
 }
 
 /// The handler of `rr` from `z`'s registry, if it is a `T`.
