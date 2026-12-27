@@ -258,9 +258,16 @@ impl Nsec3Candidate {
 /// The largest NSEC3 Flags value defined: Opt-Out alone.
 const MAX_NSEC3_FLAGS: u8 = 1;
 
+/// The largest iterations value of an NSEC3 that is used in a proof. Each
+/// hash of a name costs that many rounds, and names are hashed before a
+/// signature is checked, so a response must not choose it freely
+/// (RFC 9276 §3.2; zones should use 0, §3.1).
+const MAX_NSEC3_ITERATIONS: u16 = 50;
+
 /// Every NSEC3 in `z` whose owner decodes as base32hex, in zone order
 /// (one that does not cannot take part in a proof), without those that
-/// have an unknown flag (RFC 5155 §8.2).
+/// have an unknown flag (RFC 5155 §8.2) or more iterations than
+/// [`MAX_NSEC3_ITERATIONS`].
 pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
     z.all_records()
         .filter(|rr| rr.rr_type == TYPE_NSEC3)
@@ -268,7 +275,9 @@ pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
             Some(Nsec3Candidate {
                 owner: rr.label.clone(),
                 owner_hash: owner_hash_from_name(&rr.label).ok()?,
-                nsec3: handler_as::<Nsec3>(z, rr).filter(|h| h.flags <= MAX_NSEC3_FLAGS)?,
+                nsec3: handler_as::<Nsec3>(z, rr).filter(|h| {
+                    h.flags <= MAX_NSEC3_FLAGS && h.iterations <= MAX_NSEC3_ITERATIONS
+                })?,
             })
         })
         .collect()
