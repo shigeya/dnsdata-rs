@@ -1,14 +1,21 @@
 //! The signature checks of one validation, and the limit on them.
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use sha2::{Digest, Sha256};
 
 use super::ReasonCode;
 use super::chain::HopOutcome;
 use super::negative::handler_as;
 use super::reason::bogus_outcome;
-use crate::dnssec::{KeyVerifyMode, Rrsig, SigResult, Zone, rrsig_label_count};
-use crate::types::TYPE_RRSIG;
-use crate::wire::canonical_name;
+use super::signed::encoded_rdata;
+use crate::dnssec::{
+    Dnskey, Error, KeyVerifyMode, Rrsig, SigResult, SigStatus, Zone, equal_canonical_names,
+    rrsig_label_count,
+};
+use crate::types::{TYPE_DNSKEY, TYPE_RRSIG};
+use crate::wire::{canonical_name, domain_name_to_wire};
 use crate::zone::ResourceRecord;
 
 /// The largest number of signature checks made during one validation. A
@@ -20,45 +27,93 @@ use crate::zone::ResourceRecord;
 ///
 /// The answers of signed zones stay below it. A walk makes some 10 checks
 /// for a name, and the most when it follows
-/// [`MAX_ALIAS_HOPS`](super::MAX_ALIAS_HOPS) aliases: some 600 with every
+/// [`MAX_ALIAS_HOPS`](super::MAX_ALIAS_HOPS) aliases: some 130 with every
 /// RRset signed four times (two algorithms, and a key of each being
-/// replaced), and 1,292 with names of the most labels, each with an NSEC3
-/// of its own.
-const MAX_SIG_CHECKS: usize = 2000;
+/// replaced). With names of the most labels, each with an NSEC3 of its own,
+/// it is 1,240, or 2,442 with every RRset signed twice, and 2,936 when the
+/// server also signs each answer anew.
+const MAX_SIG_CHECKS: usize = 3000;
 
-/// An RRset of one of the zones of a validation: the zone's serial, the
-/// canonical owner and the type.
-type RrsetRef = (u64, String, u16);
+/// How much of an RRset, in the form that is signed, counts as one check:
+/// each hashes all of it. Few RRsets are larger, but one whose names were
+/// compressed can be some 30 times the message it came in.
+const SIG_CHECK_OCTETS: usize = 1 << 16;
 
-fn ref_of(z: &Zone, owner: &str, rr_type: u16) -> RrsetRef {
-    (z.serial(), canonical_name(owner), rr_type)
+/// A key tag and algorithm.
+type KeyTag = (u16, u8);
+
+/// The keys that may sign the data of a zone.
+#[derive(Debug)]
+struct ZoneKeys {
+    /// Names their content.
+    id: ContentId,
+    /// Those that may sign the DNSKEY RRset.
+    trusted: Vec<Dnskey>,
+    /// The DNSKEY RRset, once it has verified.
+    by_tag: HashMap<KeyTag, Vec<ResourceRecord>>,
 }
 
-/// The outcome of the checks of an RRset at that version.
+/// Names the content of a set of records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum ContentId {
+    Sha256([u8; 32]),
+    /// A set with a record that cannot be encoded: no other has its number.
+    Unnamed(usize),
+}
+
+/// Names the check of one RRSIG by content.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct CheckName {
+    covered: Covered,
+    sig: String,
+}
+
+/// What a check is made of besides the RRSIG: the RRset and the keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct Covered {
+    mode: u8,
+    rr_type: u16,
+    keys: Option<ContentId>,
+    rrset: ContentId,
+}
+
+/// An RRset of the answer `z` of the zone named `zone_name`, to be checked
+/// in `mode`.
+#[derive(Clone, Copy)]
+struct Target<'a> {
+    z: &'a Zone,
+    zone_name: &'a str,
+    owner: &'a str,
+    rr_type: u16,
+    mode: KeyVerifyMode,
+}
+
+/// The outcome of the checks of an RRset.
 #[derive(Debug)]
 struct CheckedRrset {
-    version: usize,
     results: Vec<SigResult>,
     verified: Vec<Rrsig>,
 }
 
 /// Makes the signature checks of one validation, up to [`MAX_SIG_CHECKS`].
-/// The checks of an RRset are counted before any is made, and an RRset that
-/// did not change is not checked again. Past the limit it is exhausted:
-/// nothing verifies, and the verdict is Bogus whatever has verified before
+/// The checks of an RRset are counted before any is made, and a signature
+/// over the same RRset under the same keys is checked once, however many
+/// answers carry it. Past the limit it is exhausted: nothing verifies, and
+/// the verdict is Bogus whatever has verified before
 /// ([`SigChecker::outcome`]).
 #[derive(Debug, Default)]
 pub(super) struct SigChecker {
     used: usize,
     exhausted: bool,
     zones: u64,
-    /// The records added to a zone, by RRset, class and value: two that
-    /// differ in the TTL are the same one (RFC 2181 §5).
-    placed: HashSet<(RrsetRef, u16, String)>,
-    /// How many of them are of an RRset, its RRSIGs included.
-    versions: HashMap<RrsetRef, usize>,
-    /// By RRset and [`KeyVerifyMode`].
-    checked: HashMap<(RrsetRef, u8), CheckedRrset>,
+    /// By canonical zone name.
+    keys: HashMap<String, Rc<ZoneKeys>>,
+    /// The RRsets of the answer at hand, by the zone's serial, canonical
+    /// owner, type and [`KeyVerifyMode`].
+    checked: HashMap<(u64, String, u16, u8), CheckedRrset>,
+    made: HashMap<CheckName, (SigStatus, Option<Error>)>,
+    /// How many contents have no name ([`ContentId::Unnamed`]).
+    unnamed: usize,
 }
 
 impl SigChecker {
@@ -72,62 +127,162 @@ impl SigChecker {
         self.zones
     }
 
-    /// Adds `rr` to `z`. An RRSIG changes the RRset it covers, and is added
-    /// once: the walk sees the same one in many answers, and each in `z` is
-    /// checked.
-    pub(super) fn add_rr(&mut self, z: &mut Zone, rr: &ResourceRecord) {
-        let rrset = ref_of(z, &rr.label, rr.rr_type);
-        let is_new = self
-            .placed
-            .insert((rrset.clone(), rr.class, rr.value.clone()));
-        if is_new || rr.rr_type != TYPE_RRSIG {
-            z.add_rr(rr.clone());
-        }
-        if !is_new {
-            return;
-        }
-        let covered = match rr.rr_type {
-            TYPE_RRSIG => handler_as::<Rrsig>(z, rr).map(|s| s.type_covered),
-            _ => None,
+    /// Sets the keys that may sign the DNSKEY RRset of the zone named
+    /// `name`, for a check in [`KeyVerifyMode::Ksk`].
+    pub(super) fn trust(&mut self, name: &str, ksks: &[Dnskey]) {
+        let keys = ZoneKeys {
+            id: self.content_id(name, Some(ksks.iter().map(Dnskey::rdata).collect())),
+            trusted: ksks.to_vec(),
+            by_tag: HashMap::new(),
         };
-        let changed = (rrset.0, rrset.1, covered.unwrap_or(rrset.2));
-        *self.versions.entry(changed).or_default() += 1;
+        self.keys.insert(canonical_name(name), Rc::new(keys));
     }
 
-    /// Checks every RRSIG by `zone_name` over the (`owner`, `rr_type`) RRset
-    /// of `z`, the zone of that name; `None` past the limit.
-    fn check(
-        &mut self,
-        z: &Zone,
-        zone_name: &str,
-        owner: &str,
-        rr_type: u16,
-        mode: KeyVerifyMode,
-    ) -> Option<&CheckedRrset> {
+    /// Sets the keys of the zone named `name`: the DNSKEY RRset there in
+    /// `z`, which has verified.
+    pub(super) fn set_keys(&mut self, z: &Zone, name: &str) {
+        let rrset = z.find_rr_set(name, TYPE_DNSKEY);
+        let mut by_tag: HashMap<KeyTag, Vec<ResourceRecord>> = HashMap::new();
+        for rr in rrset {
+            if let Some(k) = handler_as::<Dnskey>(z, rr) {
+                let tag = (k.key_tag, k.algorithm);
+                by_tag.entry(tag).or_default().push(rr.clone());
+            }
+        }
+        let keys = ZoneKeys {
+            id: self.content_id(name, content_of(z, rrset)),
+            trusted: Vec::new(),
+            by_tag,
+        };
+        self.keys.insert(canonical_name(name), Rc::new(keys));
+    }
+
+    /// Names the set of `parts` at `owner`. The order of the parts and
+    /// repeated ones make no difference. Without parts the name is one that
+    /// no other set has.
+    fn content_id(&mut self, owner: &str, parts: Option<Vec<Vec<u8>>>) -> ContentId {
+        let Some(mut parts) = parts else {
+            self.unnamed += 1;
+            return ContentId::Unnamed(self.unnamed);
+        };
+        parts.sort_unstable();
+        parts.dedup();
+        let mut h = Sha256::new();
+        let owner = canonical_name(owner);
+        for part in std::iter::once(owner.as_bytes()).chain(parts.iter().map(Vec::as_slice)) {
+            h.update((part.len() as u64).to_be_bytes());
+            h.update(part);
+        }
+        ContentId::Sha256(h.finalize().into())
+    }
+
+    /// Checks every RRSIG by the zone over the RRset `t`, whose zone's keys
+    /// have been set; `None` past the limit.
+    fn check(&mut self, t: Target<'_>) -> Option<&CheckedRrset> {
         if self.exhausted {
             return None;
         }
-        let rrset = ref_of(z, owner, rr_type);
-        let version = self.versions.get(&rrset).copied().unwrap_or_default();
-        let key = (rrset, mode as u8);
-        if self.checked.get(&key).is_none_or(|c| c.version != version) {
-            if !self.take(checks_of(z, zone_name, owner, rr_type)) {
-                return None;
-            }
-            let results = z.check_rrset(owner, rr_type, mode, Some(zone_name));
-            let verified = results
-                .iter()
-                .filter(|r| r.status.is_verified() && r.error.is_none())
-                .map(|r| r.rrsig.clone())
-                .collect();
-            let checked = CheckedRrset {
-                version,
-                results,
-                verified,
-            };
+        let owner = canonical_name(t.owner);
+        let key = (t.z.serial(), owner, t.rr_type, t.mode as u8);
+        if !self.checked.contains_key(&key) {
+            let checked = self.check_sigs(&Target { owner: &key.1, ..t })?;
             self.checked.insert(key.clone(), checked);
         }
         self.checked.get(&key)
+    }
+
+    fn check_sigs(&mut self, t: &Target<'_>) -> Option<CheckedRrset> {
+        let sigs = rrsigs_over(t.z, t.owner, t.rr_type, t.zone_name);
+        let names = self.names_of(t, &sigs);
+        if !self.make_checks(t, &sigs, &names) {
+            return None;
+        }
+        let results: Vec<SigResult> = sigs
+            .into_iter()
+            .zip(&names)
+            .map(|((_, rrsig), name)| {
+                let (status, error) = self.made[name].clone();
+                SigResult {
+                    rrsig,
+                    status,
+                    error,
+                }
+            })
+            .collect();
+        let verified = results
+            .iter()
+            .filter(|r| r.status.is_verified() && r.error.is_none())
+            .map(|r| r.rrsig.clone())
+            .collect();
+        Some(CheckedRrset { results, verified })
+    }
+
+    /// The name of the check of each of `sigs` over the RRset `t`.
+    fn names_of(&mut self, t: &Target<'_>, sigs: &[(&ResourceRecord, Rrsig)]) -> Vec<CheckName> {
+        if sigs.is_empty() {
+            return Vec::new();
+        }
+        let covered = Covered {
+            mode: t.mode as u8,
+            rr_type: t.rr_type,
+            keys: self.keys.get(&canonical_name(t.zone_name)).map(|k| k.id),
+            rrset: self.content_id(t.owner, content_of(t.z, t.rrset())),
+        };
+        let name = |(_, sig): &(_, Rrsig)| CheckName {
+            covered,
+            sig: sig.value_string(),
+        };
+        sigs.iter().map(name).collect()
+    }
+
+    /// Makes the checks `names`, of `sigs` over the RRset `t`, but for those
+    /// made before. `false`, having made none, when they are more than are
+    /// left.
+    fn make_checks(
+        &mut self,
+        t: &Target<'_>,
+        sigs: &[(&ResourceRecord, Rrsig)],
+        names: &[CheckName],
+    ) -> bool {
+        let mut seen = HashSet::new();
+        let todo: Vec<_> = sigs
+            .iter()
+            .zip(names)
+            .filter(|(_, name)| !self.made.contains_key(name) && seen.insert(*name))
+            .collect();
+        if todo.is_empty() {
+            return true;
+        }
+        let keys = self.keys.get(&canonical_name(t.zone_name)).cloned();
+        let candidates = t.candidates(keys.as_deref());
+        let cost = t.cost();
+        // What the checks are made of, and nothing else of the answer.
+        let mut z = t.z.empty_like();
+        for ((rr, sig), _) in &todo {
+            let tag = (sig.key_tag, sig.algorithm);
+            let keys = candidates.get(&tag).copied().unwrap_or_default();
+            if !self.take((keys * cost).max(1)) {
+                return false;
+            }
+            z.add_rr((*rr).clone());
+        }
+        for rr in t.rrset() {
+            z.add_rr(rr.clone());
+        }
+        if let Some(keys) = keys {
+            keys.add_to(&mut z, t, todo.iter().map(|((_, sig), _)| sig));
+        }
+        let results = z.check_rrset(t.owner, t.rr_type, t.mode, Some(t.zone_name));
+        for ((_, name), r) in todo.into_iter().zip(results) {
+            self.made.insert(name.clone(), (r.status, r.error));
+        }
+        true
+    }
+
+    /// Drops what is kept of the answer at hand. The checks made of it are
+    /// not made again.
+    pub(super) fn forget(&mut self) {
+        self.checked.clear();
     }
 
     /// Counts `n` checks. `false`, and the checker is exhausted, when they
@@ -139,7 +294,8 @@ impl SigChecker {
     }
 
     /// The outcome of each RRSIG by `zone_name` over the (`owner`,
-    /// `rr_type`) RRset of `z`, the zone of that name; none past the limit.
+    /// `rr_type`) RRset of `z`, an answer of the zone of that name, whose
+    /// keys have been set; none past the limit.
     pub(super) fn results(
         &mut self,
         z: &Zone,
@@ -148,12 +304,18 @@ impl SigChecker {
         rr_type: u16,
         mode: KeyVerifyMode,
     ) -> &[SigResult] {
-        self.check(z, zone_name, owner, rr_type, mode)
-            .map_or(&[], |c| &c.results)
+        let target = Target {
+            z,
+            zone_name,
+            owner,
+            rr_type,
+            mode,
+        };
+        self.check(target).map_or(&[], |c| &c.results)
     }
 
-    /// The RRSIGs over the (`owner`, `rr_type`) RRset of `z`, the zone named
-    /// `zone_name`, that `zone_name` made and that verify.
+    /// The RRSIGs over the (`owner`, `rr_type`) RRset of `z`, an answer of
+    /// the zone named `zone_name`, that `zone_name` made and that verify.
     pub(super) fn verified(
         &mut self,
         z: &Zone,
@@ -161,16 +323,22 @@ impl SigChecker {
         owner: &str,
         rr_type: u16,
     ) -> &[Rrsig] {
-        self.check(z, zone_name, owner, rr_type, KeyVerifyMode::None)
-            .map_or(&[], |c| &c.verified)
+        let target = Target {
+            z,
+            zone_name,
+            owner,
+            rr_type,
+            mode: KeyVerifyMode::None,
+        };
+        self.check(target).map_or(&[], |c| &c.verified)
     }
 
-    /// Whether the RRset (`owner`, `rr_type`) of `z`, the zone named
-    /// `zone_name`, verifies as a record of `owner` itself: under an RRSIG
-    /// whose signer is `zone_name` (RFC 4035 §5.3.1) and whose Labels field
-    /// is that of `owner`. An RRset expanded from a wildcard verifies with a
-    /// smaller one, but an NSEC or NSEC3 then says nothing about `owner`. A
-    /// check that cannot be carried out counts as not verified.
+    /// Whether the RRset (`owner`, `rr_type`) of `z`, an answer of the zone
+    /// named `zone_name`, verifies as a record of `owner` itself: under an
+    /// RRSIG whose signer is `zone_name` (RFC 4035 §5.3.1) and whose Labels
+    /// field is that of `owner`. An RRset expanded from a wildcard verifies
+    /// with a smaller one, but an NSEC or NSEC3 then says nothing about
+    /// `owner`. A check that cannot be carried out counts as not verified.
     pub(super) fn verifies(
         &mut self,
         z: &Zone,
@@ -198,19 +366,81 @@ impl SigChecker {
     }
 }
 
-/// The number of checks of the (`owner`, `rr_type`) RRset of `z`: for each
-/// RRSIG by `zone_name`, the DNSKEYs there with its key tag and algorithm,
-/// and one when there is none.
-fn checks_of(z: &Zone, zone_name: &str, owner: &str, rr_type: u16) -> usize {
-    let sigs = z.find_rrsigs(owner, rr_type, Some(zone_name));
-    if sigs.is_empty() {
-        return 0;
+impl<'a> Target<'a> {
+    fn rrset(&self) -> &'a [ResourceRecord] {
+        self.z.find_rr_set(self.owner, self.rr_type)
     }
-    let mut keys: HashMap<(u16, u8), usize> = HashMap::new();
-    for k in z.dnskeys_at(zone_name) {
-        *keys.entry((k.key_tag, k.algorithm)).or_default() += 1;
+
+    /// What each check over the RRset counts, by the size of its records in
+    /// the form that is signed (RFC 4034 §3.1.8.1).
+    fn cost(&self) -> usize {
+        // Type, class, original TTL and RDLENGTH, of which the content has
+        // the class.
+        const FIXED_OCTETS: usize = 10 - 2;
+        let content = content_of(self.z, self.rrset());
+        let (Ok(owner), Some(content)) = (domain_name_to_wire(self.owner), content) else {
+            return 1; // no check gets as far as a hash
+        };
+        let sizes = content.iter().map(|c| owner.len() + FIXED_OCTETS + c.len());
+        sizes.sum::<usize>().div_ceil(SIG_CHECK_OCTETS).max(1)
     }
-    sigs.iter()
-        .map(|s| keys.get(&(s.key_tag, s.algorithm)).copied().unwrap_or(1))
-        .sum()
+
+    /// How many keys an RRSIG over the RRset may have to be tried under, by
+    /// its key tag and algorithm.
+    fn candidates(&self, keys: Option<&ZoneKeys>) -> HashMap<KeyTag, usize> {
+        let mut out = HashMap::new();
+        if self.mode == KeyVerifyMode::Ksk {
+            for k in self.z.dnskeys_at(self.zone_name) {
+                *out.entry((k.key_tag, k.algorithm)).or_default() += 1;
+            }
+        } else if let Some(keys) = keys {
+            out.extend(keys.by_tag.iter().map(|(tag, rrs)| (*tag, rrs.len())));
+        }
+        out
+    }
+}
+
+impl ZoneKeys {
+    /// Adds to `z` the keys that `sigs`, over the RRset `t`, name.
+    fn add_to<'a>(&self, z: &mut Zone, t: &Target<'_>, sigs: impl Iterator<Item = &'a Rrsig>) {
+        for key in &self.trusted {
+            z.add_trusted_key(key);
+        }
+        if t.rr_type == TYPE_DNSKEY && equal_canonical_names(t.owner, t.zone_name) {
+            return; // the RRset is that of the keys
+        }
+        let mut added = HashSet::new();
+        for tag in sigs.map(|sig| (sig.key_tag, sig.algorithm)) {
+            if added.insert(tag) {
+                for rr in self.by_tag.get(&tag).into_iter().flatten() {
+                    z.add_rr(rr.clone());
+                }
+            }
+        }
+    }
+}
+
+/// The class and the RDATA octets of each record of `rrset`, records of `z`;
+/// `None` when one cannot be encoded.
+fn content_of(z: &Zone, rrset: &[ResourceRecord]) -> Option<Vec<Vec<u8>>> {
+    let content = |rr: &ResourceRecord| {
+        let rdata = encoded_rdata(z, rr).ok().flatten()?;
+        Some([&rr.class.to_be_bytes(), rdata.as_slice()].concat())
+    };
+    rrset.iter().map(content).collect()
+}
+
+/// The RRSIGs by `signer` over the (`owner`, `rr_type`) RRset of `z`, with
+/// their records.
+pub(super) fn rrsigs_over<'a>(
+    z: &'a Zone,
+    owner: &str,
+    rr_type: u16,
+    signer: &str,
+) -> Vec<(&'a ResourceRecord, Rrsig)> {
+    z.find_rr_set(owner, TYPE_RRSIG)
+        .iter()
+        .filter_map(|rr| Some((rr, handler_as::<Rrsig>(z, rr)?)))
+        .filter(|(_, s)| s.type_covered == rr_type && equal_canonical_names(&s.signer, signer))
+        .collect()
 }

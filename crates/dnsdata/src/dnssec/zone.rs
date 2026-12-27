@@ -102,6 +102,14 @@ impl Zone {
         }
     }
 
+    /// An empty zone with the registry and the clock of this one.
+    pub(crate) fn empty_like(&self) -> Self {
+        Self {
+            clock: self.clock.clone(),
+            ..Self::with_registry(self.registry.clone())
+        }
+    }
+
     /// The number that tells the zones of one validation apart, 0 when none
     /// was given. A clone keeps it.
     pub(crate) fn serial(&self) -> u64 {
@@ -223,21 +231,30 @@ impl Zone {
         name: &str,
         type_covered: u16,
     ) -> Result<Option<Vec<u8>>, Error> {
-        let rrset = self.find_rr_set(name, type_covered);
-        let Some(first) = rrset.first() else {
-            return Ok(None);
-        };
+        self.canonical_rrset(name, type_covered)
+            .map_or(Ok(None), |covered| covered.digest_target(rrsig).map(Some))
+    }
+
+    /// The RRset (`name`, `rr_type`) in the form its RRSIGs cover; `None`
+    /// when there is no RRset to cover.
+    pub(super) fn canonical_rrset<'a>(
+        &'a self,
+        name: &'a str,
+        rr_type: u16,
+    ) -> Option<CanonicalRrset<'a>> {
+        let rrset = self.find_rr_set(name, rr_type);
+        let first = rrset.first()?;
         if rrset.iter().any(|rr| rr.class != first.class) {
-            return Ok(None);
+            return None;
         }
-        let labels = usize::from(rrsig.labels);
-        let owner = if labels < label_count(name) {
-            format!("*.{}", last_n_labels(name, labels))
-        } else {
-            first.label.clone()
-        };
-        let header = wire_header(&owner, first.rr_type, first.class)
-            .map_err(|e| Error::Dnssec(format!("wire header: {e}")))?;
+        Some(CanonicalRrset {
+            name,
+            first,
+            bodies: self.canonical_bodies(rrset),
+        })
+    }
+
+    fn canonical_bodies(&self, rrset: &[ResourceRecord]) -> Result<Vec<Vec<u8>>, Error> {
         let mut bodies = rrset
             .iter()
             .map(|rr| self.wire_body_of(rr))
@@ -245,15 +262,7 @@ impl Zone {
         // RFC 4034 §6.3: ordered by the RDATA alone, without RDLENGTH.
         bodies.sort_by(|a, b| a[2..].cmp(&b[2..]));
         bodies.dedup();
-
-        let mut out = Builder::new();
-        out.append_bytes(&rrsig.rdata_digest_target()?);
-        for body in &bodies {
-            out.append_bytes(&header);
-            out.append_u32(rrsig.original_ttl);
-            out.append_bytes(body);
-        }
-        Ok(Some(out.into_bytes()))
+        Ok(bodies)
     }
 
     /// `rdlength + rdata` of `rr`; an error when nothing encodes it.
@@ -365,6 +374,39 @@ impl Zone {
     /// The zone's clock, if set.
     pub(super) fn now(&self) -> Option<i64> {
         self.clock.as_ref().map(|c| c())
+    }
+}
+
+/// An RRset in the form its RRSIGs cover: what is the same for all of them,
+/// so that an RRset with many is encoded and sorted once.
+pub(super) struct CanonicalRrset<'a> {
+    name: &'a str,
+    first: &'a ResourceRecord,
+    /// RDLENGTH and RDATA, sorted, each once; or why they could not be made.
+    bodies: Result<Vec<Vec<u8>>, Error>,
+}
+
+impl CanonicalRrset<'_> {
+    /// What `rrsig` covers of the RRset; see [`Zone::create_digest_target`].
+    pub(super) fn digest_target(&self, rrsig: &Rrsig) -> Result<Vec<u8>, Error> {
+        let labels = usize::from(rrsig.labels);
+        let owner = if labels < label_count(self.name) {
+            format!("*.{}", last_n_labels(self.name, labels))
+        } else {
+            self.first.label.clone()
+        };
+        let header = wire_header(&owner, self.first.rr_type, self.first.class)
+            .map_err(|e| Error::Dnssec(format!("wire header: {e}")))?;
+        let bodies = self.bodies.as_ref().map_err(Clone::clone)?;
+
+        let mut out = Builder::new();
+        out.append_bytes(&rrsig.rdata_digest_target()?);
+        for body in bodies {
+            out.append_bytes(&header);
+            out.append_u32(rrsig.original_ttl);
+            out.append_bytes(body);
+        }
+        Ok(out.into_bytes())
     }
 }
 

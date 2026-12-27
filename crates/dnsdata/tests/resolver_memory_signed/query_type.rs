@@ -4,11 +4,14 @@
 
 use std::sync::Arc;
 
+use super::cut_discovery::without_evidence;
 use super::denial_helpers::*;
 use super::*;
+use dnsdata::types::TYPE_DS;
 use dnsdata::verifier::{QueryFuture, Resolver};
 
 const TYPE_FIRST_META: u16 = 128;
+const TYPE_AXFR: u16 = 252;
 const TYPE_ANY: u16 = 255;
 
 /// Answers as the authority does, leaving out the records `drop` selects.
@@ -61,6 +64,36 @@ fn at_the_owner_of_a_cname() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The answer from a wildcard CNAME has the NSEC3 covering the next closer
+/// name, not the one matching the closest encloser (RFC 5155 §7.2.6), so a
+/// name in an Opt-Out span is found Insecure (§9.2) when the CNAME is
+/// verified as an expansion, and is Indeterminate for the types that are not
+/// decided from the CNAME. Both cut discoveries give the same result.
+#[test]
+fn a_wildcard_cname_under_opt_out() {
+    const INSECURE: &str = "insecure opt-out q.wc.test.";
+    const UNPROVEN: &str = "indeterminate";
+    let w = build_denial_zones(Denial::OptOut);
+    for (qtype, want) in [
+        (TYPE_A, INSECURE),
+        (TYPE_MX, INSECURE),
+        (TYPE_DS, INSECURE),
+        (TYPE_RRSIG, UNPROVEN),
+        (TYPE_ANY, UNPROVEN),
+        (TYPE_AXFR, UNPROVEN),
+    ] {
+        for qname in ["q.wc.test.", "r.q.wc.test."] {
+            let [by_label, by_signer] = MODES.map(|m| w.validate(w.honest(), m, qname, qtype));
+            assert_eq!(outcome(&by_label), want, "{qname} type {qtype}");
+            assert_eq!(
+                without_evidence(&by_signer),
+                without_evidence(&by_label),
+                "{qname} type {qtype}"
+            );
+        }
+    }
 }
 
 /// A name below a DNAME has a CNAME, the synthesised one (RFC 6672 §3.1),

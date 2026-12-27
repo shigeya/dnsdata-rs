@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use super::negative::{Nsec3Candidate, nsec3_candidates};
 use crate::dnssec::{NSEC3_HASH_SHA1, Zone, compute_nsec3_hash};
@@ -38,9 +39,16 @@ pub(super) struct Nsec3Hashes {
     computed: HashMap<Params, HashMap<String, Option<Vec<u8>>>>,
     count: usize,
     exhausted: bool,
+    /// The NSEC3s of the answer at hand, by the zone's serial.
+    records: Option<(u64, Rc<Nsec3Records>)>,
 }
 
 impl Nsec3Hashes {
+    /// Drops what is kept of the answer at hand.
+    pub(super) fn forget(&mut self) {
+        self.records = None;
+    }
+
     /// H(`name`) under `params`; `None` when there is none.
     fn of(&mut self, name: &str, params: &Params) -> Option<Vec<u8>> {
         if self.exhausted {
@@ -60,18 +68,37 @@ impl Nsec3Hashes {
         hash
     }
 
-    /// The NSEC3s of `z` that can take part in a proof
+    /// The NSEC3s of `z`, an answer, that can take part in a proof
     /// ([`nsec3_candidates`]), or none once the hashes are exhausted.
     pub(super) fn nsec3s_of(&mut self, z: &Zone) -> Nsec3Set<'_> {
-        let mut set = Nsec3Set {
-            params: Vec::new(),
-            records: Vec::new(),
-            by_owner: HashMap::new(),
-            hashes: RefCell::new(self),
+        let kept = self.records.take().filter(|(of, _)| *of == z.serial());
+        let records = match kept {
+            Some((_, records)) => records,
+            None if self.exhausted => Rc::default(),
+            None => Rc::new(Nsec3Records::of(z)),
         };
-        if set.hashes.get_mut().exhausted {
-            return set;
+        self.records = Some((z.serial(), Rc::clone(&records)));
+        Nsec3Set {
+            hashes: RefCell::new(self),
+            set: records,
         }
+    }
+}
+
+/// The NSEC3s of a zone, by their parameters and owner hashes.
+#[derive(Debug, Default)]
+struct Nsec3Records {
+    /// The distinct ones.
+    params: Vec<Params>,
+    /// Each record with the index of its parameters.
+    records: Vec<(usize, Nsec3Candidate)>,
+    /// The records with an owner hash under the parameters of an index.
+    by_owner: HashMap<(usize, Vec<u8>), Vec<usize>>,
+}
+
+impl Nsec3Records {
+    fn of(z: &Zone) -> Self {
+        let mut set = Self::default();
         let mut index: HashMap<Params, usize> = HashMap::new();
         for candidate in nsec3_candidates(z) {
             let params = Params {
@@ -101,12 +128,7 @@ pub(super) struct Nsec3Set<'h> {
     /// In a cell, so that a name can be hashed while the records found for
     /// another are in use.
     hashes: RefCell<&'h mut Nsec3Hashes>,
-    /// The distinct ones.
-    params: Vec<Params>,
-    /// Each record with the index of its parameters.
-    records: Vec<(usize, Nsec3Candidate)>,
-    /// The records with an owner hash under the parameters of an index.
-    by_owner: HashMap<(usize, Vec<u8>), Vec<usize>>,
+    set: Rc<Nsec3Records>,
 }
 
 impl Nsec3Set<'_> {
@@ -115,9 +137,9 @@ impl Nsec3Set<'_> {
     pub(super) fn matching(&self, name: &str) -> Vec<&Nsec3Candidate> {
         let owners = self.hashes_of(name).into_iter().enumerate();
         owners
-            .filter_map(|owner| self.by_owner.get(&owner))
+            .filter_map(|owner| self.set.by_owner.get(&owner))
             .flatten()
-            .map(|&r| &self.records[r].1)
+            .map(|&r| &self.set.records[r].1)
             .collect()
     }
 
@@ -125,8 +147,8 @@ impl Nsec3Set<'_> {
     /// looked at.
     pub(super) fn covering(&self, name: &str) -> Vec<&Nsec3Candidate> {
         let hashes = self.hashes_of(name);
-        self.records
-            .iter()
+        let records = self.set.records.iter();
+        records
             .filter(|(i, c)| {
                 let hash = hashes.get(*i);
                 hash.is_some_and(|h| c.nsec3.covers_hash(&c.owner_hash, h))
@@ -135,11 +157,12 @@ impl Nsec3Set<'_> {
             .collect()
     }
 
-    /// H(`name`) under each of `self.params`, or nothing when the hashes
+    /// H(`name`) under each of the parameters, or nothing when the hashes
     /// are exhausted or `name` has none.
     fn hashes_of(&self, name: &str) -> Vec<Vec<u8>> {
         let mut hashes = self.hashes.borrow_mut();
-        let all: Option<Vec<_>> = self.params.iter().map(|p| hashes.of(name, p)).collect();
+        let params = self.set.params.iter();
+        let all: Option<Vec<_>> = params.map(|p| hashes.of(name, p)).collect();
         all.unwrap_or_default()
     }
 }

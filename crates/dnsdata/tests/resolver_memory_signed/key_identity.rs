@@ -194,7 +194,7 @@ fn adding(extra: Vec<ResourceRecord>) -> Edit {
     Box::new(move |records, _| [records, extra.clone()].concat())
 }
 
-fn replacing(records: Vec<ResourceRecord>) -> Edit {
+pub fn replacing(records: Vec<ResourceRecord>) -> Edit {
     Box::new(move |_, _| records.clone())
 }
 
@@ -204,7 +204,7 @@ pub fn of_type(records: &[ResourceRecord], rr_type: u16) -> Vec<ResourceRecord> 
 }
 
 /// [`outcome`] with the data of a Secure answer.
-fn with_values(res: &ValidationResult) -> String {
+pub fn with_values(res: &ValidationResult) -> String {
     let records = res.answer.iter().flat_map(|a| &a.records);
     records.fold(outcome(res), |out, rr| format!("{out} {}", rr.value))
 }

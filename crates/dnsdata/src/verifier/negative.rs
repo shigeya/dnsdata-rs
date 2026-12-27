@@ -54,11 +54,12 @@ fn prove_no_ds_with_nsec(
     child: &str,
     sigs: &mut SigChecker,
 ) -> Option<String> {
-    nsec_candidates(parent)
-        .into_iter()
-        .filter(|c| c.nsec.matches_name(&c.owner, child) && c.nsec.proves_no_ds())
-        .find(|c| sigs.verifies(parent, parent_name, &c.owner, TYPE_NSEC))
-        .map(|c| format!("NSEC at {} asserts NS without DS", c.owner))
+    parent
+        .find_rr_set(child, TYPE_NSEC)
+        .iter()
+        .filter(|rr| handler_as::<Nsec>(parent, rr).is_some_and(|n| n.proves_no_ds()))
+        .find(|rr| sigs.verifies(parent, parent_name, &rr.label, TYPE_NSEC))
+        .map(|rr| format!("NSEC at {} asserts NS without DS", rr.label))
 }
 
 fn prove_no_ds_with_nsec3(

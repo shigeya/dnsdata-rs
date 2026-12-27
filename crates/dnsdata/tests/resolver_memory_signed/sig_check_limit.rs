@@ -8,14 +8,14 @@ use dnsdata::types::{TYPE_DNSKEY, TYPE_DS, rr_type_name};
 use dnsdata::verifier::CutDiscovery;
 
 /// The largest number of signature checks of one validation.
-const MAX_SIG_CHECKS: usize = 2000;
+pub const MAX_SIG_CHECKS: usize = 3000;
 
 /// The index of the signature in an RRSIG's value.
 const FIELD_SIGNATURE: usize = 8;
 
 /// Puts `n` RRSIGs before the answer's records: copies of its first one over
 /// type `covered`, each with a signature of its own that does not verify.
-fn with_bad_sigs(covered: u16, n: usize) -> Edit {
+pub fn with_bad_sigs(covered: u16, n: usize) -> Edit {
     let prefix = format!("{} ", rr_type_name(covered));
     Box::new(move |records, _| {
         let sigs = of_type(&records, TYPE_RRSIG);
@@ -38,7 +38,7 @@ fn with_bad_sigs(covered: u16, n: usize) -> Edit {
     })
 }
 
-fn assert_beyond_limit(res: &ValidationResult, what: &str) {
+pub fn assert_beyond_limit(res: &ValidationResult, what: &str) {
     assert_eq!(
         (res.verdict, res.reason_code),
         (Verdict::Bogus, Some(ReasonCode::SigCheckLimit)),
@@ -85,7 +85,8 @@ const CASES: [Case; 11] = [
     (CutDiscovery::Label, NOPE, NOPE, TYPE_SOA, 11, Verdict::SecureNxDomain),
     (CutDiscovery::Label, EXPANDED, EXPANDED, TYPE_A, 10, Verdict::Secure),
     (CutDiscovery::Label, ("www.insecure.test.", TYPE_A), ("insecure.test.", TYPE_DS), TYPE_NSEC, 6, Verdict::Insecure),
-    (CutDiscovery::Label, ("alias.example.test.", TYPE_A), WWW, TYPE_A, 18, Verdict::Secure),
+    // The second walk from the root does not repeat the checks of the first.
+    (CutDiscovery::Label, ("alias.example.test.", TYPE_A), WWW, TYPE_A, 13, Verdict::Secure),
 ];
 
 /// Up to the limit the signatures added change nothing. One more, and the

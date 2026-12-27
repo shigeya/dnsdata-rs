@@ -1,5 +1,6 @@
 //! The outcome of checking one RRSIG, and why it failed.
 
+use std::cell::LazyCell;
 use std::fmt;
 
 use super::canon::signer_contains;
@@ -100,18 +101,21 @@ impl Zone {
         rrsig: &Rrsig,
         mode: KeyVerifyMode,
     ) -> (SigStatus, Option<Error>) {
-        self.check_rrsig_among(name, type_covered, rrsig, mode, None)
+        self.check_rrsig_among(name, rrsig, mode, None, &|| {
+            self.create_digest_target(rrsig, name, type_covered)
+        })
     }
 
     /// [`Zone::check_rrsig`] with the DNSKEYs at the signer, when they have
-    /// been read already.
+    /// been read already, and what gives the data the RRSIG covers, which is
+    /// asked only when there is a key to check it with.
     fn check_rrsig_among(
         &self,
         name: &str,
-        type_covered: u16,
         rrsig: &Rrsig,
         mode: KeyVerifyMode,
         keys_at_signer: Option<&[Dnskey]>,
+        digest_target: &dyn Fn() -> Result<Option<Vec<u8>>, Error>,
     ) -> (SigStatus, Option<Error>) {
         if let Some(s) = self.validity_status(rrsig) {
             return (s, None);
@@ -132,7 +136,7 @@ impl Zone {
         if keys.is_empty() {
             return (SigStatus::NoMatchingKey, err);
         }
-        match self.create_digest_target(rrsig, name, type_covered) {
+        match digest_target() {
             Err(e) => (SigStatus::Invalid, Some(e)),
             Ok(None) => (SigStatus::Invalid, None),
             Ok(Some(target)) => verify_with_any(&keys, &target, &rrsig.signature),
@@ -151,15 +155,20 @@ impl Zone {
         signer: Option<&str>,
     ) -> Vec<SigResult> {
         // With a signer the DNSKEYs are the same for every RRSIG, and are
-        // read once: a zone can have many.
+        // read once: a zone can have many. So is the RRset.
         let keys: Option<Vec<Dnskey>> = signer
             .filter(|s| !s.is_empty())
             .map(|s| self.dnskeys_at(s).collect());
+        let covered = LazyCell::new(|| self.canonical_rrset(name, type_covered));
         self.find_rrsigs(name, type_covered, signer)
             .into_iter()
             .map(|rrsig| {
+                let digest_target = || match &*covered {
+                    Some(rrset) => rrset.digest_target(&rrsig).map(Some),
+                    None => Ok(None),
+                };
                 let (status, error) =
-                    self.check_rrsig_among(name, type_covered, &rrsig, mode, keys.as_deref());
+                    self.check_rrsig_among(name, &rrsig, mode, keys.as_deref(), &digest_target);
                 SigResult {
                     rrsig,
                     status,

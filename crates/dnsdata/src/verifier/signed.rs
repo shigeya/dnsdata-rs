@@ -16,10 +16,15 @@ const RDLENGTH_OCTETS: usize = 2;
 /// The RDATA octets of `rr`, a record of `z`, that an RRSIG over it is
 /// checked against; empty when nothing encodes its type.
 pub(super) fn signed_rdata(z: &Zone, rr: &ResourceRecord) -> Result<Vec<u8>, zone::Error> {
+    Ok(encoded_rdata(z, rr)?.unwrap_or_default())
+}
+
+/// [`signed_rdata`] with `None` when nothing encodes the type of `rr`,
+/// which is not the same as RDATA of no octets.
+pub(super) fn encoded_rdata(z: &Zone, rr: &ResourceRecord) -> Result<Option<Vec<u8>>, zone::Error> {
     let mut b = Builder::new();
     rr.wire_body(z.registry(), &mut b)?;
-    let rdata = b.as_bytes().get(RDLENGTH_OCTETS..);
-    Ok(rdata.unwrap_or_default().to_vec())
+    Ok(b.as_bytes().get(RDLENGTH_OCTETS..).map(<[u8]>::to_vec))
 }
 
 /// The presentation form of `rdata`, the [`signed_rdata`] of `rr`. A value

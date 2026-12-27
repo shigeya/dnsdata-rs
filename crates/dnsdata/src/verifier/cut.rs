@@ -29,9 +29,7 @@ pub enum CutDiscovery {
     /// of the DS RRsets, so it asks for the DS of the actual zone cuts
     /// only. The names found are only where to look: the chain is then
     /// verified from the root down as with `Label`, and the verdict and
-    /// `chain` are the same but for one kind of query: one of type `*` or
-    /// RRSIG that a wildcard CNAME in an Opt-Out span answers is Insecure
-    /// with `Label`, and Indeterminate here.
+    /// `chain` are the same.
     ///
     /// When the answer or a DS RRset on the way gives no usable signer (an
     /// unsigned answer, which may lie below an insecure delegation, among
@@ -102,6 +100,13 @@ impl Memo {
             sigs: SigChecker::default(),
             evidence: HashSet::new(),
         }
+    }
+
+    /// Drops what is kept of the answer before. An answer can be as large as
+    /// a message, and is not looked at again.
+    pub(super) fn next_answer(&mut self) {
+        self.sigs.forget();
+        self.nsec3_hashes.forget();
     }
 
     pub(super) fn recall(&self, name: &str, qtype: u16) -> Option<Vec<ResourceRecord>> {

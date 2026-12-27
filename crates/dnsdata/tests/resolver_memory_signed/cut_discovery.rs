@@ -103,7 +103,7 @@ fn evidence_subset(sub: &Evidence, sup: &Evidence, qname: &str) -> bool {
         && within(&sub.rrsigs, &sup.rrsigs)
 }
 
-fn without_evidence(res: &ValidationResult) -> ValidationResult {
+pub fn without_evidence(res: &ValidationResult) -> ValidationResult {
     ValidationResult {
         evidence: Evidence::default(),
         ..res.clone()

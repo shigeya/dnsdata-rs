@@ -62,6 +62,9 @@ mod nsec3_iterations;
 /// Queries about the name itself (`query_type_test.go`).
 #[path = "resolver_memory_signed/query_type.rs"]
 mod query_type;
+/// dnsdata-go `separate_answers_test.go`, over the hierarchy below.
+#[path = "resolver_memory_signed/separate_answers.rs"]
+mod separate_answers;
 /// dnsdata-go `sig_check_limit_test.go`, over the hierarchy below.
 #[path = "resolver_memory_signed/sig_check_limit.rs"]
 mod sig_check_limit;

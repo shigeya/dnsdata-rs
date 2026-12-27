@@ -13,7 +13,7 @@ const MAX_HASHES: usize = 3000;
 
 /// `n` NSEC3 records of `zone` without RRSIGs, each with a salt of its own,
 /// so that every name tested against them costs `n` hashes.
-fn unsigned_nsec3s(zone: &str, n: usize) -> Vec<ResourceRecord> {
+pub fn unsigned_nsec3s(zone: &str, n: usize) -> Vec<ResourceRecord> {
     (0..n)
         .map(|i| {
             record(
@@ -25,7 +25,7 @@ fn unsigned_nsec3s(zone: &str, n: usize) -> Vec<ResourceRecord> {
         .collect()
 }
 
-fn prepending(extra: Vec<ResourceRecord>) -> Edit {
+pub fn prepending(extra: Vec<ResourceRecord>) -> Edit {
     Box::new(move |records, _| [extra.clone(), records].concat())
 }
 
@@ -202,6 +202,12 @@ fn opt_out_found_first() {
     }
 }
 
+/// A name of the most labels below `branch`.example.test.
+pub fn longest_name(branch: &str) -> String {
+    let labels = (255 - b"\x07example\x04test\x00".len()) / b"\x01a".len();
+    format!("{}{branch}.example.test.", "a.".repeat(labels - 1))
+}
+
 /// Go `TestNSEC3HashLimit_LongestNamesAndAliases`: aliases up to the limit
 /// of hops, each at a name of the most labels and none sharing an ancestor
 /// below the apex, are the most a signed zone can ask for: the hashes and
@@ -213,10 +219,9 @@ fn longest_names_and_aliases() {
 }
 
 fn check_longest_names_and_aliases(nsec3: Option<Nsec3Options>) {
-    let labels = (255 - b"\x07example\x04test\x00".len()) / b"\x01a".len();
     let names: Vec<String> = "bcdefghijkl"
         .chars()
-        .map(|branch| format!("{}{branch}.example.test.", "a.".repeat(labels - 1)))
+        .map(|branch| longest_name(&branch.to_string()))
         .collect();
     let aliases: String = names
         .windows(2)
