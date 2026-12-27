@@ -18,6 +18,34 @@ use super::{domain_name_to_wire, is_fully_qualified, split_labels, wire_to_domai
 /// too long) is returned with its ASCII letters in lower case and a final
 /// dot. It equals no well-formed name.
 pub(crate) fn canonical_name(name: &str) -> String {
+    if is_plain(name) {
+        return name.to_owned();
+    }
+    respelled(name)
+}
+
+/// The length in presentation form of the longest name without escapes.
+const MAX_PLAIN_LEN: usize = 254;
+
+/// The most octets of a label (RFC 1035 §2.3.4).
+const MAX_LABEL_LEN: usize = 63;
+
+/// Whether `name` is fully qualified, of printable ASCII and without
+/// capitals, escapes or empty labels: its own canonical spelling.
+fn is_plain(name: &str) -> bool {
+    let is_plain_octet =
+        |c: u8| c.is_ascii_graphic() && !c.is_ascii_uppercase() && c != b'.' && c != b'\\';
+    name.len() <= MAX_PLAIN_LEN
+        && name.strip_suffix('.').is_some_and(|labels| {
+            labels.as_bytes().split(|&c| c == b'.').all(|label| {
+                (1..=MAX_LABEL_LEN).contains(&label.len())
+                    && label.iter().copied().all(is_plain_octet)
+            })
+        })
+}
+
+/// [`canonical_name`] by way of the wire form.
+fn respelled(name: &str) -> String {
     let encoded = domain_name_to_wire(name).and_then(|mut wire| {
         if !is_fully_qualified(name) {
             wire.push(0);
@@ -72,6 +100,65 @@ mod tests {
         ] {
             assert_eq!(canonical_name(name), want, "{name:?}");
             assert_eq!(canonical_name(want), want, "{want:?} is not stable");
+        }
+    }
+
+    /// A name that is returned as it is has that spelling by way of the wire
+    /// form as well.
+    #[test]
+    fn plain_names_are_their_own_spelling() {
+        let label = |n: usize| "a".repeat(n);
+        let of_labels = |lens: &[usize]| lens.iter().map(|&n| label(n) + ".").collect::<String>();
+        let mut names: Vec<String> = [
+            "",
+            ".",
+            "..",
+            "a",
+            "a.",
+            ".a.",
+            "a..",
+            "a..b.",
+            "a.b",
+            "a.b.",
+            "A.b.",
+            "a.B.",
+            "a\\.b.",
+            "a\\",
+            "a\\.",
+            "\\a.",
+            "\\065.",
+            "\\999.",
+            " .",
+            "a b.",
+            "*.a.",
+            "_a-1.b.",
+            "\u{e9}.",
+            "\u{212a}.",
+            "a.\u{17f}.",
+            "a.b.\n",
+            "\0.",
+            "\u{7f}.",
+        ]
+        .map(String::from)
+        .to_vec();
+        for n in [62, 63, 64] {
+            names.extend([of_labels(&[n]), label(n), of_labels(&[1, n, 1])]);
+        }
+        // 253 to 256 characters: 255 octets of wire form are the most.
+        for last in 60..=63 {
+            let long = of_labels(&[63, 63, 63, last]);
+            names.extend([long.trim_end_matches('.').to_owned(), long]);
+        }
+        names.push(of_labels(&[1; 127]));
+        names.push(of_labels(&[1; 128]));
+        // Each octet alone, next to others, and at either end.
+        for c in (0..=0x7f_u8).map(char::from) {
+            names.extend([format!("{c}."), format!("a{c}b.c."), format!("a.{c}b.")]);
+        }
+        let plain = names.iter().filter(|name| is_plain(name)).count();
+        assert!(plain > 100 && plain < names.len() - 100, "{plain}");
+        for name in names {
+            assert_eq!(canonical_name(&name), respelled(&name), "{name:?}");
         }
     }
 

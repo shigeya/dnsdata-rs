@@ -201,7 +201,7 @@ impl SigChecker {
             .into_iter()
             .zip(&names)
             .map(|((_, rrsig), name)| {
-                let (status, error) = self.made[name].clone();
+                let (status, error) = self.outcome_of(name);
                 SigResult {
                     rrsig,
                     status,
@@ -215,6 +215,11 @@ impl SigChecker {
             .map(|r| r.rrsig.clone())
             .collect();
         Some(CheckedRrset { results, verified })
+    }
+
+    /// The outcome of the check `name`. One that was not made did not verify.
+    fn outcome_of(&self, name: &CheckName) -> (SigStatus, Option<Error>) {
+        (self.made.get(name).cloned()).unwrap_or((SigStatus::Invalid, None))
     }
 
     /// The name of the check of each of `sigs` over the RRset `t`.
@@ -272,9 +277,11 @@ impl SigChecker {
         if let Some(keys) = keys {
             keys.add_to(&mut z, t, todo.iter().map(|((_, sig), _)| sig));
         }
-        let results = z.check_rrset(t.owner, t.rr_type, t.mode, Some(t.zone_name));
-        for ((_, name), r) in todo.into_iter().zip(results) {
-            self.made.insert(name.clone(), (r.status, r.error));
+        // By content, not by order: an outcome is of the RRSIG it is made of.
+        let covered = todo[0].1.covered;
+        for r in z.check_rrset(t.owner, t.rr_type, t.mode, Some(t.zone_name)) {
+            let sig = r.rrsig.value_string();
+            (self.made).insert(CheckName { covered, sig }, (r.status, r.error));
         }
         true
     }
@@ -443,4 +450,27 @@ pub(super) fn rrsigs_over<'a>(
         .filter_map(|rr| Some((rr, handler_as::<Rrsig>(z, rr)?)))
         .filter(|(_, s)| s.type_covered == rr_type && equal_canonical_names(&s.signer, signer))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_check_that_was_not_made_did_not_verify() {
+        let covered = Covered {
+            mode: 0,
+            rr_type: 1,
+            keys: None,
+            rrset: ContentId::Unnamed(1),
+        };
+        let name = |sig: &str| CheckName {
+            covered,
+            sig: sig.to_owned(),
+        };
+        let mut sigs = SigChecker::default();
+        sigs.made.insert(name("made"), (SigStatus::Verified, None));
+        assert_eq!(sigs.outcome_of(&name("made")).0, SigStatus::Verified);
+        assert_eq!(sigs.outcome_of(&name("not made")).0, SigStatus::Invalid);
+    }
 }
