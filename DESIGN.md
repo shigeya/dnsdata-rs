@@ -74,6 +74,7 @@ let verifier = Verifier::builder()
     .clock(|| unix_seconds())                    // required
     .trust_anchors(read_anchors(&json)?)         // default: builtin_root_anchors()
     .cache(Arc::new(MemoryCache::new()))         // optional
+    .verified_signatures(Arc::clone(&verified))  // optional: Arc<VerifiedSignatures>
     .zone_handlers()                             // or .registry(reg)
     .step_handler(|ev| log(ev))                  // optional
     .cut_discovery(CutDiscovery::Signer)         // default: CutDiscovery::Label
@@ -86,7 +87,7 @@ let result: Result<ValidationResult, ValidateError> =
 | dnsdata-go | dnsdata-rs |
 |---|---|
 | `verifier.New(opts...)` | `Verifier::builder()…build()` |
-| `WithResolver`, `WithTrustAnchors`, `WithClock`, `WithCache`, `WithRegistry`, `WithStepHandler`, `WithCutDiscovery` | `resolver`, `trust_anchors`, `clock`, `cache`, `registry` / `zone_handlers`, `step_handler`, `cut_discovery` |
+| `WithResolver`, `WithTrustAnchors`, `WithClock`, `WithCache`, `WithVerifiedSignatures`, `WithRegistry`, `WithStepHandler`, `WithCutDiscovery` | `resolver`, `trust_anchors`, `clock`, `cache`, `verified_signatures`, `registry` / `zone_handlers`, `step_handler`, `cut_discovery` |
 | `CutByLabel`, `CutBySigner`; `CutFallback*` constants | `CutDiscovery::Label` / `Signer`; `CutFallback` (`as_str()` gives Go's strings) |
 | `(*Verifier).Validate(ctx, qname, qtype)` | `Verifier::validate(&self, qname, qtype).await` |
 | `*Result` | `ValidationResult` (`verdict`, `chain`, `insecure_at`, `insecure_reason`, `negative_reason`, `bogus_at`, `bogus_reason`, `reason_code`, `evidence`, `aliases`, `wildcard`, `answer`) |
@@ -169,6 +170,10 @@ section with the other DESIGN files.
 
 13. *Cache.* `trait Cache { get, put }` shared as `Arc<dyn Cache>`;
     `MemoryCache` is the unbounded in-memory one.
+
+    13a *(signatures remembered)*: `dnssec::VerifiedSignatures`, shared as
+    an `Arc` with `VerifierBuilder::verified_signatures`. It is `Send` and
+    `Sync`, so that verifiers in several threads can share one.
 14. *Step events.* `step_handler(Fn(&StepEvent))`, called synchronously
     inside `validate`, never after it returns.
 15. *RR types as `u16`.* Throughout; `types::TYPE_*` name the constants.

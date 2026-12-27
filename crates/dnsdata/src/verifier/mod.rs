@@ -42,6 +42,10 @@
 //! - A pluggable [`Cache`] consulted before every query; [`MemoryCache`]
 //!   is an unbounded in-memory one. A cache hit feeds the evidence just
 //!   as a fresh fetch does. Resolver errors are never cached.
+//! - A [`VerifiedSignatures`] that validations of a number of names can
+//!   share: the public-key computation for a signature that verified before,
+//!   such as those of the root zone, is not made again. Every other check is,
+//!   so the result is the same.
 //!
 //! RFC 5011 trust-anchor rollover is out of scope.
 //!
@@ -58,6 +62,8 @@
 //!
 //! The verifier holds no global state and writes nothing to stdout,
 //! stderr or the file system.
+//!
+//! [`VerifiedSignatures`]: crate::dnssec::VerifiedSignatures
 
 mod alias;
 mod answer;

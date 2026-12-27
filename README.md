@@ -61,6 +61,12 @@ println!("{}", result.to_json()); // dnsdata-go's Result JSON
 `dnsdata_net::auth::Client` queries named servers over UDP / TCP instead,
 and `dnsdata_net::dot::Client` over TLS.
 
+To validate a number of names one after another, give the verifiers a cache
+(`cache`, with `verifier::MemoryCache`) and an
+`Arc<dnssec::VerifiedSignatures>` (`verified_signatures`). The records of the
+root and the top-level domains are then asked for once, and the signatures
+over them computed once. The results are the same as without the latter.
+
 ### Browser
 
 `crates/dnsdata-wasm` exports `Verifier` and `dohResolver` to JavaScript
