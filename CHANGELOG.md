@@ -6,6 +6,44 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+A security release, together with dnsdata-go and dnsdata-js: DNS responses
+made for the purpose could keep a CPU busy for seconds, or for minutes, in
+one validation. No false verdict came from it. **Every earlier version is
+affected; please upgrade.** The security advisory of this repository
+describes who is affected and how. Some answers get a different verdict (see
+Security, Fixed and Changed), hence a minor release.
+
+### Security
+
+- **The NSEC3 records of a response could keep a CPU busy for seconds or
+  more** (dnsdata-go UF-026). Before a signature was checked, the verifier
+  hashed every ancestor of the name for each of them, up to 65,535 times
+  over. Two limits now apply. An NSEC3 with more than 50 iterations is not
+  used in a proof (RFC 9276 §3.2; zones should use 0): in a zone with more,
+  a denial or a wildcard answer is Indeterminate or Bogus, and so is an
+  answer from an unsigned zone delegated from it; other signed answers stay
+  Secure. And one `validate` computes at most 3,000 NSEC3 hashes, more than
+  the answers of signed zones need; past that it uses no NSEC3 in a proof,
+  with the same outcomes. Affects v0.15.0 through v0.21.0.
+- **The keys and signatures of a zone could keep a CPU busy for minutes**
+  (dnsdata-go UF-027). Key tags are not unique, and every signature was
+  checked under every key with its tag, again for each step of the walk. One
+  `validate` now makes at most 3,000 signature checks, more than the
+  answers of signed zones need; past that the verdict is Bogus, with the
+  new reason code `sig-check-limit` (`ReasonCode::SigCheckLimit`). A
+  signature over the same RRset under the same keys is checked once, and a
+  check counts once for each 64 KiB of the RRset. What a signed RRset has
+  beyond 64 KiB counts in every answer it is looked at in, also when no
+  check is left to make. An RSA key of more than 4096 bits, the most DNSSEC
+  allows, verifies no signature (it was 16,384). Affects v0.15.0 through
+  v0.21.0.
+- **The records of earlier answers could keep a CPU busy for seconds**
+  (dnsdata-go UF-032). The verifier asks for a DS record at each label of a
+  name. It kept the records of all these answers together, and looked at
+  all of them again after each answer. Each answer is now judged by itself,
+  which also corrects some verdicts (see Fixed and Changed). Affects v0.15.0
+  through v0.21.0.
+
 ### Fixed
 
 - A DNS response with the TC (truncated) flag set, which may lack
@@ -24,28 +62,6 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   with it alone is Bogus (`no-matching-key`) (dnsdata-go UF-025). Only a
   key in a DNSKEY RRset that itself verified was affected, so this could
   not be used without the zone's keys.
-- The NSEC3 records of a response could keep a CPU busy for seconds or
-  more: before a signature was checked, the verifier hashed every ancestor
-  of the name for each of them, up to 65,535 times over. Two limits now
-  apply (dnsdata-go UF-026). An NSEC3 with more than 50 iterations is not
-  used in a proof (RFC 9276 §3.2; zones should use 0): in a zone with more,
-  a denial or a wildcard answer is Indeterminate or Bogus, and so is an
-  answer from an unsigned zone delegated from it; other signed answers stay
-  Secure. And one `validate` computes at most 3,000 NSEC3 hashes, more than
-  the answers of signed zones need; past that it uses no NSEC3 in a proof,
-  with the same outcomes.
-- The keys and signatures of a zone could keep a CPU busy for minutes: key
-  tags are not unique, and every signature was checked under every key with
-  its tag, again for each step of the walk (dnsdata-go UF-027). One
-  `validate` now makes at most 3,000 signature checks, more than the
-  answers of signed zones need; past that the verdict is Bogus, with the
-  new reason code `sig-check-limit` (`ReasonCode::SigCheckLimit`). A
-  signature over the same RRset under the same keys is checked once, and a
-  check counts once for each 64 KiB of the RRset. What a signed RRset has
-  beyond 64 KiB counts in every answer it is looked at in, also when no check
-  is left to make. An RSA key
-  of more than 4096 bits, the most DNSSEC allows, verifies no signature (it
-  was 16,384).
 - The answers of one zone were joined before they were judged (dnsdata-go
   UF-032). With a server that gives an RRset other data or signatures in
   the next answer, as one that signs when it is asked does, the joined
@@ -99,8 +115,14 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   that was Secure or Insecure can now be Indeterminate or Bogus. If you see
   that after the upgrade, ask the zone's own servers or another resolver.
 - A query that does not follow a CNAME, such as one of type RRSIG, `*` or
-  AXFR, for a name that a wildcard CNAME in an Opt-Out span answers is Indeterminate with `CutDiscovery::Label` too,
-  where it was Insecure. `Label` and `Signer` now give the same verdicts.
+  AXFR, for a name that a wildcard CNAME in an Opt-Out span answers is
+  Indeterminate with `CutDiscovery::Label` too, where it was Insecure.
+  `Label` and `Signer` now give the same verdicts.
+- `dnsdata-wasm` is built for size (`opt-level = "z"`, as before), and the
+  README now says what that costs. Built with `cargo build --release` and
+  `wasm-bindgen`, without the names of functions, the module is 651 KB (251 KB
+  with gzip); with `opt-level = 3` it is 818 KB (316 KB) and takes 22 to 28%
+  less time.
 
 ### Added
 

@@ -77,6 +77,21 @@ console.log(result.verdict); // "secure", "insecure", "bogus", …
 `zoneHandlers` are optional; `validate` takes an `AbortSignal` third, and
 `validateJson` resolves to the JSON text.
 
+The release profile builds the module for size (`opt-level = "z"`). To build
+it for speed, set `CARGO_PROFILE_RELEASE_OPT_LEVEL=3`:
+
+| `opt-level` | Module | With gzip | A validation that uses up the limits |
+|---|---|---|---|
+| `"z"` | 651 KB | 251 KB | 8 to 13 s |
+| `3` | 818 KB | 316 KB | 7 to 9 s |
+
+Measured with v0.22.0, built by `cargo build --release` and `wasm-bindgen`,
+without the names of functions, in Node.js v24 on an Apple M1 Ultra. The limits
+are 3,000 signature checks and 3,000 NSEC3 hashes in one validation, which only
+responses made for the purpose reach; one of an ordinary name makes some 10
+signature checks. The validation runs on the thread that calls it, so call it
+from a Web Worker if the page has to stay responsive with such responses.
+
 ### dnsview
 
 ```
