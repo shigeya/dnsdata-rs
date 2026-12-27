@@ -60,9 +60,9 @@ pub(super) fn signer_contains(name: &str, signer: &str, labels: u8) -> bool {
     l >= m || (n == m && l + 1 == m && signer[0] == "*")
 }
 
-/// Splits a value of the form `^(\d+)\s+(\d+)\s+(\d+)\s+(.+)$` (DNSKEY
+/// Splits a value of the form `(?s)^(\d+)\s+(\d+)\s+(\d+)\s+(.+)$` (DNSKEY
 /// and DS), already trimmed: three digit fields and the rest, which is
-/// not empty and holds no line feed (RE2's `.`).
+/// not empty and may hold white space, line ends too.
 pub(super) fn three_numbers_and_rest<'a>(
     value: &'a str,
     what: &str,

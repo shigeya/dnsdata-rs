@@ -336,6 +336,75 @@ fn a_changing_soa() {
     }
 }
 
+/// Changes the records of an answer.
+type Change = fn(Vec<ResourceRecord>) -> Vec<ResourceRecord>;
+
+const ADD_KEY: Change = |mut records| {
+    records.push(fixed_key(LEAF, "added-key", FLAGS_KSK).dnskey_record(3600));
+    records
+};
+
+const ADD_DS: Change = |mut records| {
+    let value = format!("1 13 2 {}", "ab".repeat(32));
+    records.push(record(LEAF, TYPE_DS, &value));
+    records
+};
+
+const WITHOUT_LAST_KEY: Change = |mut records| {
+    let last = records.iter().rposition(|rr| rr.rr_type == TYPE_DNSKEY);
+    records.remove(last.expect("a DNSKEY"));
+    records
+};
+
+const IN_CLASS_CH: Change = |mut records| {
+    for rr in &mut records {
+        rr.class = 3;
+    }
+    records
+};
+
+const REVERSED: Change = |records| records.into_iter().rev().collect();
+
+const TWICE: Change = |records| [records.clone(), records].concat();
+
+/// Go `TestSeparateAnswers_RRSIGWithAnotherRRset`: the outcome of a check is
+/// kept for the RRset it was made of. The alias is in the zone of its target,
+/// so its answers are asked for twice; the second time the RRSIGs that
+/// verified come with another RRset.
+#[test]
+fn an_rrsig_that_verified_with_another_rrset() {
+    let h = build_hierarchy(None);
+    let bogus = [
+        ("a DNSKEY added", TYPE_DNSKEY, ADD_KEY),
+        ("a DNSKEY left out", TYPE_DNSKEY, WITHOUT_LAST_KEY),
+        ("the DNSKEYs in another class", TYPE_DNSKEY, IN_CLASS_CH),
+        ("a DS added", TYPE_DS, ADD_DS),
+        ("the DS in another class", TYPE_DS, IN_CLASS_CH),
+    ];
+    let same_rrset = [
+        ("the DNSKEYs in another order", TYPE_DNSKEY, REVERSED),
+        ("the DNSKEYs twice", TYPE_DNSKEY, TWICE),
+        ("the DS twice", TYPE_DS, TWICE),
+    ];
+    let cases = (bogus.map(|c| (c, Verdict::Bogus)).into_iter())
+        .chain(same_rrset.map(|c| (c, Verdict::Secure)));
+    for ((what, rr_type, change), want) in cases {
+        let changed = Arc::new(AtomicUsize::new(0));
+        let count = Arc::clone(&changed);
+        let second: Edit = Box::new(move |records, asked| {
+            if asked == 0 {
+                return records;
+            }
+            count.fetch_add(1, Ordering::Relaxed);
+            change(records)
+        });
+        let v = limit_verifier(&h, vec![(LEAF, rr_type, second)], CutDiscovery::Label);
+        let res = validate(&v, "alias.example.test.", TYPE_A);
+        assert_eq!(res.verdict, want, "{what}");
+        assert!(changed.load(Ordering::Relaxed) > 0, "{what}: not asked");
+    }
+}
+
 /// Go `TestSeparateAnswers_ChangingDNSKEYs`: the DNSKEYs at an apex are
 /// those the walk verified, with the signatures that came with them, also
 /// when the answer to the query has others.

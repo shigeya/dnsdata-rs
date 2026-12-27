@@ -259,7 +259,8 @@ impl SigChecker {
             return true;
         }
         let keys = self.keys.get(&canonical_name(t.zone_name)).cloned();
-        let candidates = t.candidates(keys.as_deref());
+        let tags = todo.iter().map(|((_, s), _)| (s.key_tag, s.algorithm));
+        let candidates = t.candidates(keys.as_deref(), tags);
         let cost = t.cost();
         // What the checks are made of, and nothing else of the answer.
         let mut z = t.z.empty_like();
@@ -392,18 +393,23 @@ impl<'a> Target<'a> {
         sizes.sum::<usize>().div_ceil(SIG_CHECK_OCTETS).max(1)
     }
 
-    /// How many keys an RRSIG over the RRset may have to be tried under, by
-    /// its key tag and algorithm.
-    fn candidates(&self, keys: Option<&ZoneKeys>) -> HashMap<KeyTag, usize> {
-        let mut out = HashMap::new();
+    /// How many keys an RRSIG over the RRset may have to be tried under, for
+    /// each of `tags`, its key tag and algorithm. Only those of `tags` are
+    /// looked up: a zone can have any number of others.
+    fn candidates(
+        &self,
+        keys: Option<&ZoneKeys>,
+        tags: impl Iterator<Item = KeyTag>,
+    ) -> HashMap<KeyTag, usize> {
         if self.mode == KeyVerifyMode::Ksk {
+            let mut out = HashMap::new();
             for k in self.z.dnskeys_at(self.zone_name) {
                 *out.entry((k.key_tag, k.algorithm)).or_default() += 1;
             }
-        } else if let Some(keys) = keys {
-            out.extend(keys.by_tag.iter().map(|(tag, rrs)| (*tag, rrs.len())));
+            return out;
         }
-        out
+        tags.filter_map(|tag| Some((tag, keys?.by_tag.get(&tag)?.len())))
+            .collect()
     }
 }
 
