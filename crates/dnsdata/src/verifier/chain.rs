@@ -26,6 +26,7 @@ use crate::types::{
 };
 use crate::wire::{canonical_labels, canonical_name};
 use crate::zone::ResourceRecord;
+use crate::zone::text::strip_ascii_whitespace;
 
 /// The most CNAME / DNAME redirects one validation follows. RFC 1035
 /// leaves the limit to implementations; validators settle near 8–16.
@@ -881,7 +882,10 @@ fn rrsig_covered_name(z: &Zone, rr: &ResourceRecord, qtype: u16) -> String {
 }
 
 /// Every root DNSKEY whose DS digest matches a trust anchor (the SEP flag
-/// is a hint only, RFC 4034 §2.1.1). `Err` holds the Bogus reason.
+/// is a hint only, RFC 4034 §2.1.1). White space may split a digest (RFC
+/// 4034 §5.3). An anchor whose digest is empty or not read is left out, and
+/// named in the reason when no other one matches: they are written by hand.
+/// `Err` holds the Bogus reason.
 fn match_ksk_with_anchors(
     root: &Zone,
     anchors: &RootAnchors,
@@ -891,23 +895,25 @@ fn match_ksk_with_anchors(
     if anchor_ds.is_empty() {
         return Err("no trust anchors configured".to_string());
     }
-    let ds_set: Vec<Ds> = anchor_ds
-        .iter()
-        .filter_map(|a| {
-            Some(Ds {
-                key_tag: a.key_tag,
-                algorithm: a.algorithm,
-                digest_type: a.digest_type,
-                digest: hex_decode(&a.digest)?,
-            })
-        })
-        .collect();
+    let mut ds_set = Vec::new();
+    let mut unread = String::new();
+    for a in anchor_ds {
+        match hex_decode(&strip_ascii_whitespace(&a.digest)) {
+            Some(digest) if digest.is_empty() => unread.push_str(&format!(
+                "; the digest of the anchor with key tag {} is empty",
+                a.key_tag
+            )),
+            Some(digest) => ds_set.push(Ds::new(a.key_tag, a.algorithm, a.digest_type, digest)),
+            None => unread.push_str(&format!(
+                "; the digest of the anchor with key tag {} is not hexadecimal: \"{}\"",
+                a.key_tag, a.digest
+            )),
+        }
+    }
     let ksks = keys_matching_ds(root, ".", &ds_set, sigs);
     if ksks.is_empty() {
-        return Err(ReasonCode::TrustAnchorMismatch
-            .sentinel_text()
-            .unwrap_or_default()
-            .to_string());
+        let mismatch = ReasonCode::TrustAnchorMismatch.sentinel_text();
+        return Err(mismatch.unwrap_or_default().to_string() + &unread);
     }
     Ok(ksks)
 }

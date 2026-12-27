@@ -62,6 +62,13 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   SHA-256 digest and a supported algorithm (RFC 4509 §3) (dnsdata-go
   UF-031). A zone whose keys match the SHA-1 one only is Bogus
   (`ds-mismatch`).
+- White space in the digest of a trust anchor, which RFC 4034 §5.3 allows,
+  made the anchor unreadable, and it was left out without a word: the
+  verdict was Bogus (`trust-anchor-mismatch`). It is now read, and so are
+  line ends within the digest of a DS, the key of a DNSKEY and the signature
+  of an RRSIG given as text; spaces and tabs already were (dnsdata-go
+  UF-034). When no trust anchor matches, `bogus_reason` names those whose
+  digest is empty or not hexadecimal.
 
 ### Changed
 

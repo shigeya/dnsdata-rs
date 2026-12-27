@@ -82,7 +82,7 @@ impl Rrsig {
             rest = after;
         }
         let numeric = [f[1], f[2], f[3], f[6]];
-        if !numeric.iter().all(|t| is_digits(t)) || rest.is_empty() || rest.contains('\n') {
+        if !numeric.iter().all(|t| is_digits(t)) || rest.is_empty() {
             return Err(malformed());
         }
         let type_covered = string_to_rr_type(f[0])

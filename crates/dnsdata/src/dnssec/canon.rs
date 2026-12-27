@@ -71,7 +71,7 @@ pub(super) fn three_numbers_and_rest<'a>(
     let (a, rest) = take_token(value).ok_or_else(malformed)?;
     let (b, rest) = take_token(rest).ok_or_else(malformed)?;
     let (c, rest) = take_token(rest).ok_or_else(malformed)?;
-    if ![a, b, c].iter().all(|t| is_digits(t)) || rest.is_empty() || rest.contains('\n') {
+    if ![a, b, c].iter().all(|t| is_digits(t)) || rest.is_empty() {
         return Err(malformed());
     }
     Ok(([a, b, c], rest))
@@ -110,7 +110,10 @@ mod tests {
     fn three_numbers_follow_the_pattern() {
         let (nums, rest) = three_numbers_and_rest("257 3  8 AwEA AQ==", "DNSKEY").unwrap();
         assert_eq!((nums, rest), (["257", "3", "8"], "AwEA AQ=="));
-        for bad in ["257 3 8", "257 3 x AQ==", "a 3 8 AQ==", "257 3 8 Aw\nEA"] {
+        // White space, line ends too, may split the rest (RFC 4034 §2.2).
+        let (_, rest) = three_numbers_and_rest("257 3 8 Aw\nEA", "DNSKEY").unwrap();
+        assert_eq!(rest, "Aw\nEA");
+        for bad in ["257 3 8", "257 3 x AQ==", "a 3 8 AQ=="] {
             assert!(three_numbers_and_rest(bad, "DNSKEY").is_err(), "{bad:?}");
         }
         assert!(

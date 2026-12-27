@@ -28,7 +28,7 @@ pub struct AnchorDs {
     /// The digest type.
     #[serde(default)]
     pub digest_type: u8,
-    /// The digest, upper-case hex.
+    /// The digest, hex in which white space is allowed.
     #[serde(default)]
     pub digest: String,
 }
