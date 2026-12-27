@@ -60,10 +60,15 @@ impl SignedZone {
 
     /// As [`SignedZone::new`] with the key's DNSKEY flags.
     pub fn with_flags(name: &str, seed: u8, flags: u16) -> Self {
+        Self::with_key_form(name, seed, (flags, 3))
+    }
+
+    /// As [`SignedZone::new`] with the key's DNSKEY (flags, protocol).
+    pub fn with_key_form(name: &str, seed: u8, (flags, protocol): (u16, u8)) -> Self {
         let signing = SigningKey::from_slice(&[seed; 32]).expect("scalar");
         let point = signing.verifying_key().to_sec1_point(false);
         let value = format!(
-            "{flags} 3 {ALG_ECDSAP256SHA256} {}",
+            "{flags} {protocol} {ALG_ECDSAP256SHA256} {}",
             base64(&point.as_bytes()[1..])
         );
         let key = Dnskey::parse(name, &value).expect("DNSKEY");
@@ -356,9 +361,14 @@ impl Chain {
     /// As [`Chain::new`] with the DNSKEY flags of the root's and
     /// `example.com.`'s only key (dnsdata-go `newKeyAuthChain`).
     pub fn with_flags(root_flags: u16, leaf_flags: u16) -> Self {
-        let mut root = SignedZone::with_flags(".", 1, root_flags);
+        Self::with_key_forms((root_flags, 3), (leaf_flags, 3))
+    }
+
+    /// As [`Chain::with_flags`] with the (flags, protocol) of each key.
+    pub fn with_key_forms(root_form: (u16, u8), leaf_form: (u16, u8)) -> Self {
+        let mut root = SignedZone::with_key_form(".", 1, root_form);
         let mut com = SignedZone::new("com.", 2);
-        let mut leaf = SignedZone::with_flags("example.com.", 3, leaf_flags);
+        let mut leaf = SignedZone::with_key_form("example.com.", 3, leaf_form);
         root.add_ds("com.", &com.key.clone());
         com.add_ds("example.com.", &leaf.key.clone());
         leaf.add_signed("www.example.com.", 300, TYPE_A, "192.0.2.10");

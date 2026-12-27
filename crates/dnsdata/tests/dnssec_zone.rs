@@ -282,6 +282,41 @@ fn key_tag_collision_does_not_shadow_the_ksk() {
     assert!(verify(&f.z, WWW, TYPE_A, KeyVerifyMode::Zsk));
 }
 
+/// dnsdata-go `dnssec/zonekey_test.go`: a key that is not a zone key
+/// verifies nothing in any mode, even when it is trusted.
+#[test]
+fn key_that_is_not_a_zone_key_verifies_nothing() {
+    let (yes, no) = (SigStatus::Verified, SigStatus::NoMatchingKey);
+    let cases = [
+        ((FLAGS_KSK, 3), yes),
+        ((FLAGS_ZSK, 3), yes),
+        ((0x7f01, 3), yes),
+        ((0, 3), no),
+        ((1, 3), no),
+        ((FLAGS_KSK, 2), no),
+        ((FLAGS_ZSK, 0), no),
+    ];
+    for ((flags, protocol), want) in cases {
+        let mut k = key(APEX, flags, 20);
+        k.dnskey = Dnskey::new(APEX, flags, protocol, ALGO_ED25519, k.dnskey.key_data);
+        let mut z = Zone::new();
+        publish(&mut z, &k.dnskey);
+        z.add_trusted_key(&k.dnskey);
+        add_a(&mut z, WWW, "192.0.2.60");
+        sign(&mut z, APEX, TYPE_DNSKEY, &k);
+        sign(&mut z, WWW, TYPE_A, &k);
+        for mode in [
+            KeyVerifyMode::None,
+            KeyVerifyMode::Ksk,
+            KeyVerifyMode::Zsk,
+            KeyVerifyMode::Csk,
+        ] {
+            let got = statuses(&z, WWW, TYPE_A, mode)[&k.dnskey.key_tag];
+            assert_eq!(got, want, "flags {flags} protocol {protocol} {mode:?}");
+        }
+    }
+}
+
 #[test]
 fn sig_status_strings() {
     let want = [

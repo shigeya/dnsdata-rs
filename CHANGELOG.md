@@ -17,6 +17,13 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   (`VerifierResolverError` in the browser, also with a resolver written in
   JavaScript), and nothing is cached (dnsdata-go UF-024). No truncated
   response was found to give a false Secure verdict.
+- A DNSKEY that must not sign zone data was accepted: one without the
+  Zone Key flag, or with a protocol other than 3 (RFC 4034 §2.1.1 and
+  §2.1.2, RFC 4035 §5.3.1). Such a key now verifies no RRSIG:
+  `Zone::check_rrsig` reports `SigStatus::NoMatchingKey`, and data signed
+  with it alone is Bogus (`no-matching-key`) (dnsdata-go UF-025). Only a
+  key in a DNSKEY RRset that itself verified was affected, so this could
+  not be used without the zone's keys.
 
 ### Changed
 

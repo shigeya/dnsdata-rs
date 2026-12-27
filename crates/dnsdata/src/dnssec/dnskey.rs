@@ -16,6 +16,8 @@ use crate::zone::{self, RecordHandler};
 const FLAG_ZONE_KEY: u16 = 0x0100;
 /// The Secure Entry Point flag (RFC 4034 §2.1.1, RFC 3757).
 const FLAG_SEP: u16 = 0x0001;
+/// The only valid protocol (RFC 4034 §2.1.2).
+const PROTOCOL_DNSSEC: u8 = 3;
 /// The octets of flags, protocol and algorithm.
 const FIXED_RDATA_LEN: usize = 4;
 
@@ -77,6 +79,13 @@ impl Dnskey {
     /// Whether the Zone Key flag is set.
     pub fn is_zone_key(&self) -> bool {
         self.flags & FLAG_ZONE_KEY != 0
+    }
+
+    /// Whether the key may verify RRSIGs: one without the Zone Key flag
+    /// (RFC 4034 §2.1.1), or with a protocol other than 3 (§2.1.2), must
+    /// not.
+    pub(super) fn signs_zone_data(&self) -> bool {
+        self.is_zone_key() && self.protocol == PROTOCOL_DNSSEC
     }
 
     /// Whether the Secure Entry Point flag is set. It is a hint only and

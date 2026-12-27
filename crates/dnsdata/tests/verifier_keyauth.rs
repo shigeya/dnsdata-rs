@@ -105,6 +105,55 @@ fn ksk_without_sep_flag() {
     }
 }
 
+// --- zonekey_test.go -----------------------------------------------------
+
+/// The (flags, protocol) of DNSKEYs that must not verify any RRSIG
+/// (RFC 4034 §2.1.1, §2.1.2; RFC 4035 §5.3.1).
+const NOT_ZONE_KEYS: [(u16, u8); 4] = [(0, 3), (1, 3), (257, 2), (256, 0)];
+
+/// A key that the DS or the trust anchor matches, and whose signature is
+/// good, authenticates nothing when it is not a zone key.
+#[test]
+fn key_is_not_a_zone_key() {
+    let good = (257, 3);
+    for form in NOT_ZONE_KEYS {
+        for (at, root, leaf) in [(".", form, good), ("example.com.", good, form)] {
+            let c = Chain::with_key_forms(root, leaf);
+            let res = validate(&c, WWW);
+            assert_bogus_at(&res, at, &format!("{form:?}"));
+            assert_eq!(res.reason_code, Some(ReasonCode::NoMatchingKey), "{form:?}");
+        }
+    }
+}
+
+/// [`Chain`] with a second key of `form` in `example.com.`, whose DNSKEY
+/// RRset the first key signs; the second alone signs [`EVIL`]'s A.
+fn second_key_chain(form: (u16, u8)) -> Chain {
+    let mut c = Chain::new();
+    let mut second = SignedZone::with_key_form("example.com.", 7, form);
+    second.add_signed(EVIL, 300, TYPE_A, "192.0.2.20");
+    let value = second.zone.find_rr_set("example.com.", TYPE_DNSKEY)[0]
+        .value
+        .clone();
+    c.leaf.add_signed("example.com.", 3600, TYPE_DNSKEY, &value);
+    c.serve(&c.leaf, "example.com.", TYPE_DNSKEY);
+    c.serve(&second, EVIL, TYPE_A);
+    c
+}
+
+#[test]
+fn second_key_is_not_a_zone_key() {
+    for form in NOT_ZONE_KEYS {
+        let c = second_key_chain(form);
+        assert_eq!(validate(&c, WWW).verdict, Verdict::Secure, "{form:?}");
+        let res = validate(&c, EVIL);
+        assert_bogus_at(&res, "example.com.", &format!("{form:?}"));
+        assert_eq!(res.reason_code, Some(ReasonCode::NoMatchingKey), "{form:?}");
+    }
+    let c = second_key_chain((256, 3));
+    assert_eq!(validate(&c, EVIL).verdict, Verdict::Secure);
+}
+
 // --- dnskeyscope_test.go -------------------------------------------------
 
 /// A DNSKEY for the zone carried in the answer to another query arrives
