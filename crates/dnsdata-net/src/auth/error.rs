@@ -21,6 +21,10 @@ pub enum Error {
     /// The UDP reply had the TC flag; the query is retried over TCP
     /// (`ErrUDPTruncated`).
     Truncated,
+    /// The reply over TCP had the TC flag as well (`ErrTruncated`).
+    /// Records may be missing from it, so the next server is tried.
+    /// Carries the server.
+    TruncatedOverTcp(String),
     /// The reply was shorter than the DNS header (`ErrResponseTooShort`).
     ResponseTooShort(usize),
     /// The reply carried another transaction ID (`ErrIDMismatch`).
@@ -77,6 +81,11 @@ impl Error {
         matches!(self, Self::AllServersFailed(_))
     }
 
+    /// A server's reply was truncated over TCP too.
+    pub fn is_truncated(&self) -> bool {
+        self.any(&|e| matches!(e, Self::TruncatedOverTcp(_)))
+    }
+
     /// A reply with another transaction ID was seen.
     pub fn is_id_mismatch(&self) -> bool {
         self.any(&|e| matches!(e, Self::IdMismatch { .. }))
@@ -104,6 +113,10 @@ impl fmt::Display for Error {
             Self::Query(m) => write!(f, "auth: build query: {m}"),
             Self::AllServersFailed(first) => write!(f, "auth: all servers failed: {first}"),
             Self::Truncated => write!(f, "auth: udp response truncated, retry on tcp"),
+            Self::TruncatedOverTcp(addr) => write!(
+                f,
+                "auth resolver error: auth: response truncated: tcp {addr}"
+            ),
             Self::ResponseTooShort(n) => write!(f, "auth: response too short: {n} bytes"),
             Self::IdMismatch { response, query } => write!(
                 f,

@@ -32,6 +32,10 @@ pub enum Error {
         /// The Content-Type received (empty when there was none).
         content_type: String,
     },
+    /// A provider answered with a DNS message that has the TC flag set
+    /// (`ErrTruncated`; RFC 8484 §10 allows it). Records may be missing
+    /// from it, so the next provider is tried. Carries the provider.
+    Truncated(String),
     /// The caller's deadline passed (`ErrDoH` with
     /// `context.DeadlineExceeded`).
     Timeout(String),
@@ -77,6 +81,11 @@ impl Error {
         self.any(&|e| matches!(e, Self::UnexpectedContentType { .. }))
     }
 
+    /// A provider answered with a truncated DNS message.
+    pub fn is_truncated(&self) -> bool {
+        self.any(&|e| matches!(e, Self::Truncated(_)))
+    }
+
     /// The reply did not parse.
     pub fn is_bad_response(&self) -> bool {
         matches!(self, Self::BadResponse(_))
@@ -97,6 +106,7 @@ impl fmt::Display for Error {
                 f,
                 "doh: unexpected content type: {url} returned {content_type:?}"
             ),
+            Self::Truncated(url) => write!(f, "doh: response truncated: {url}"),
             Self::Timeout(m) => write!(f, "doh error: {m}: deadline exceeded"),
             Self::Transport(m) => write!(f, "doh error: {m}"),
             Self::BadResponse(m) => write!(f, "doh: bad response: {m}"),

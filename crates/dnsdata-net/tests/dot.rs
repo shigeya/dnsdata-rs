@@ -195,6 +195,28 @@ async fn fails_over_to_the_next_server() {
         .expect("query with a dead first server");
 }
 
+/// dnsdata-go `TestClient_TruncatedReply`: even with every record there,
+/// a reply with the TC flag is that server's failure.
+#[tokio::test]
+async fn a_truncated_reply_is_a_failure_of_the_server() {
+    const FLAG_TC: u16 = 0x0200;
+    let cert = test_cert();
+    let truncating = start_dot_server(&cert, answering(FLAG_TC)).await;
+    let good = start_dot_server(&cert, answering(0)).await;
+    let resp = new_client(&cert, &[&truncating.addr, &good.addr])
+        .resolve("www.example.com.", TYPE_A, None)
+        .await
+        .expect("the second server answers");
+    assert_eq!(resp.records.len(), 1);
+
+    let err = new_client(&cert, &[&truncating.addr])
+        .query("www.example.com.", TYPE_A, None)
+        .await
+        .expect_err("truncated");
+    assert!(err.is_all_servers_failed() && err.is_truncated(), "{err}");
+    assert!(err.is_transport(), "{err}");
+}
+
 #[tokio::test]
 async fn an_id_mismatch_is_rejected() {
     let cert = test_cert();

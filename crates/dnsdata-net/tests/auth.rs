@@ -5,8 +5,9 @@ mod common;
 use std::time::Duration;
 
 use common::{
-    TcpMode, answer_a, build_empty_response, build_response_to, build_response_with_authority, now,
-    serve_tcp_once, serve_udp, start_udp_server, udp_and_tcp_pair, with_id,
+    TcpMode, UdpServer, answer_a, build_empty_response, build_response_to,
+    build_response_with_authority, now, serve_tcp_once, serve_udp, start_udp_server,
+    udp_and_tcp_pair, with_id,
 };
 use dnsdata::types::{TYPE_A, TYPE_DNSKEY, TYPE_NS};
 use dnsdata::verifier::Resolver;
@@ -90,6 +91,53 @@ async fn tcp_fallback_on_truncation() {
         .expect("query");
     assert!(resp.len() >= 12);
     assert_eq!(resp[2] & 0x02, 0, "TCP response has the TC bit");
+}
+
+/// A server that truncates over UDP, and answers over TCP with the TC
+/// flag set although every record is there; `None` on a port collision.
+async fn start_truncating_server() -> Option<UdpServer> {
+    let (udp, tcp) = udp_and_tcp_pair().await?;
+    let rdata = [192, 0, 2, 5];
+    let srv = serve_udp(udp, move |_, q| {
+        let resp = build_response_to(q, "example.com.", TYPE_A, 300, &rdata, true);
+        vec![now(resp)]
+    });
+    serve_tcp_once(
+        tcp,
+        TcpMode::Answer(Box::new(move |q| {
+            let mut resp = build_response_to(q, "example.com.", TYPE_A, 300, &rdata, false);
+            resp[2] |= 0x02;
+            resp
+        })),
+    );
+    Some(srv)
+}
+
+/// dnsdata-go `TestClient_TruncatedTCP`: the next server is asked, and
+/// without one the query fails.
+#[tokio::test]
+async fn a_truncated_tcp_reply_is_a_failure_of_the_server() {
+    let good = start_udp_server(|_, q| vec![now(answer_a(q))]).await;
+    let Some(truncating) = start_truncating_server().await else {
+        eprintln!("skipped: port collision (UDP/TCP same port)");
+        return;
+    };
+    let resp = client(&[&truncating.addr, &good.addr], 500)
+        .resolve("example.com.", TYPE_A, None)
+        .await
+        .expect("the second server answers");
+    assert_eq!(resp.records.len(), 1);
+    assert_eq!(resp.records[0].value, "192.0.2.1");
+
+    let Some(truncating) = start_truncating_server().await else {
+        eprintln!("skipped: port collision (UDP/TCP same port)");
+        return;
+    };
+    let err = client(&[&truncating.addr], 500)
+        .query("example.com.", TYPE_A, None)
+        .await
+        .expect_err("truncated over TCP too");
+    assert!(err.is_all_servers_failed() && err.is_truncated(), "{err}");
 }
 
 #[tokio::test]

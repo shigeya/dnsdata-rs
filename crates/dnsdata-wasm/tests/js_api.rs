@@ -128,6 +128,27 @@ async fn a_rejecting_resolver_is_a_resolver_error() {
     assert!(message.contains("network down"), "{message}");
 }
 
+/// A message with the TC flag set gives no verdict, even with every
+/// record there: records may be missing from it.
+#[wasm_bindgen_test]
+async fn a_truncated_message_is_a_resolver_error() {
+    let authority = Rc::new(authority());
+    let truncating = js_resolver(move |name, qtype, _| {
+        let mut msg = encode(&authority.respond(&name, qtype), &name, qtype);
+        msg[2] |= 0x02;
+        Promise::resolve(&JsValue::from(Uint8Array::from(msg.as_slice())))
+    });
+    for c in &cases() {
+        let v = Verifier::new(options(truncating.clone(), Some(&c.clock))).expect("verifier");
+        let err = JsFuture::from(v.validate(c.qname.clone(), c.qtype, None))
+            .await
+            .expect_err("rejects");
+        assert_eq!(name_of(&err), "VerifierResolverError", "{}", c.qname);
+        let message = get(&err, "message").as_string().unwrap_or_default();
+        assert!(message.contains("truncated"), "{message}");
+    }
+}
+
 #[wasm_bindgen_test]
 async fn an_aborted_signal_is_a_chain_timeout() {
     let controller = AbortController::new().expect("controller");

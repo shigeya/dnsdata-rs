@@ -7,11 +7,12 @@
 mod common;
 mod tls_common;
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use dnsdata::types::{TYPE_A, TYPE_DNSKEY, TYPE_NS};
-use dnsdata::verifier::Verifier;
+use dnsdata::verifier::{self, MemoryCache, Verifier};
 use dnsdata::wire::{FLAG_CD, domain_name_to_wire, parse_message};
 use dnsdata_net::doh::{Client, DEFAULT_USER_AGENT, Error, MEDIA_TYPE};
 use tls_common::{TestCert, test_cert};
@@ -247,6 +248,68 @@ async fn fails_over_after_a_bad_status() {
         .await
         .expect("query");
     assert_eq!(out, STUB);
+}
+
+/// A provider that answers with one A record and the TC flag set, and
+/// counts its queries.
+async fn start_truncating(count: &Arc<AtomicUsize>) -> HttpServer {
+    let count = Arc::clone(count);
+    start_http(answering(move |q| {
+        count.fetch_add(1, Ordering::SeqCst);
+        let mut resp = common::answer_a(q);
+        resp[2] |= 0x02;
+        resp
+    }))
+    .await
+}
+
+/// dnsdata-go `TestClient_TruncatedFailsOver` and
+/// `TestClient_TruncatedByEveryProvider`: even with every record there, a
+/// message with the TC flag is that provider's failure.
+#[tokio::test]
+async fn a_truncated_message_is_a_failure_of_the_provider() {
+    let count = Arc::new(AtomicUsize::new(0));
+    let truncating = start_truncating(&count).await;
+    let good = start_http(answering(common::answer_a)).await;
+    let resp = new_client(&[&truncating.url, &good.url])
+        .resolve("example.com.", TYPE_A, None)
+        .await
+        .expect("the second provider answers");
+    assert_eq!(resp.records.len(), 1);
+    assert_eq!(count.load(Ordering::SeqCst), 1);
+
+    let err = new_client(&[&truncating.url])
+        .query("example.com.", TYPE_A, None)
+        .await
+        .expect_err("truncated");
+    assert!(err.is_all_providers_failed() && err.is_truncated(), "{err}");
+}
+
+/// dnsdata-go `TestVerifier_TruncatedIsNotAVerdictNorCached`.
+#[tokio::test]
+async fn a_truncated_message_is_no_verdict_and_is_not_cached() {
+    let count = Arc::new(AtomicUsize::new(0));
+    let truncating = start_truncating(&count).await;
+    let cache = Arc::new(MemoryCache::new());
+    let v = Verifier::builder()
+        .resolver(new_client(&[&truncating.url]).resolver(None))
+        .cache(cache.clone())
+        .clock(|| 0)
+        .build()
+        .expect("verifier");
+    for queries in 1..=2 {
+        let err = v
+            .validate("example.com.", TYPE_A)
+            .await
+            .expect_err("no verdict");
+        assert!(
+            matches!(err.error, verifier::Error::Resolver(_)),
+            "{}",
+            err.error
+        );
+        assert_eq!(count.load(Ordering::SeqCst), queries);
+    }
+    assert!(cache.is_empty());
 }
 
 /// dnsdata-go `TestClient_QueryRaw_AllProvidersFail`.

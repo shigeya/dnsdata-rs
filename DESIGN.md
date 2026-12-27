@@ -159,6 +159,12 @@ section with the other DESIGN files.
     `ReasonCode`, and `is_no_ds()`, `is_sig_expired()`, … play the part of
     `errors.Is` with Go's sentinels.
 
+    12a *(truncated responses)*: `resolver::message::to_response` answers
+    `Error::Truncated` for a message with the TC flag set, so it gives no
+    verdict from any resolver, the browser's JavaScript ones included. The
+    clients of `dnsdata-net` and `dohResolver` take it as a failure of that
+    server and try the next; `auth` first retries UDP over TCP.
+
 ### SHOULD
 
 13. *Cache.* `trait Cache { get, put }` shared as `Arc<dyn Cache>`;

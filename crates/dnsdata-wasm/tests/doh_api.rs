@@ -220,6 +220,44 @@ async fn all_providers_failing_keeps_the_first_error_as_cause() {
     assert!(message.contains("HTTP 500"), "{message}");
 }
 
+/// A message with the TC flag set is that provider's failure: the next
+/// one is asked, and without one the query rejects.
+#[wasm_bindgen_test]
+async fn a_truncated_message_moves_on_to_the_next_provider() {
+    let complete = encode(
+        &authority().respond("www.example.test.", TYPE_A),
+        "www.example.test.",
+        TYPE_A,
+    );
+    let mut truncated = complete.clone();
+    truncated[2] |= 0x02;
+    let seen = Rc::new(RefCell::new(Seen::default()));
+    let good = complete.clone();
+    let fetch = fetch_stub(Rc::clone(&seen), move |url| {
+        let body = if url.starts_with("https://a.") {
+            truncated.clone()
+        } else {
+            good.clone()
+        };
+        Reply::Ok(HTTP_OK, MEDIA_TYPE, body)
+    });
+
+    let both = ["https://a.test/q", "https://b.test/q"];
+    let doh = doh_resolver(doh_options(&both, &fetch)).expect("doh");
+    let got = JsFuture::from(doh.query("www.example.test.".into(), TYPE_A, None))
+        .await
+        .expect("the second provider answers");
+    assert_eq!(got.unchecked_into::<Uint8Array>().to_vec(), complete);
+    assert_eq!(seen.borrow().urls.len(), 2);
+
+    let doh = doh_resolver(doh_options(&both[..1], &fetch)).expect("doh");
+    let err = JsFuture::from(doh.query("www.example.test.".into(), TYPE_A, None))
+        .await
+        .expect_err("rejects");
+    assert_eq!(name_of(&err), "DoHAllProvidersFailedError");
+    assert_eq!(name_of(&get(&err, "cause")), "DoHTruncatedError");
+}
+
 #[wasm_bindgen_test]
 async fn a_rejected_fetch_is_a_transport_error() {
     let fetch = fetch_stub(Rc::default(), |_| Reply::Reject("network down"));

@@ -27,6 +27,9 @@ pub enum Error {
         /// The ID of the query.
         query: u16,
     },
+    /// The reply had the TC flag set (`ErrTruncated`). Records may be
+    /// missing from it, so the next server is tried. Carries the server.
+    Truncated(String),
     /// The caller's deadline passed (`ErrDoT` with
     /// `context.DeadlineExceeded`).
     Timeout(String),
@@ -58,7 +61,8 @@ impl Error {
     }
 
     /// A failure of the transport (dnsdata-go `ErrDoT`): dial, TLS,
-    /// framing, a deadline, or a reply that is not one to the query.
+    /// framing, a deadline, or a reply that is not one to the query or is
+    /// truncated.
     pub fn is_transport(&self) -> bool {
         self.any(&|e| {
             matches!(
@@ -67,8 +71,14 @@ impl Error {
                     | Self::Timeout(_)
                     | Self::ResponseTooShort(_)
                     | Self::IdMismatch { .. }
+                    | Self::Truncated(_)
             )
         })
+    }
+
+    /// A reply with the TC flag set was received.
+    pub fn is_truncated(&self) -> bool {
+        self.any(&|e| matches!(e, Self::Truncated(_)))
     }
 
     /// A reply with another transaction ID was received.
@@ -104,6 +114,9 @@ impl fmt::Display for Error {
                 f,
                 "dot resolver error: dot: response transaction ID mismatch: response 0x{response:04x}, query 0x{query:04x}"
             ),
+            Self::Truncated(addr) => {
+                write!(f, "dot resolver error: dot: response truncated: {addr}")
+            }
             Self::Timeout(m) => write!(f, "dot resolver error: {m}: deadline exceeded"),
             Self::Transport(m) => write!(f, "dot resolver error: {m}"),
             Self::BadResponse(m) => write!(f, "dot: bad response: {m}"),

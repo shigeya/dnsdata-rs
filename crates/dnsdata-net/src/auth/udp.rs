@@ -6,11 +6,12 @@ use std::io;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Instant;
 
+use dnsdata::resolver::message::is_truncated;
 use tokio::net::UdpSocket;
 
 use super::{Client, Error};
 use crate::deadline::{attempt_end, expired, run_until, run_until_deadline};
-use crate::reply::{Rejection, check, is_truncated};
+use crate::reply::{Rejection, check};
 
 /// How one transmission ended without an accepted reply.
 enum AttemptFailure {

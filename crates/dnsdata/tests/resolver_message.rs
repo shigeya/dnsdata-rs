@@ -1,12 +1,13 @@
 //! `resolver::message::to_response` (dnsdata-go
 //! `resolver/internal/message`): a DNS response message as a `Response`.
 
-use dnsdata::resolver::message::{Error, to_response};
+use dnsdata::resolver::message::{Error, is_truncated, to_response};
 use dnsdata::types::{CLASS_IN, TYPE_A, TYPE_NS, TYPE_SOA, TYPE_TXT};
 use dnsdata::wire::Builder;
 use dnsdata::zone::{Registry, ResourceRecord};
 
 const QR: u16 = 0x8000;
+const TC: u16 = 0x0200;
 const AD: u16 = 0x0020;
 const NXDOMAIN: u16 = 3;
 
@@ -98,10 +99,30 @@ fn rcode_and_ad_come_from_the_header() {
     assert_eq!(resp.records.len(), 1);
 }
 
+/// dnsdata-go `TestToResponse_TruncatedIsAnError`: an error even when
+/// every record is there, since the receiver cannot know that none is
+/// missing.
+#[test]
+fn a_response_with_the_tc_flag_is_an_error() {
+    let answer = [rr("www.example.", TYPE_A, "192.0.2.1")];
+    let complete = to_response(&message(QR, &answer, &[], &[])).expect("response");
+    assert_eq!(complete.records.len(), 1);
+    let err = to_response(&message(QR | TC, &answer, &[], &[])).expect_err("truncated");
+    assert_eq!(err, Error::Truncated);
+}
+
+#[test]
+fn is_truncated_reads_the_tc_flag() {
+    assert!(is_truncated(&[0, 0, 0x02, 0]));
+    assert!(!is_truncated(&[0, 0, 0x81, 0x80]));
+    assert!(!is_truncated(&[0, 0, 0x02]), "no whole flags field");
+    assert!(!is_truncated(&[]));
+}
+
 #[test]
 fn a_malformed_message_is_a_message_error() {
     let raw = message(QR, &[rr("www.example.", TYPE_TXT, "\"x\"")], &[], &[]);
-    let truncated = &raw[..raw.len() - 1];
-    assert!(matches!(to_response(truncated), Err(Error::Message(_))));
+    let cut = &raw[..raw.len() - 1];
+    assert!(matches!(to_response(cut), Err(Error::Message(_))));
     assert!(matches!(to_response(&[0; 5]), Err(Error::Message(_))));
 }

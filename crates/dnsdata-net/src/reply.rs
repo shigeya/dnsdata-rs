@@ -29,11 +29,6 @@ pub(crate) fn check(resp: &[u8], query_id: u16) -> Result<(), Rejection> {
     Ok(())
 }
 
-/// Whether the TC flag of the header is set.
-pub(crate) fn is_truncated(resp: &[u8]) -> bool {
-    resp.len() >= 4 && resp[2] & 0x02 != 0
-}
-
 /// A random transaction ID (dnsdata-go `wire.RandomQueryID`). The core
 /// crate never reads a random source, so the network clients draw it.
 pub(crate) fn random_query_id() -> Result<u16, getrandom::Error> {
@@ -60,12 +55,5 @@ mod tests {
             })
         );
         assert_eq!(check(&resp[..11], 0x1234), Err(Rejection::TooShort(11)));
-    }
-
-    #[test]
-    fn reads_the_tc_flag() {
-        assert!(is_truncated(&[0, 0, 0x02, 0]));
-        assert!(!is_truncated(&[0, 0, 0x81, 0x80]));
-        assert!(!is_truncated(&[0, 0, 0x02]));
     }
 }

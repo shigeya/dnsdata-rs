@@ -21,7 +21,7 @@ mod error;
 use std::time::{Duration, Instant};
 
 use dnsdata::resolver::Response;
-use dnsdata::resolver::message::to_response;
+use dnsdata::resolver::message::{is_truncated, to_response};
 use dnsdata::verifier::{QueryFuture, Resolver};
 use dnsdata::wire::{QueryOptions, build_query_with_options};
 
@@ -155,7 +155,8 @@ impl Client {
 
     /// Sends a prebuilt query whose transaction ID is `id` and answers the
     /// raw reply. Servers are tried in order; when all fail, the error is
-    /// [`Error::AllServersFailed`] with the first failure.
+    /// [`Error::AllServersFailed`] with the first failure. A reply with
+    /// the TC flag set is a failure ([`Error::Truncated`]).
     pub async fn query_raw(
         &self,
         id: u16,
@@ -242,6 +243,9 @@ impl Client {
             Some(r) => r.map_err(Error::Transport)?,
         };
         check(&resp, id)?;
+        if is_truncated(&resp) {
+            return Err(Error::Truncated(addr.to_owned()));
+        }
         Ok(resp)
     }
 

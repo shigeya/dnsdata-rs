@@ -4,6 +4,37 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A DNS response with the TC (truncated) flag set, which may lack
+  records, was used as if it were complete, except over UDP. A signed
+  domain could be Bogus or Indeterminate, and so could an unsigned one,
+  where only the answer was cut short; with a cache the truncated answer
+  stayed in it. `resolver::message::to_response` now answers
+  `Error::Truncated` for it, so `validate` fails with `Error::Resolver`
+  (`VerifierResolverError` in the browser, also with a resolver written in
+  JavaScript), and nothing is cached (dnsdata-go UF-024). No truncated
+  response was found to give a false Secure verdict.
+
+### Changed
+
+- The DoH and DoT clients of `dnsdata-net`, its auth client over TCP, and
+  `dohResolver` of `dnsdata-wasm` take a response with the TC flag set as
+  a failure of that server and try the next one. So `query` and
+  `query_raw`, which return the response as received, no longer return one
+  with the flag set (over UDP they never did); when every server
+  truncates, `is_truncated()` of the error is true (new variants
+  `doh::Error::Truncated`, `dot::Error::Truncated`,
+  `auth::Error::TruncatedOverTcp`), and in the browser its `cause` is a
+  `DoHTruncatedError`. A truncated UDP reply is retried over TCP as
+  before.
+
+### Added
+
+- `resolver::message::is_truncated`, for a caller's own transport.
+
 ## [0.21.0] — 2026-12-26
 
 A security release, together with dnsdata-go and dnsdata-js: the

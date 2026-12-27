@@ -4,8 +4,9 @@
 //! (`application/dns-message`) on a new connection, to the providers in
 //! order until one answers 2xx with that media type. The response body
 //! is the DNS reply, read up to 64 KiB. A non-zero RCODE is data, not a
-//! failure: only transport failures, a status outside 2xx and another
-//! Content-Type move on to the next provider.
+//! failure: only transport failures, a status outside 2xx, another
+//! Content-Type and a DNS message with the TC flag set (records may be
+//! missing from it) move on to the next provider.
 //!
 //! `https` providers are authenticated as DoT servers are: the
 //! certificate must chain to a trusted root (the operating system's, or
@@ -40,7 +41,7 @@ mod error;
 use std::time::{Duration, Instant};
 
 use dnsdata::resolver::Response;
-use dnsdata::resolver::message::to_response;
+use dnsdata::resolver::message::{is_truncated, to_response};
 use dnsdata::verifier::{QueryFuture, Resolver};
 use dnsdata::wire::{QueryOptions, build_query_with_options};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
@@ -341,9 +342,13 @@ impl Client {
                 content_type: content_type.to_owned(),
             });
         }
-        http::read_body(&mut r, &head, MAX_RESPONSE)
+        let body = http::read_body(&mut r, &head, MAX_RESPONSE)
             .await
-            .map_err(transport)
+            .map_err(transport)?;
+        if is_truncated(&body) {
+            return Err(Error::Truncated(url.to_owned()));
+        }
+        Ok(body)
     }
 }
 

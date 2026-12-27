@@ -11,7 +11,8 @@
 //!   short or carry another ID are skipped. The caller's deadline bounds
 //!   the whole query, retransmissions and failover included.
 //! - A reply with the TC flag is replayed once over TCP (RFC 1035
-//!   §4.2.1), framed with a two-octet length (§4.2.2).
+//!   §4.2.1), framed with a two-octet length (§4.2.2). A TCP reply with
+//!   the flag is a failure of that server ([`Error::TruncatedOverTcp`]).
 //! - The servers are tried in order; the first usable reply wins.
 //!
 //! Nothing is read from `/etc/resolv.conf`; the caller supplies the
@@ -31,7 +32,7 @@ mod udp;
 use std::time::{Duration, Instant};
 
 use dnsdata::resolver::Response;
-use dnsdata::resolver::message::to_response;
+use dnsdata::resolver::message::{is_truncated, to_response};
 use dnsdata::verifier::{QueryFuture, Resolver};
 use dnsdata::wire::{QueryOptions, build_query_with_options};
 
@@ -161,7 +162,9 @@ impl Client {
     }
 
     /// Sends a prebuilt query whose transaction ID is `id` and answers the
-    /// raw reply; a reply with another ID is not accepted.
+    /// raw reply; a reply with another ID is not accepted. The reply
+    /// never has the TC flag set: a truncated UDP reply is retried over
+    /// TCP, and a server whose TCP reply is truncated too has failed.
     pub async fn query_raw(
         &self,
         id: u16,
@@ -257,6 +260,9 @@ impl Client {
             Some(r) => r?,
         };
         check(&resp, id)?;
+        if is_truncated(&resp) {
+            return Err(Error::TruncatedOverTcp(addr.to_owned()));
+        }
         Ok(resp)
     }
 }

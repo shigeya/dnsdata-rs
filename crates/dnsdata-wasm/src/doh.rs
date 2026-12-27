@@ -16,12 +16,14 @@
 //! pass it in `providers` to use it.
 //!
 //! The order and the failover otherwise follow dnsdata-go's `doh.Client`:
-//! providers are tried in order, and a network error, a non-2xx status
-//! or another content type moves on to the next one. A 2xx answer with
-//! `application/dns-message` is returned whatever its RCODE.
+//! providers are tried in order, and a network error, a non-2xx status,
+//! another content type or a DNS message with the TC flag set (records
+//! may be missing from it) moves on to the next one. Any other 2xx answer
+//! with `application/dns-message` is returned whatever its RCODE.
 
 use std::rc::Rc;
 
+use dnsdata::resolver::message::is_truncated;
 use dnsdata::wire::{QueryOptions, build_query_with_options};
 use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -48,6 +50,7 @@ const ALL_FAILED: &str = "DoHAllProvidersFailedError";
 const TRANSPORT: &str = "DoHTransportError";
 const STATUS: &str = "DoHUnexpectedStatusError";
 const CONTENT_TYPE: &str = "DoHUnexpectedContentTypeError";
+const TRUNCATED: &str = "DoHTruncatedError";
 
 /// The default providers in the order they are tried: Cloudflare, then
 /// Google (dnsdata-go's `DefaultProviders` without Quad9; see the module
@@ -192,11 +195,11 @@ impl Config {
             .await
             .map_err(|e| transport(&e))?;
         let body = Uint8Array::new(&buffer);
-        Ok(if body.length() > MAX_RESPONSE_BYTES {
-            body.subarray(0, MAX_RESPONSE_BYTES)
-        } else {
-            body
-        })
+        let body = body.subarray(0, body.length().min(MAX_RESPONSE_BYTES));
+        if is_truncated(&body.to_vec()) {
+            return Err(named(TRUNCATED, &format!("doh: response truncated: {url}")));
+        }
+        Ok(body)
     }
 
     /// `{ method: 'GET', headers: { Accept }, credentials: 'omit', signal }`
