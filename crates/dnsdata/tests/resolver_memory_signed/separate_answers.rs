@@ -12,6 +12,7 @@ use super::denial_helpers::{DENIALS, MODES};
 use super::key_identity::{Edit, of_type, record, relabel, replacing, signed_by, with_values};
 use super::nsec3_hash_limit::{limit_verifier, longest_name, prepending, unsigned_nsec3s};
 use super::sig_check_limit::{MAX_SIG_CHECKS, assert_beyond_limit, with_bad_sigs};
+use super::wildcard_proof::broken_sig;
 use super::*;
 use dnsdata::resolver::Response;
 use dnsdata::types::{TYPE_DNSKEY, TYPE_DS};
@@ -189,6 +190,67 @@ fn a_large_rrset_at_the_boundary() {
                 assert_beyond_limit(&res, &what);
             } else {
                 assert_eq!(res.verdict, Verdict::Secure, "{what}");
+            }
+        }
+    }
+}
+
+/// The DS RRset of example.test. in the zone test., with two DS records of an
+/// unassigned digest type more: `octets` octets in the form that is signed.
+fn ds_rrset_of_size(h: &Hierarchy, octets: usize) -> Vec<ResourceRecord> {
+    const OVERHEAD: usize = 14 + 2 + 2 + 4 + 2; // name, type, class, TTL, RDLENGTH
+    const OWN: usize = OVERHEAD + 4 + 32; // the DS of the zone, with a SHA-256 digest
+    const FIXED: usize = 4; // key tag, algorithm, digest type
+    let digests = octets - OWN - 2 * (OVERHEAD + FIXED);
+    let mut rrset = h.tld.find_rr_set(LEAF, TYPE_DS).to_vec();
+    for (tag, size) in [(1, digests / 2), (2, digests - digests / 2)] {
+        let value = format!("{tag} 13 250 {}", "ab".repeat(size));
+        rrset.push(record(LEAF, TYPE_DS, &value));
+    }
+    rrset
+}
+
+/// Go `TestSeparateAnswers_LargeRRsetWithoutChecks`, with its counts: what an
+/// RRset has beyond the first 64 KiB counts for each answer that carries it,
+/// also when no check is made of it: when its signatures were checked before,
+/// and when they name no key. An RRset of 64 KiB counts nothing more.
+#[test]
+fn a_large_rrset_without_checks() {
+    // The rest of the walk through the alias, which asks for the DS twice, is
+    // 12 checks, and that of the walk up to the DS 5.
+    const CASES: [(usize, usize, usize); 3] = [
+        (UNIT, 12 + 1, 5 + 1),
+        (UNIT + 1, 12 + 2 + 1, 5 + 1),
+        (2 * UNIT + 1, 12 + 3 + 2, 5 + 2),
+    ];
+    const FIELD_KEY_TAG: usize = 6;
+    let h = build_hierarchy(None);
+    let key = fixed_key("test.", "test-ksk", FLAGS_KSK);
+    for (octets, again, no_key) in CASES {
+        let rrset = ds_rrset_of_size(&h, octets);
+        let sig = signed_by(&key, "test.", &rrset);
+        let without_key = broken_sig(&sig, &[(FIELD_KEY_TAG, "1")]);
+        let answers = [
+            (sig, again, Verdict::Secure),
+            (without_key, no_key, Verdict::Bogus),
+        ];
+        for (sig, own, want) in answers {
+            let answer = [rrset.clone(), vec![sig]].concat();
+            let most = MAX_SIG_CHECKS - own;
+            for added in [most, most + 1] {
+                let edits = vec![
+                    (LEAF, TYPE_DS, replacing(answer.clone())),
+                    ("test.", TYPE_DS, with_bad_sigs(TYPE_DS, added)),
+                ];
+                let v = limit_verifier(&h, edits, CutDiscovery::Label);
+                let res = validate(&v, "alias.example.test.", TYPE_A);
+                let what = format!("{want:?}, {octets} octets, {added} signatures added");
+                if added > most {
+                    assert_beyond_limit(&res, &what);
+                } else {
+                    assert_eq!(res.verdict, want, "{what}");
+                    assert_ne!(res.reason_code, Some(ReasonCode::SigCheckLimit), "{what}");
+                }
             }
         }
     }

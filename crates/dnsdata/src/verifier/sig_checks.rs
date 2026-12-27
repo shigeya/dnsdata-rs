@@ -35,8 +35,10 @@ use crate::zone::ResourceRecord;
 const MAX_SIG_CHECKS: usize = 3000;
 
 /// How much of an RRset, in the form that is signed, counts as one check:
-/// each hashes all of it. Few RRsets are larger, but one whose names were
-/// compressed can be some 30 times the message it came in.
+/// each hashes all of it. So does finding the checks made of it before, which
+/// counts what is beyond the first of these units in each answer that carries
+/// the RRset. Few RRsets are larger, but one whose names were compressed can
+/// be some 30 times the message it came in.
 const SIG_CHECK_OCTETS: usize = 1 << 16;
 
 /// A key tag and algorithm.
@@ -193,8 +195,8 @@ impl SigChecker {
 
     fn check_sigs(&mut self, t: &Target<'_>) -> Option<CheckedRrset> {
         let sigs = rrsigs_over(t.z, t.owner, t.rr_type, t.zone_name);
-        let names = self.names_of(t, &sigs);
-        if !self.make_checks(t, &sigs, &names) {
+        let (names, cost) = self.names_of(t, &sigs);
+        if !self.make_checks(t, &sigs, &names, cost) {
             return None;
         }
         let results: Vec<SigResult> = sigs
@@ -222,32 +224,41 @@ impl SigChecker {
         (self.made.get(name).cloned()).unwrap_or((SigStatus::Invalid, None))
     }
 
-    /// The name of the check of each of `sigs` over the RRset `t`.
-    fn names_of(&mut self, t: &Target<'_>, sigs: &[(&ResourceRecord, Rrsig)]) -> Vec<CheckName> {
+    /// The name of the check of each of `sigs` over the RRset `t`, and what
+    /// each of them counts.
+    fn names_of(
+        &mut self,
+        t: &Target<'_>,
+        sigs: &[(&ResourceRecord, Rrsig)],
+    ) -> (Vec<CheckName>, usize) {
         if sigs.is_empty() {
-            return Vec::new();
+            return (Vec::new(), 0);
         }
+        let content = content_of(t.z, t.rrset());
+        let cost = t.cost(content.as_deref());
         let covered = Covered {
             mode: t.mode as u8,
             rr_type: t.rr_type,
             keys: self.keys.get(&canonical_name(t.zone_name)).map(|k| k.id),
-            rrset: self.content_id(t.owner, content_of(t.z, t.rrset())),
+            rrset: self.content_id(t.owner, content),
         };
         let name = |(_, sig): &(_, Rrsig)| CheckName {
             covered,
             sig: sig.value_string(),
         };
-        sigs.iter().map(name).collect()
+        (sigs.iter().map(name).collect(), cost)
     }
 
     /// Makes the checks `names`, of `sigs` over the RRset `t`, but for those
-    /// made before. `false`, having made none, when they are more than are
-    /// left.
+    /// made before. Each counts `cost` for every key it may need, and the
+    /// RRset itself, which was hashed to name them, `cost - 1` if they count
+    /// less. `false`, having made none, when that is more than is left.
     fn make_checks(
         &mut self,
         t: &Target<'_>,
         sigs: &[(&ResourceRecord, Rrsig)],
         names: &[CheckName],
+        cost: usize,
     ) -> bool {
         let mut seen = HashSet::new();
         let todo: Vec<_> = sigs
@@ -256,12 +267,12 @@ impl SigChecker {
             .filter(|(_, name)| !self.made.contains_key(name) && seen.insert(*name))
             .collect();
         if todo.is_empty() {
-            return true;
+            return cost < 2 || self.take(cost - 1);
         }
+        let before = self.used;
         let keys = self.keys.get(&canonical_name(t.zone_name)).cloned();
         let tags = todo.iter().map(|((_, s), _)| (s.key_tag, s.algorithm));
         let candidates = t.candidates(keys.as_deref(), tags);
-        let cost = t.cost();
         // What the checks are made of, and nothing else of the answer.
         let mut z = t.z.empty_like();
         for ((rr, sig), _) in &todo {
@@ -271,6 +282,10 @@ impl SigChecker {
                 return false;
             }
             z.add_rr((*rr).clone());
+        }
+        let rest = cost.saturating_sub(1 + self.used - before);
+        if rest > 0 && !self.take(rest) {
+            return false;
         }
         for rr in t.rrset() {
             z.add_rr(rr.clone());
@@ -354,10 +369,12 @@ impl SigChecker {
         owner: &str,
         rr_type: u16,
     ) -> bool {
+        let sigs = self.verified(z, zone_name, owner, rr_type);
+        if sigs.is_empty() {
+            return false; // most records of an answer made to be slow, so before the labels
+        }
         let labels = rrsig_label_count(owner);
-        self.verified(z, zone_name, owner, rr_type)
-            .iter()
-            .any(|sig| sig.labels == labels)
+        sigs.iter().any(|sig| sig.labels == labels)
     }
 
     /// The Bogus outcome of the hop for `qname` past the limit, otherwise
@@ -379,13 +396,12 @@ impl<'a> Target<'a> {
         self.z.find_rr_set(self.owner, self.rr_type)
     }
 
-    /// What each check over the RRset counts, by the size of its records in
-    /// the form that is signed (RFC 4034 §3.1.8.1).
-    fn cost(&self) -> usize {
+    /// What each check over the RRset, with that content, counts, by the size
+    /// of its records in the form that is signed (RFC 4034 §3.1.8.1).
+    fn cost(&self, content: Option<&[Vec<u8>]>) -> usize {
         // Type, class, original TTL and RDLENGTH, of which the content has
         // the class.
         const FIXED_OCTETS: usize = 10 - 2;
-        let content = content_of(self.z, self.rrset());
         let (Ok(owner), Some(content)) = (domain_name_to_wire(self.owner), content) else {
             return 1; // no check gets as far as a hash
         };
