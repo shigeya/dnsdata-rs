@@ -3,7 +3,7 @@
 
 use std::any::Any;
 
-use super::canon::{number, three_numbers_and_rest};
+use super::canon::{algorithm, number, three_fields_and_rest};
 use super::error::presentation;
 use super::{Error, crypto};
 use crate::codec::base64_std_decode;
@@ -62,10 +62,10 @@ impl Dnskey {
     /// (the base64 may be split by whitespace) of a key owned by
     /// `label`. Malformed text is a presentation-form error.
     pub fn parse(label: impl Into<String>, value: &str) -> Result<Self, Error> {
-        let ([f, p, a], key) = three_numbers_and_rest(value.trim(), "DNSKEY")?;
+        let ([f, p, a], key) = three_fields_and_rest(value.trim(), 2, "DNSKEY")?;
         let flags = number(f, u64::from(u16::MAX), "DNSKEY flags")? as u16;
         let protocol = number(p, u64::from(u8::MAX), "DNSKEY protocol")? as u8;
-        let algorithm = number(a, u64::from(u8::MAX), "DNSKEY algorithm")? as u8;
+        let algorithm = algorithm(a, "DNSKEY algorithm")?;
         let key_data = base64_std_decode(&strip_ascii_whitespace(key))
             .ok_or_else(|| presentation("DNSKEY key base64: invalid base64"))?;
         Ok(Self::new(label, flags, protocol, algorithm, key_data))

@@ -1,6 +1,6 @@
 //! RDATA in presentation form (the right-hand side of a zone-file line).
 
-use super::ip::{IPV4_LENGTH, IPV6_LENGTH, format_ip16, format_ipv4};
+use super::ip::{IPV4_LENGTH, IPV6_LENGTH, format_ip16, format_ipv4, is_v4_mapped};
 use super::rdata_svcb::{decode_svcb, decode_tlsa};
 use super::{Error, be16, be32, decode_type_bitmap, parse_domain_name};
 use crate::codec::{
@@ -148,6 +148,10 @@ fn decode_aaaa(rdata: &[u8]) -> Result<String, Error> {
             rdata.len()
         ))
     })?;
+    if is_v4_mapped(a) {
+        // format_ip16 would write it as an IPv4 address.
+        return Ok(format!("::ffff:{:x}:{:x}", be16(a, 12), be16(a, 14)));
+    }
     Ok(format_ip16(a))
 }
 

@@ -7,7 +7,9 @@
 use super::Verifier;
 use crate::dnssec::{Rrsig, Zone};
 use crate::types;
-use crate::wire::{Builder, canonical_name, format_generic_rdata, rdata_to_string};
+use crate::wire::{
+    Builder, canonical_name, canonical_rdata, format_generic_rdata, rdata_to_string,
+};
 use crate::zone::{self, ResourceRecord};
 
 /// Octets of RDLENGTH in front of the RDATA of a wire body.
@@ -24,7 +26,8 @@ pub(super) fn signed_rdata(z: &Zone, rr: &ResourceRecord) -> Result<Vec<u8>, zon
 pub(super) fn encoded_rdata(z: &Zone, rr: &ResourceRecord) -> Result<Option<Vec<u8>>, zone::Error> {
     let mut b = Builder::new();
     rr.wire_body(z.registry(), &mut b)?;
-    Ok(b.as_bytes().get(RDLENGTH_OCTETS..).map(<[u8]>::to_vec))
+    let rdata = b.as_bytes().get(RDLENGTH_OCTETS..);
+    Ok(rdata.map(|rdata| canonical_rdata(rr.rr_type, rdata).into_owned()))
 }
 
 /// The presentation form of `rdata`, the [`signed_rdata`] of `rr`. A value

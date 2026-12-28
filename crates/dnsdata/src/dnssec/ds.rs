@@ -7,7 +7,7 @@ use sha1::{Digest, Sha1};
 use sha2::{Sha256, Sha384};
 
 use super::Error;
-use super::canon::{number, three_numbers_and_rest};
+use super::canon::{algorithm, number, three_fields_and_rest};
 use super::error::presentation;
 use crate::codec::hex_decode;
 use crate::wire::Builder;
@@ -52,10 +52,10 @@ impl Ds {
     /// (the hex may be split by whitespace). Malformed text is a
     /// presentation-form error.
     pub fn parse(value: &str) -> Result<Self, Error> {
-        let ([k, a, d], digest) = three_numbers_and_rest(value.trim(), "DS")?;
+        let ([k, a, d], digest) = three_fields_and_rest(value.trim(), 1, "DS")?;
         Ok(Self {
             key_tag: number(k, u64::from(u16::MAX), "DS key-tag")? as u16,
-            algorithm: number(a, u64::from(u8::MAX), "DS algorithm")? as u8,
+            algorithm: algorithm(a, "DS algorithm")?,
             digest_type: number(d, u64::from(u8::MAX), "DS digest-type")? as u8,
             digest: hex_decode(&strip_ascii_whitespace(digest))
                 .ok_or_else(|| presentation("DS digest hex: invalid hex"))?,

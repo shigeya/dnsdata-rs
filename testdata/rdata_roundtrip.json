@@ -3,6 +3,7 @@
   "vectors": [
     {"name": "A", "type": 1, "rdata": "c0000201"},
     {"name": "AAAA", "type": 28, "rdata": "20010db8000000000000000000000001"},
+    {"name": "AAAA IPv4-mapped", "type": 28, "rdata": "00000000000000000000ffffc0000201"},
     {"name": "NS", "type": 2, "rdata": "036e7331076578616d706c6503636f6d00"},
     {"name": "CNAME", "type": 5, "rdata": "03777777076578616d706c6503636f6d00"},
     {"name": "PTR", "type": 12, "rdata": "03777777076578616d706c6503636f6d00"},

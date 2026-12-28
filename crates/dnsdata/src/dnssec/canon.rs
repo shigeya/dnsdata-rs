@@ -3,6 +3,7 @@
 
 use super::Error;
 use super::error::presentation;
+use crate::types::string_to_algorithm;
 use crate::wire::{canonical_labels, canonical_name};
 use crate::zone::text::{is_digits, parse_decimal, take_token};
 
@@ -60,21 +61,35 @@ pub(super) fn signer_contains(name: &str, signer: &str, labels: u8) -> bool {
     l >= m || (n == m && l + 1 == m && signer[0] == "*")
 }
 
-/// Splits a value of the form `(?s)^(\d+)\s+(\d+)\s+(\d+)\s+(.+)$` (DNSKEY
-/// and DS), already trimmed: three digit fields and the rest, which is
-/// not empty and may hold white space, line ends too.
-pub(super) fn three_numbers_and_rest<'a>(
+/// Splits a value of three fields and the rest (DNSKEY and DS), already
+/// trimmed: the field `algorithm_at` is an [`algorithm`], the others are
+/// digits, and the rest is not empty and may hold white space, line ends
+/// too.
+pub(super) fn three_fields_and_rest<'a>(
     value: &'a str,
+    algorithm_at: usize,
     what: &str,
 ) -> Result<([&'a str; 3], &'a str), Error> {
     let malformed = || presentation(format!("{what}: {value:?}"));
     let (a, rest) = take_token(value).ok_or_else(malformed)?;
     let (b, rest) = take_token(rest).ok_or_else(malformed)?;
     let (c, rest) = take_token(rest).ok_or_else(malformed)?;
-    if ![a, b, c].iter().all(|t| is_digits(t)) || rest.is_empty() {
+    let fields = [a, b, c];
+    let has_shape = |(i, t): (usize, &&str)| i == algorithm_at || is_digits(t);
+    if !fields.iter().enumerate().all(has_shape) || rest.is_empty() {
         return Err(malformed());
     }
-    Ok(([a, b, c], rest))
+    Ok((fields, rest))
+}
+
+/// The algorithm field of a DNSKEY, RRSIG or DS value: a decimal number, or
+/// the mnemonic (RFC 4034 §2.2, §3.2 and §5.3) as
+/// [`crate::types::algorithm_to_string`] writes it.
+pub(super) fn algorithm(text: &str, field: &str) -> Result<u8, Error> {
+    if text.starts_with(|c: char| c.is_ascii_digit()) {
+        return number(text, u64::from(u8::MAX), field).map(|n| n as u8);
+    }
+    string_to_algorithm(text).map_err(|e| presentation(format!("{field} {text:?}: {e}")))
 }
 
 /// `strconv.ParseUint(digits, 10, bits)` as a presentation-form error
@@ -107,14 +122,20 @@ mod tests {
     }
 
     #[test]
-    fn three_numbers_follow_the_pattern() {
-        let (nums, rest) = three_numbers_and_rest("257 3  8 AwEA AQ==", "DNSKEY").unwrap();
-        assert_eq!((nums, rest), (["257", "3", "8"], "AwEA AQ=="));
+    fn three_fields_follow_the_pattern() {
+        let (fields, rest) = three_fields_and_rest("257 3  8 AwEA AQ==", 2, "DNSKEY").unwrap();
+        assert_eq!((fields, rest), (["257", "3", "8"], "AwEA AQ=="));
         // White space, line ends too, may split the rest (RFC 4034 §2.2).
-        let (_, rest) = three_numbers_and_rest("257 3 8 Aw\nEA", "DNSKEY").unwrap();
+        let (_, rest) = three_fields_and_rest("257 3 8 Aw\nEA", 2, "DNSKEY").unwrap();
         assert_eq!(rest, "Aw\nEA");
-        for bad in ["257 3 8", "257 3 x AQ==", "a 3 8 AQ=="] {
-            assert!(three_numbers_and_rest(bad, "DNSKEY").is_err(), "{bad:?}");
+        for bad in ["257 3 8", "257 x 8 AQ==", "a 3 8 AQ=="] {
+            assert!(three_fields_and_rest(bad, 2, "DNSKEY").is_err(), "{bad:?}");
+        }
+        assert_eq!(algorithm("8", "algorithm").unwrap(), 8);
+        assert_eq!(algorithm("RSASHA256", "algorithm").unwrap(), 8);
+        for bad in ["256", "8x", "+8", "rsasha256", "RSA"] {
+            let e = algorithm(bad, "algorithm").unwrap_err();
+            assert!(e.is_presentation_format(), "{bad:?}: {e}");
         }
         assert!(
             number("65536", 0xffff, "flags")

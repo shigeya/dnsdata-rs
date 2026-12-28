@@ -1,11 +1,13 @@
 //! The RDATA encoders built into [`super::ResourceRecord::wire_body`]:
 //! A, AAAA, NS / CNAME / PTR / DNAME, SOA, MX, TXT, SRV and CAA.
 
+use std::net::IpAddr;
+
 use super::Error;
 use super::error::rdata;
 use super::text::{
-    first_field, first_token, ipv4_octets, ipv6_octets, is_digits, leading_digits, parse_ip,
-    saturating_decimal, take_token,
+    first_field, first_token, ipv4_octets, is_digits, leading_digits, parse_ip, saturating_decimal,
+    take_token,
 };
 use crate::wire::{Builder, domain_name_to_wire};
 
@@ -35,11 +37,11 @@ pub(super) fn write_a(b: &mut Builder, value: &str) -> Result<(), Error> {
 }
 
 pub(super) fn write_aaaa(b: &mut Builder, value: &str) -> Result<(), Error> {
-    let v6 = parse_ip(first_field(value))
-        .and_then(ipv6_octets)
-        .ok_or_else(|| rdata(format!("invalid AAAA address {value:?}")))?;
+    let Some(IpAddr::V6(v6)) = parse_ip(first_field(value)) else {
+        return Err(rdata(format!("invalid AAAA address {value:?}")));
+    };
     b.append_u16(16);
-    b.append_bytes(&v6);
+    b.append_bytes(&v6.octets());
     Ok(())
 }
 

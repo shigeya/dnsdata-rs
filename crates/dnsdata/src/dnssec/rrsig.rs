@@ -2,7 +2,7 @@
 
 use std::any::Any;
 
-use super::canon::{number, rrsig_label_count};
+use super::canon::{algorithm, number, rrsig_label_count};
 use super::error::presentation;
 use super::{Dnskey, Error};
 use crate::codec::{base64_std, base64_std_decode};
@@ -81,7 +81,7 @@ impl Rrsig {
             *slot = token;
             rest = after;
         }
-        let numeric = [f[1], f[2], f[3], f[6]];
+        let numeric = [f[2], f[3], f[6]];
         if !numeric.iter().all(|t| is_digits(t)) || rest.is_empty() {
             return Err(malformed());
         }
@@ -91,7 +91,7 @@ impl Rrsig {
             .ok_or_else(|| presentation("RRSIG signature base64: invalid base64"))?;
         Ok(Self {
             type_covered,
-            algorithm: number(f[1], u64::from(u8::MAX), "RRSIG algorithm")? as u8,
+            algorithm: algorithm(f[1], "RRSIG algorithm")?,
             labels: number(f[2], u64::from(u8::MAX), "RRSIG labels")? as u8,
             original_ttl: number(f[3], u64::from(u32::MAX), "RRSIG original-TTL")? as u32,
             expire: parse_datetime(f[4])

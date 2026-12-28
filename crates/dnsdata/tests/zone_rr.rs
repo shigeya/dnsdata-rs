@@ -133,7 +133,7 @@ fn malformed_values_are_rdata_errors() {
         ("A", "not-an-address"),
         ("A", "2001:db8::1"),
         ("AAAA", "192.0.2.1"),
-        ("AAAA", "::ffff:192.0.2.1"),
+        ("AAAA", "::ffff:192.0.2"),
         ("NS", ""),
         ("SOA", "ns. host. 1 2 3 4"),
         ("SOA", "ns. host. 1 2 x 4 5"),

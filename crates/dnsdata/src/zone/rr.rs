@@ -181,6 +181,12 @@ impl ResourceRecord {
     /// received as. Any other record fails with an RDATA format error
     /// when `reg` has a factory for the type (the factory rejected the
     /// value), and writes nothing when it has none.
+    ///
+    /// The encoders write the names of the types in RFC 4034 §6.2 in
+    /// lowercase, but octets written as they are can hold such a name in
+    /// the letter case received (RP, NAPTR, AFSDB, …). The canonical form,
+    /// which an RRSIG covers, is made where a signature is made or checked
+    /// ([`crate::dnssec::Zone::create_digest_target`]).
     pub fn wire_body(&self, reg: &Registry, b: &mut Builder) -> Result<(), Error> {
         if let Some(raw) = self.generic_rdata()? {
             write_generic(b, &raw);

@@ -14,6 +14,13 @@
     "error": false
   },
   {
+    "name": "AAAA IPv4-mapped",
+    "type": 28,
+    "rdata": "00000000000000000000ffffc0000201",
+    "presentation": "::ffff:c000:201",
+    "error": false
+  },
+  {
     "name": "NS",
     "type": 2,
     "rdata": "036e7331076578616d706c6503636f6d00",
@@ -346,7 +353,7 @@
     "name": "AAAA v4-mapped",
     "type": 28,
     "rdata": "00000000000000000000ffffc0000201",
-    "presentation": "192.0.2.1",
+    "presentation": "::ffff:c000:201",
     "error": false
   },
   {

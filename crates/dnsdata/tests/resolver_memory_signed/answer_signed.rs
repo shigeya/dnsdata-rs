@@ -12,8 +12,9 @@ use super::denial_helpers::*;
 use super::key_identity::{Edit, Edited, of_type, record, relabel};
 use super::wildcard_proof::broken_sig;
 use super::*;
-use dnsdata::types::{CLASS_CHAOS, TYPE_HTTPS, TYPE_SSHFP, rr_type_name};
+use dnsdata::types::{CLASS_CHAOS, CLASS_IN, TYPE_HTTPS, TYPE_RP, TYPE_SSHFP, rr_type_name};
 use dnsdata::verifier::{AnswerRecord, CutDiscovery, QueryFuture, Resolver};
+use dnsdata::wire::format_generic_rdata;
 
 const ZONE_TEXT: &str = r#"$ORIGIN test.
 $TTL 3600
@@ -23,6 +24,7 @@ ns A 192.0.2.1
 a A 192.0.2.10
 a A 192.0.2.11
 aaaa AAAA 2001:db8::1
+mapped AAAA ::ffff:192.0.2.1
 mx MX 65535 mail.test.
 srv SRV 1 65535 443 www.test.
 txt TXT "one word" "two"
@@ -239,6 +241,46 @@ fn the_value_is_the_text_of_the_signed_rdata() {
         let res = w.validate(edited, CutDiscovery::Label, name, rr_type);
         let values: Vec<&str> = answered(&res).map(|rr| rr.value.as_str()).collect();
         assert_eq!(values, [want], "{name}: {}", outcome(&res));
+    }
+}
+
+/// Go `TestSignedAnswer_NamesInOctets`: a signature covers the names in the
+/// RDATA of an RP in lowercase (RFC 4034 §6.2), also when the record is held
+/// as the octets received, and those are what the answer has, once.
+#[test]
+fn names_in_octets_are_covered_in_lowercase() {
+    let w = build();
+    let name = "rp.test.";
+    let honest = w.validate(w.honest(), CutDiscovery::Label, name, TYPE_RP);
+    let signed = answered(&honest).next().expect("RP").rdata.clone();
+    let upper = signed.to_ascii_uppercase();
+    let generic = format_generic_rdata(&upper);
+    let from_octets =
+        ResourceRecord::from_rdata(name, SIGNED_TTL, CLASS_IN, TYPE_RP, &upper).expect("RP");
+    let received = ResourceRecord::with_rdata(name, SIGNED_TTL, CLASS_IN, TYPE_RP, generic, &upper)
+        .expect("RP");
+    for rr in [from_octets, received] {
+        for keeps_own in [false, true] {
+            let rr = rr.clone();
+            let edit: Edit = Box::new(move |records, _| {
+                let mut out = if keeps_own {
+                    records
+                } else {
+                    of_type(&records, TYPE_RRSIG)
+                };
+                out.push(rr.clone());
+                out
+            });
+            let edited = Edited::new(&w.auth, vec![(name, TYPE_RP, edit)]);
+            let res = w.validate(edited, CutDiscovery::Label, name, TYPE_RP);
+            let rdata: Vec<&[u8]> = answered(&res).map(|rr| rr.rdata.as_slice()).collect();
+            assert_eq!(
+                rdata,
+                [signed.as_slice()],
+                "next to its own: {keeps_own}: {}",
+                outcome(&res)
+            );
+        }
     }
 }
 

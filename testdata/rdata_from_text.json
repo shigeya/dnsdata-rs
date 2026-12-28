@@ -1,0 +1,29 @@
+{
+  "description": "Presentation values and the RDATA they encode to, for spellings that the decoder does not write itself: the mnemonic of an algorithm (RFC 4034 §2.2, §3.2, §5.3) and an IPv6 address that ends in an IPv4 one (RFC 4291 §2.2). The malformed values encode to nothing. Keep this file byte-identical in every repository that has it.",
+  "vectors": [
+    {"type": 48, "text": "257 3 ECDSAP256SHA256 AAECAw==", "rdata": "0101030d00010203"},
+    {"type": 48, "text": "256 3 PRIVATEOID AAECAw==", "rdata": "010003fe00010203"},
+    {"type": 60, "text": "257 3 RSASHA256 AAECAw==", "rdata": "0101030800010203"},
+    {"type": 43, "text": "12345 ED25519 2 AABB", "rdata": "30390f02aabb"},
+    {"type": 59, "text": "12345 RSASHA1-NSEC3-SHA1 1 AABB", "rdata": "30390701aabb"},
+    {"type": 46, "text": "A ED25519 2 3600 2 1 12345 example.com. AAECAw==", "rdata": "00010f0200000e1000000002000000013039076578616d706c6503636f6d0000010203"},
+    {"type": 28, "text": "::ffff:192.0.2.1", "rdata": "00000000000000000000ffffc0000201"},
+    {"type": 28, "text": "::ffff:c000:201", "rdata": "00000000000000000000ffffc0000201"},
+    {"type": 28, "text": "2001:db8::192.0.2.1", "rdata": "20010db80000000000000000c0000201"}
+  ],
+  "malformed": [
+    {"type": 48, "text": "257 3 ECDSAP256 AAECAw=="},
+    {"type": 48, "text": "257 3 256 AAECAw=="},
+    {"type": 43, "text": "12345 13x 2 AABB"},
+    {"type": 43, "text": "12345 13 SHA-256 AABB"},
+    {"type": 46, "text": "A - 2 3600 2 1 12345 example.com. AAECAw=="},
+    {"type": 28, "text": "192.0.2.1"},
+    {"type": 28, "text": "::ffff:192.0.2"},
+    {"type": 28, "text": "::ffff:192.0.2.256"},
+    {"type": 28, "text": "::192.0.2.1:1"},
+    {"type": 28, "text": "1::2::3"},
+    {"type": 28, "text": "::ffff:192.0.2.01"},
+    {"type": 28, "text": "1:2:3:4::5:6:7:8"},
+    {"type": 28, "text": "00001::"}
+  ]
+}

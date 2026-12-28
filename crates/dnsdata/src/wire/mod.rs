@@ -10,6 +10,7 @@
 
 mod builder;
 mod canonical;
+mod canonical_rdata;
 mod edns;
 mod error;
 mod escape;
@@ -24,6 +25,7 @@ mod typebitmap;
 
 pub use builder::{Builder, compare_bytes};
 pub(crate) use canonical::{canonical_labels, canonical_name};
+pub(crate) use canonical_rdata::canonical_rdata;
 pub use edns::{
     DEFAULT_UDP_PAYLOAD_SIZE, EDNS_OPTION_CHAIN, EDNS_OPTION_CLIENT_SUBNET, EDNS_OPTION_COOKIE,
     EDNS_OPTION_NSID, EDNS_OPTION_PADDING, Edns, EdnsOption, OPT_TYPE_CODE, decode_opt,

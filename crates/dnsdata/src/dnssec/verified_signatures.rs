@@ -1,5 +1,6 @@
 //! Signatures that verified, remembered across validations.
 
+use std::cell::OnceCell;
 use std::collections::HashSet;
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
@@ -108,15 +109,16 @@ pub(super) fn verify_with<'a>(
     data: &'a [u8],
     signature: &'a [u8],
 ) -> impl Fn(&Dnskey) -> Result<bool, Error> + 'a {
-    // The digest once: any number of keys can have one tag.
-    let known = verified
-        .filter(|_| signature.len() <= MAX_REMEMBERED_SIGNATURE_OCTETS)
-        .map(|v| (v, Sha256Digest::from(Sha256::digest(data))));
+    let verified = verified.filter(|_| signature.len() <= MAX_REMEMBERED_SIGNATURE_OCTETS);
+    // Once, as any number of keys can have one tag, and only for a key that
+    // needs it.
+    let digest = OnceCell::new();
     move |key| {
-        let usable = (known.as_ref()).filter(|_| key.key_data.len() <= MAX_REMEMBERED_KEY_OCTETS);
-        let Some((verified, digest)) = usable else {
+        let usable = verified.filter(|_| key.key_data.len() <= MAX_REMEMBERED_KEY_OCTETS);
+        let Some(verified) = usable else {
             return key.verify(data, signature);
         };
+        let digest = digest.get_or_init(|| Sha256Digest::from(Sha256::digest(data)));
         let name = name_of_signature(key, digest, signature);
         if verified.holds(&name) {
             return Ok(true);

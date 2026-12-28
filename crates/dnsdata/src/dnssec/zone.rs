@@ -8,7 +8,7 @@ use super::canon::{equal_canonical_names, label_count, last_n_labels};
 use super::ds::supports_digest_type;
 use super::{Dnskey, Ds, Error, Rrsig, VerifiedSignatures};
 use crate::types::{self, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
-use crate::wire::{Builder, domain_name_to_wire};
+use crate::wire::{Builder, canonical_rdata, domain_name_to_wire};
 use crate::zone::{self, RecordHandler, Registry, ResourceRecord};
 
 /// The caller's clock: the current time in Unix seconds. The crate never
@@ -298,7 +298,9 @@ impl Zone {
                 rr_type_name(rr.rr_type)
             )));
         }
-        Ok(b.into_bytes())
+        // A record held as octets is encoded with its names as received.
+        let (rdlength, rdata) = b.as_bytes().split_at(2);
+        Ok([rdlength, &canonical_rdata(rr.rr_type, rdata)].concat())
     }
 
     /// Whether one RRSIG verifies over the RRset it covers.
