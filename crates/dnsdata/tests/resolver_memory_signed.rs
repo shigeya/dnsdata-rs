@@ -19,7 +19,7 @@ use dnsdata::resolver::memory::Authority;
 use dnsdata::types::{
     TYPE_A, TYPE_CNAME, TYPE_DNAME, TYPE_MX, TYPE_NSEC, TYPE_RRSIG, TYPE_SOA, TYPE_TXT,
 };
-use dnsdata::verifier::{AliasType, ReasonCode, ValidationResult, Verdict, Verifier};
+use dnsdata::verifier::{AliasType, Evidence, ReasonCode, ValidationResult, Verdict, Verifier};
 use dnsdata::zone::{Registry, ResourceRecord, Zone};
 use sha2::{Digest, Sha256};
 
@@ -610,6 +610,26 @@ fn evidence_holds_each_record_once() {
                     "{qname}: {part}[{key}] = {values:?}"
                 );
             }
+        }
+    }
+}
+
+/// Go `TestHierarchy_EvidenceJSONHasEveryMember` (UF-040): the JSON of the
+/// evidence has all three members, `{}` for one that holds nothing.
+#[test]
+fn evidence_json_has_every_member() {
+    let h = build_hierarchy(None);
+    let of_root = validate(&verifier(&h, &h.leaf, NOW), ".", TYPE_SOA).evidence;
+    assert!(of_root.dses.is_empty() && !of_root.dnskeys.is_empty());
+    for (evidence, empty) in [
+        (of_root, vec!["dses"]),
+        (Evidence::default(), vec!["dnskeys", "dses", "rrsigs"]),
+    ] {
+        let json = serde_json::to_value(evidence).expect("JSON");
+        let members = json.as_object().expect("object");
+        assert_eq!(members.len(), 3, "{json}");
+        for member in empty {
+            assert_eq!(members[member], serde_json::json!({}), "{member}");
         }
     }
 }

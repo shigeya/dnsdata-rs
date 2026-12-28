@@ -307,18 +307,16 @@ pub struct DsSummary {
     pub digest_type: u8,
 }
 
-/// The presentation-form values of the records used during validation.
+/// The presentation-form values of the records used during validation. In
+/// JSON, a map without records is `{}` (dnsdata-go UF-040).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Evidence {
     /// Zone name → DNSKEY values.
-    #[serde(rename = "dnskeys", skip_serializing_if = "BTreeMap::is_empty")]
     pub dnskeys: BTreeMap<String, Vec<String>>,
     /// Zone name → DS values.
-    #[serde(rename = "dses", skip_serializing_if = "BTreeMap::is_empty")]
     pub dses: BTreeMap<String, Vec<String>>,
     /// `"<name>/<type mnemonic>"` → RRSIG values, where the type is the
     /// one the RRSIG covers (its first field; dnsdata-go UF-012).
-    #[serde(rename = "rrsigs", skip_serializing_if = "BTreeMap::is_empty")]
     pub rrsigs: BTreeMap<String, Vec<String>>,
 }
 
