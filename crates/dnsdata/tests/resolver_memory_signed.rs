@@ -74,6 +74,9 @@ mod signer_containment;
 /// dnsdata-go `verified_signatures_test.go`, over the hierarchy below.
 #[path = "resolver_memory_signed/verified_signatures.rs"]
 mod verified_signatures;
+/// dnsdata-go `wildcard_ds_test.go`, over a hierarchy of its own.
+#[path = "resolver_memory_signed/wildcard_ds.rs"]
+mod wildcard_ds;
 /// dnsdata-go `wildcard_proof_test.go`, over a hierarchy of its own.
 #[path = "resolver_memory_signed/wildcard_proof.rs"]
 mod wildcard_proof;

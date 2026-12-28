@@ -10,6 +10,7 @@ use super::negative::{Denial, handler_as, is_qtype_or_meta, prove_no_ds};
 use super::reason::bogus_outcome;
 use super::sig_checks::{SigChecker, rrsigs_over};
 use super::verdict::combine_verdicts;
+use super::wildcard::check_wildcard;
 use super::{
     AliasStep, Answer, DsSummary, Error, KeySummary, NegativeSoa, ReasonCode, SigCheck,
     ValidateError, ValidationResult, Verdict, Verifier, WildcardInfo, ZoneStep,
@@ -400,6 +401,19 @@ impl Verifier {
             result.bogus_reason =
                 format!("DS rrset for {child} did not verify under {parent_name}");
             result.reason_code = ds_check.code;
+            return Ok(Descent::Bogus {
+                answer,
+                zone: None,
+                sigs,
+            });
+        }
+        if let Err(failed) = check_wildcard(&answer, parent_name, rrset, memo) {
+            if failed.verdict == Verdict::Insecure {
+                result.insecure_reason = failed.insecure_reason;
+                return Ok(Descent::Insecure(ReasonCode::OptOut));
+            }
+            result.bogus_reason = failed.bogus_reason;
+            result.reason_code = failed.reason_code;
             return Ok(Descent::Bogus {
                 answer,
                 zone: None,

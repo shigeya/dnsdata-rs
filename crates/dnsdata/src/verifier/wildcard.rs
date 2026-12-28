@@ -5,7 +5,7 @@ use super::cut::Memo;
 use super::leaf_negative::{find_covering_nsec3, wildcard_at};
 use super::negative::{Denial, nsec_candidates};
 use super::reason::bogus_outcome;
-use super::{ReasonCode, SigCheck, ValidationResult, Verifier, WildcardInfo};
+use super::{ReasonCode, SigCheck, ValidationResult, Verdict, Verifier, WildcardInfo};
 use crate::dnssec::{Rrsig, Zone, last_n_labels, rrsig_label_count};
 use crate::types::TYPE_NSEC;
 
@@ -31,32 +31,42 @@ impl Verifier {
         result: &mut ValidationResult,
         memo: &mut Memo,
     ) -> Result<Option<WildcardInfo>, Box<HopOutcome>> {
-        let wildcard = detect_wildcard(memo.sigs.verified(z, zone_name, owner, rrtype), owner);
-        let proof = wildcard
-            .as_ref()
-            .and_then(|wc| prove_qname_non_existence(z, zone_name, &wc.next_closer, memo));
-        let proof_reason = match proof {
-            Some(Denial {
-                span: Some(span), ..
-            }) => return Err(Box::new(span.outcome())),
-            Some(Denial { reason, .. }) => Some(reason),
-            None => None,
-        };
-        self.add_zone_sigs(result, zone_name, sigs);
-        let Some(wc) = wildcard else {
-            return Ok(None);
-        };
-        let Some(proof_reason) = proof_reason else {
-            return Err(Box::new(bogus_outcome(
-                zone_name,
-                format!(
-                    "wildcard synthesis at {} lacks non-existence proof for {}",
-                    wc.source, wc.next_closer
-                ),
-                Some(ReasonCode::WildcardProofMissing),
-            )));
-        };
-        Ok(Some(WildcardInfo { proof_reason, ..wc }))
+        let check = check_wildcard(z, zone_name, (owner, rrtype), memo);
+        if !matches!(&check, Err(failed) if failed.verdict == Verdict::Insecure) {
+            self.add_zone_sigs(result, zone_name, sigs);
+        }
+        check
+    }
+}
+
+/// [`Verifier::proven_wildcard`] without the steps of the chain. The DS
+/// RRset of a delegation goes through it too.
+pub(super) fn check_wildcard(
+    z: &Zone,
+    zone_name: &str,
+    (owner, rrtype): (&str, u16),
+    memo: &mut Memo,
+) -> Result<Option<WildcardInfo>, Box<HopOutcome>> {
+    let verified = memo.sigs.verified(z, zone_name, owner, rrtype);
+    let Some(wc) = detect_wildcard(verified, owner) else {
+        return Ok(None);
+    };
+    match prove_qname_non_existence(z, zone_name, &wc.next_closer, memo) {
+        Some(Denial {
+            span: Some(span), ..
+        }) => Err(Box::new(span.outcome())),
+        Some(Denial { reason, .. }) => Ok(Some(WildcardInfo {
+            proof_reason: reason,
+            ..wc
+        })),
+        None => Err(Box::new(bogus_outcome(
+            zone_name,
+            format!(
+                "wildcard synthesis at {} lacks non-existence proof for {}",
+                wc.source, wc.next_closer
+            ),
+            Some(ReasonCode::WildcardProofMissing),
+        ))),
     }
 }
 
