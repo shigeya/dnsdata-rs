@@ -108,8 +108,16 @@ fn ksk_without_sep_flag() {
 // --- zonekey_test.go -----------------------------------------------------
 
 /// The (flags, protocol) of DNSKEYs that must not verify any RRSIG
-/// (RFC 4034 §2.1.1, §2.1.2; RFC 4035 §5.3.1).
-const NOT_ZONE_KEYS: [(u16, u8); 4] = [(0, 3), (1, 3), (257, 2), (256, 0)];
+/// (RFC 4034 §2.1.1, §2.1.2; RFC 4035 §5.3.1; for the last two, which are
+/// revoked, RFC 5011 §2.1).
+const NOT_ZONE_KEYS: [(u16, u8); 6] = [
+    (0, 3),
+    (1, 3),
+    (257, 2),
+    (256, 0),
+    (0x0181, 3),
+    (0x0180, 3),
+];
 
 /// A key that the DS or the trust anchor matches, and whose signature is
 /// good, authenticates nothing when it is not a zone key.

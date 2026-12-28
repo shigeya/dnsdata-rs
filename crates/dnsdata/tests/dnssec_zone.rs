@@ -295,6 +295,8 @@ fn key_that_is_not_a_zone_key_verifies_nothing() {
         ((1, 3), no),
         ((FLAGS_KSK, 2), no),
         ((FLAGS_ZSK, 0), no),
+        ((0x0181, 3), no), // revoked (RFC 5011 §2.1)
+        ((0x0180, 3), no),
     ];
     for ((flags, protocol), want) in cases {
         let mut k = key(APEX, flags, 20);

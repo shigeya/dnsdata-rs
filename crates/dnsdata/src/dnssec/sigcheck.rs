@@ -22,8 +22,8 @@ pub enum SigStatus {
     /// The signing key's algorithm is not implemented.
     UnsupportedAlgorithm,
     /// No DNSKEY at the signer has the RRSIG's key tag and algorithm, or
-    /// none of them is a zone key (the Zone Key flag set, and protocol 3),
-    /// or none is accepted in the requested [`KeyVerifyMode`].
+    /// none of them is a zone key (the Zone Key flag set, protocol 3, not
+    /// revoked), or none is accepted in the requested [`KeyVerifyMode`].
     NoMatchingKey,
     /// The signature does not verify under any accepted key, or the key
     /// or signature is malformed, or the covered RRset is absent.
@@ -90,8 +90,8 @@ impl Zone {
     /// rebuilds is not at or below its signer: RFC 4035 §5.3.1, §5.3.2,
     /// draft-zhang-dnssec-wildcard-validation-03 §4.1); the keys at the
     /// signer with the key tag and algorithm, without those that are not
-    /// zone keys (RFC 4035 §5.3.1: the Zone Key flag set, and protocol 3);
-    /// the key mode, which keeps the keys it accepts
+    /// zone keys (RFC 4035 §5.3.1: the Zone Key flag set, and protocol 3)
+    /// or are revoked (RFC 5011 §2.1: the REVOKE flag); the key mode, which keeps the keys it accepts
     /// ([`SigStatus::NoMatchingKey`] when none is left); the signature,
     /// which verifies under any one of the remaining keys, or else takes
     /// the status and error of the first.
