@@ -4,6 +4,31 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- **A revoked DNSKEY is not used** (dnsdata-go UF-041): a key with the REVOKE
+  flag verifies no signature (RFC 5011 §2.1). Affects every version through
+  v0.23.0.
+- **A DS RRset expanded from a wildcard needs its proof** (UF-043), as every
+  other RRset does (RFC 4035 §5.3.4). Only a zone with a DS at a wildcard is
+  concerned. Affects every version through v0.23.0.
+
+### Fixed
+
+- A signature over RP, NAPTR, AFSDB and other types without a decoder
+  verifies when a name in the RDATA has uppercase letters (UF-036).
+- An AAAA record with an IPv4-mapped address is presented as an IPv6 address
+  and read back (UF-037).
+- The algorithm of a DNSKEY, RRSIG or DS given as text may be its mnemonic
+  (UF-038).
+
+### Changed
+
+- `evidence` in the JSON of a result always has `dnskeys`, `dses` and
+  `rrsigs`, `{}` without records (UF-040).
+
 ## [0.23.0] — 2026-12-28
 
 ### Added
