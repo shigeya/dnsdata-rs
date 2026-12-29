@@ -4,7 +4,13 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.24.0] — 2026-12-29
+
+A security release, together with dnsdata-go and dnsdata-js: a key that its
+zone has revoked was still used to verify the zone's data. **Every earlier version is affected;
+please upgrade.** The security advisory of this repository describes who is
+affected and how. Some answers get a different verdict (see Security and
+Fixed), hence a minor release.
 
 ### Security
 
