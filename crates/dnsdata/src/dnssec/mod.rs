@@ -27,6 +27,7 @@ mod error;
 mod handlers;
 mod nsec;
 mod nsec3;
+mod p256_verify;
 mod rrsig;
 mod sigcheck;
 #[cfg(feature = "signer")]

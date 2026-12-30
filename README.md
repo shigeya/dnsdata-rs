@@ -25,13 +25,36 @@ dnsdata-net = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.24.0" }
 
 `dnsdata-net` is needed only for the native network resolvers. The
 `signer` feature of `dnsdata` (zone signing and PKCS #8 keys) is on by
-default; `keygen` (fresh keys, native only) is off.
+default; `keygen` (fresh keys, native only) and `p256-ring` (below) are off.
 
 Install `dnsview` with:
 
 ```sh
-cargo install --git https://github.com/shigeya/dnsdata-rs --tag v0.24.0 dnsview
+cargo install --git https://github.com/shigeya/dnsdata-rs --tag v0.24.0 --profile release-fast dnsview
 ```
+
+`release-fast` is built for speed (`opt-level = 3`), the plain `release`
+profile for size (`"z"`), which the wasm module needs more than a native
+program does. A profile is of the workspace that is built, so a program that
+depends on `dnsdata` sets its own.
+
+#### P-256 signatures with ring
+
+Most signatures in the DNS are P-256 ones (algorithm 13). With the
+`p256-ring` feature of `dnsdata`, `dnsdata-net` or `dnsview`, they are checked
+by [ring](https://crates.io/crates/ring), which is partly written in assembly
+and C, instead of by the `p256` crate. The results are the same, and the test
+suite runs with both.
+
+| Profile | `p256` | `p256-ring` | `dnsview` |
+|---|---|---|---|
+| `release` | 371 µs | 47 µs | 2.5 MB |
+| `release-fast` | 194 µs | 46 µs | 2.8 MB |
+
+The time of one signature check on an Apple M1 Ultra, and the size of the
+program. The feature is for native targets: on wasm32 it does nothing. Cargo
+builds one `dnsdata` for the whole program, so if one of its crates enables
+the feature, every P-256 check in the program is ring's.
 
 ## Usage
 
@@ -91,9 +114,19 @@ it for speed, set `CARGO_PROFILE_RELEASE_OPT_LEVEL=3`:
 | `"z"` | 651 KB | 251 KB | 8 to 13 s |
 | `3` | 818 KB | 316 KB | 7 to 9 s |
 
-Measured with v0.22.0, built by `cargo build --release` and `wasm-bindgen`,
-without the names of functions, in Node.js v24 on an Apple M1 Ultra. The limits
-are 3,000 signature checks and 3,000 NSEC3 hashes in one validation, which only
+Keep `"z"` if the page validates a few names: the smaller module loads sooner.
+Take `3` if it validates many, or if the time of the worst response matters. In
+either case give `wasm-bindgen` the option `--remove-name-section`: without it
+the module also carries the names of its functions, which only a debugger reads.
+
+```sh
+CARGO_PROFILE_RELEASE_OPT_LEVEL=3 cargo build --release -p dnsdata-wasm --target wasm32-unknown-unknown
+wasm-bindgen --target web --remove-name-section --out-dir pkg \
+  target/wasm32-unknown-unknown/release/dnsdata_wasm.wasm
+```
+
+Measured with v0.22.0, built as above, in Node.js v24 on an Apple M1 Ultra.
+The limits are 3,000 signature checks and 3,000 NSEC3 hashes in one validation, which only
 responses made for the purpose reach; one of an ordinary name makes some 10
 signature checks. The validation runs on the thread that calls it, so call it
 from a Web Worker if the page has to stay responsive with such responses.
@@ -139,9 +172,11 @@ error `enum` instead of sentinel errors, `async` resolvers).
 
 ## Design rules
 
-- Pure Rust. DNS and DNSSEC are implemented here; signature verification uses
-  the RustCrypto crates (`rsa`, `p256`, `p384`, `ed25519-dalek`, `sha1`,
-  `sha2`) with default features off.
+- `dnsdata` is pure Rust by default. DNS and DNSSEC are implemented here;
+  signature verification uses the RustCrypto crates (`rsa`, `p256`, `p384`,
+  `ed25519-dalek`, `sha1`, `sha2`) with default features off. Two things are
+  not pure Rust, and both are ring: the TLS of `dnsdata-net`, and P-256 with
+  the `p256-ring` feature.
 - No global state, no reads of the system clock or a random source inside the
   library (the caller passes a clock), no output to stdout / stderr, no file
   system writes.

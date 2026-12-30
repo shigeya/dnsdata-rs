@@ -22,6 +22,9 @@ p384 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 ed25519-dalek = { version = "3", default-features = false, features = ["fast"] }
 sha1 = { version = "0.11", default-features = false }
 sha2 = { version = "0.11", default-features = false }
+# Only for dnsdata's `p256-ring` feature, natively. rustls already uses it
+# in dnsdata-net.
+ring = { version = "0.17.14", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wasm-bindgen = "0.2"
@@ -30,7 +33,13 @@ wasm-bindgen-test = "0.3"
 js-sys = "0.3"
 web-sys = "0.3"
 
+# For size: the wasm module is built with it.
 [profile.release]
 opt-level = "z"
 lto = true
 codegen-units = 1
+
+# For speed: native programs, dnsview among them.
+[profile.release-fast]
+inherits = "release"
+opt-level = 3

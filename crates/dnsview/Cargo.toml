@@ -9,6 +9,10 @@ repository.workspace = true
 authors.workspace = true
 publish = false
 
+[features]
+# dnsdata's feature of the same name.
+p256-ring = ["dnsdata/p256-ring"]
+
 # A native program: on wasm32-unknown-unknown the library is empty and the
 # binary does nothing, so the workspace still builds for wasm32.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

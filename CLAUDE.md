@@ -20,7 +20,8 @@ wide-cpp-lib (C++) → dnsdata-js (TypeScript) ⇄ dnsdata-go (Go)
 ## Design rules
 
 - **Pure Rust.** DNS and DNSSEC are implemented here (no hickory, no `domain`).
-  Crypto comes from RustCrypto with default features off.
+  Crypto comes from RustCrypto with default features off. The opt-in
+  `p256-ring` feature is the one exception; run the tests with it too.
 - `crates/dnsdata` builds for `wasm32-unknown-unknown` as well as natively. It
   must not depend on `getrandom` there (CI checks this), must not call
   `SystemTime::now()` (the caller passes a clock), and must not touch sockets

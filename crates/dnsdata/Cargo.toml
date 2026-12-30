@@ -20,10 +20,11 @@ sha2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
-# Key generation is the one use of a random source, so it is opt-in and
-# native only: wasm32 builds never depend on getrandom.
+# Opt-in and native only. Key generation is the one use of a random source:
+# wasm32 builds never depend on getrandom, which ring depends on too.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 getrandom = { version = "0.4", default-features = false, features = ["sys_rng"], optional = true }
+ring = { workspace = true, optional = true }
 
 [features]
 default = ["signer"]
@@ -44,6 +45,10 @@ signer = [
 ]
 # `dnssec::signer::generate_key` (native targets only).
 keygen = ["signer", "dep:getrandom"]
+# Check P-256 signatures (algorithm 13) with ring, which is partly written in
+# assembly and faster, instead of the p256 crate. The results are the same.
+# No effect on wasm32, and none on the other algorithms or on signing.
+p256-ring = ["dep:ring"]
 
 [[test]]
 name = "dnssec_signer"

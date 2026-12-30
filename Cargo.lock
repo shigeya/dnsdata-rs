@@ -309,6 +309,7 @@ dependencies = [
  "getrandom 0.4.3",
  "p256",
  "p384",
+ "ring",
  "rsa",
  "serde",
  "serde_json",

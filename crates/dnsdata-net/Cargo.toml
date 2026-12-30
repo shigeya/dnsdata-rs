@@ -10,6 +10,10 @@ authors.workspace = true
 # Not published to crates.io: depend on the git repository by tag.
 publish = false
 
+[features]
+# dnsdata's feature of the same name.
+p256-ring = ["dnsdata/p256-ring"]
+
 # Sockets do not exist on wasm32-unknown-unknown: there the crate is empty
 # (the browser resolver is dnsdata-wasm's fetch-based DoH), so the
 # workspace still builds for wasm32 and pulls no OS random source there.

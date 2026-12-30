@@ -21,9 +21,11 @@ same results: the same verdicts, the same `Result` JSON, the same reason
 codes, presentation strings and wire output. Names, errors and concurrency
 follow Rust idioms; §4 maps each clause of the shared contract to them.
 
-- Pure Rust: DNS and DNSSEC are implemented here (no hickory, no `domain`).
+- `dnsdata` is pure Rust by default: DNS and DNSSEC are implemented here (no
+  hickory, no `domain`).
 - Crypto: RustCrypto (`rsa`, `p256`, `p384`, `ed25519-dalek`, `sha1`,
-  `sha2`) with default features off, so no random source is pulled in.
+  `sha2`) with default features off, so no random source is pulled in. ring
+  for P-256 is opt-in (`p256-ring`, below).
 - Primary consumer of the contract:
   [`mailsec-probe`](https://github.com/shigeya/mailsec-probe).
 
@@ -61,6 +63,12 @@ the native defaults (§5).
 |---|---|---|
 | `signer` | on | `dnssec::signer` and the PKCS#8 / PEM features of the crypto crates |
 | `keygen` | off | `signer::generate_key` (native only; pulls in `getrandom`) |
+| `p256-ring` | off | P-256 signatures checked by ring instead of `p256` (native only; `dnsdata-net` and `dnsview` pass it on) |
+
+With `p256-ring`, `dnssec/p256_verify.rs` selects the implementation when it is
+compiled. Both take the same point, data and signature and give the same
+results; CI runs every test with each, and a test of that module compares them
+on values of r, s and the key that are out of range or changed.
 
 `dnsdata-wasm` depends on `dnsdata` with default features off: the browser
 bindings do not sign, and the signer's dependency features would otherwise

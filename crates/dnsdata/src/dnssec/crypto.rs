@@ -14,6 +14,7 @@ use sha1::{Digest, Sha1};
 use sha2::{Sha256, Sha512};
 
 use super::Error;
+use super::p256_verify::verify_p256;
 use crate::types::{
     ALGO_ECDSAP256SHA256, ALGO_ECDSAP384SHA384, ALGO_ED25519, ALGO_RSASHA1, ALGO_RSASHA1NSEC3SHA1,
     ALGO_RSASHA256, ALGO_RSASHA512,
@@ -137,13 +138,7 @@ fn verify_ecdsa(
     point.push(SEC1_UNCOMPRESSED);
     point.extend_from_slice(key_data);
     let ok = if algorithm == ALGO_ECDSAP256SHA256 {
-        let (Ok(key), Ok(sig)) = (
-            p256::ecdsa::VerifyingKey::from_sec1_bytes(&point),
-            p256::ecdsa::Signature::from_slice(signature),
-        ) else {
-            return Ok(false);
-        };
-        key.verify(data, &sig).is_ok()
+        verify_p256(&point, data, signature)
     } else {
         let (Ok(key), Ok(sig)) = (
             p384::ecdsa::VerifyingKey::from_sec1_bytes(&point),
