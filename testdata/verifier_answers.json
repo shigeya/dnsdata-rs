@@ -1,0 +1,3116 @@
+{
+ "source": "dnsdata-go, go test ./verifier -run TestSharedAnswers -update-answers",
+ "cases": [
+  {
+   "name": "class: the RRSIG is of class CH",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . N4z9ylsCGjXIPt4YvLnLNrFP10rZldGE58NsBQ7WBzuT7EqaMcPeV/5awCueqlnQEW+C6ZIzfIsP2gZd/WUWFg=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . xj776TafjMwITcDrBNyUNL6BLiCXU9upeFODyDJuPnifVrGXz/4kSY+jqIOnd5I6/SRU0BiPNBlJ1NTlSdS6CA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. 2htquUX2gQMxF8dU793inZXa6T8Owmku+gCMafLShnEotpGKF59bIsh8Lh7WkcfpMJ0aF/+zPZY9FIBnqFAjyQ=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 3,
+       "type": "RRSIG",
+       "value": "A 13 2 300 1800086400 1799996400 44797 test. e2ZBn7vSMBUl10tiptIJxUsvRGtlItsX7qlQK6yT6SyEevBtdkHbgjvGPIbGtYv0xqt2JuJNIjBd2SGl1s5Oyw=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "bogus",
+    "reasonCode": "no-rrsig"
+   }
+  },
+  {
+   "name": "class: the DNSKEY RRset of a zone is of class CH",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . KjL6DJdItEKVWm5SviIJj2MwdfO8KzpdRW1VPPh+zCEsyyt9xFOicL5o0Ci/nptOduQOVYQJsTDUrXgc4K6/TQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . oQW/CoQfMkmHlQiU31sa4lTtKDa1zfjRz8pl4eX8jIYRe9heABr0tw2fJGYDZFmG9KfyQwI4ShqLb0UybXaqFA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 3,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 3,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. uZZPI/1RAzlfrbYvZpWlNMGX6awv4wplGiTUxjS8Hx2Fcq22Z/WfB92gN0+9VIiRKqpVk/uSuhAHz6EHfPPQvg=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 1800086400 1799996400 44797 test. 7FNHnMrae5igwrut+F05SXujik+hllTjjkmSAS3TC0+j6Rin0nm26t5NS+DUP2CVYtSGJkZ/VYtU3Fmh5nKJfA=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "bogus",
+    "reasonCode": "no-dnskey"
+   }
+  },
+  {
+   "name": "class: the answer is of class CH",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . UExtffwkeFG/ktEEDOqdmT17YPx/NdX8ZX8TMQ2Xx6gB3uWFhNjy3TFQ2DaEkF374SRhhcoBF8TPFg71UdnoRg=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . XJSnRKrJoQl6YICZsnUqzl0wfZ+H5UmFZqja5QqirAi4jp1nEWD9DAAMm57wkjbWOgRQRRZGXum0qTXsVwyclQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. UWzZNYWYsfsx2HynYwE5Am/9PEBrSHV0TxeUzdeoheqqPzu8n5dFHRpwlNF6URp9QFVpLpImCk9hwI+Et/Fg/g=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 3,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 3,
+       "type": "RRSIG",
+       "value": "A 13 2 300 1800086400 1799996400 44797 test. DpyXU9qK9RWqLBjczvQS0K3QnUoGetgrdrZUNoOCynVoMASVFtxBotiKYjLaQJeesVktlKezD4bCq6M2Iai2Wg=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "class: records of class CH next to the answer",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . KtU710//X+MXDNyyFRBjwcTk9ifcQaMbDBATtv7VP+FUl3AuJVqHbq9VP3ZtEM1pZAgUVP81gC3QmlacupbLxA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . kX9BP25rGH1xs/LFC46lQSNkOP3t2NW60y5tTRX1izxLyqJLE0uW/DtJay8hy0X1S+c+y9xzjxIxv59sLBZ7Sw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. mgTZxVsH4gNX3mf+AYiiyv2Eh3airhLXVLobOkkBWPdzzyNeLprKZtHAdmP8nmVHQ42hDfJp7OUNtQjkWplYeQ=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 3,
+       "type": "A",
+       "value": "192.0.2.2"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 3,
+       "type": "RRSIG",
+       "value": "A 13 2 300 1800086400 1799996400 44797 test. ln1W0WkM0MjuwVBvS8qfKMvQCLKri/zTp6MsK2qBcZLlMWkxqmDBe97qJsKutbW3c9qc59L+tvCCHqIwJfxf9w=="
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 1800086400 1799996400 44797 test. 9KBH3ld8JKdgWe1ZIgbo2eGT6MRbtmBZQPNeZje0+6fCNyET22rNMWtr9powQolPqdw0gY0pE+Z6JtV4uc7bFA=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure",
+    "ttls": [
+     300
+    ]
+   }
+  },
+  {
+   "name": "time: after the 32-bit times start again, signed before",
+   "now": 4294967306,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 86400 4294963696 34439 . uQJkeVxfM717CHglAIeRuU3rB6X80miHQFRlP68/SJr08cya6kbYnAM9pHP5w8dZq1kB0c/paalSYWwn3b7ROw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 86400 4294963696 34439 . gCH6qsGjWOZJxuNbmu9DU9zhmWCRBxjg8zOOkP8vH1efEmuuFUrj1nnBdd2DrelvxrB2BIqBY8zXkKTMY5/brA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 86400 4294963696 44797 test. cmwcfbaW9Gw3Pkvlx9HwhpzXnc/hKeOEx+g4rks1HXAB2A/U/l4LJrA5vZqp5sdcBvAArJ1NPZXL+vAUzUOnkg=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 86400 4294963696 44797 test. ivYoAb8yFjlX8h0CIvyOmyhNzfQVGdugy45dSPdPp7+JYqbdy4IDGXmJ68xxJ6Y9089FNwees9r9HLrNecOsOA=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure",
+    "ttls": [
+     300
+    ]
+   }
+  },
+  {
+   "name": "time: before the 32-bit times start again, expires after",
+   "now": 4294967291,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 100 4294963696 34439 . 1R40oFgbi03M2lPn0y4yre9bQWbCkRqB08K00ImxOxBBemeN7BrOrH6l1vHdH32DqEqgabykAPGbCpSLWr/9jg=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 100 4294963696 34439 . KIKq4ubkeUx03U9aXmo4Scs8QHdMF76wTynO6HiUoCOhyBegM9SjT9hyCxWZCem3P9NMIuOsRzIHsZO1FaBdMw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 100 4294963696 44797 test. I0qkUsq0MqMwDZP/5HRgGeDz5xOkR9JUsFM9YXTdngNBIZEk+E5AgsBmYl5v5xmOX634HzwraoSfrS1IYGf0MQ=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 100 4294963696 44797 test. F8eFqc4CMb9b8Rob9lMdJTDKP1UZtIDR3aaN6cLu9yYVGZJLNh6E9OrO6GDkyccpkk+K+l8bcBq5hEg8FWdiow=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure",
+    "ttls": [
+     105
+    ]
+   }
+  },
+  {
+   "name": "time: expired just before the 32-bit times start again",
+   "now": 4294967306,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 4294967286 4294963696 34439 . LJihohjZd47cCxytBLnNC/acwmb2CuF9XN7Euwcu18eln87ScOpEg6qCcRa604vtjh6Y5suH8qfTVm+qIYa57g=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 4294967286 4294963696 34439 . gqmjrv0r3by3NQAdzcl/B6PMW7b21eSgEcohWDFE1thDnqcsN1uX2mTh0LlmmTiV0QywzKB5iQmrzlxYZhUfZQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 4294967286 4294963696 44797 test. a2pXYya7a7EHLWGZW1zs/8ZtAaoEm6sjGBh2UqMFQjYHCfd/KErY3jlTzvnTqNlYeriDoMu7b2rD7O38WSmq0Q=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 4294967286 4294963696 44797 test. iNLZVPg3ULUFQfcgRFdtir6Ux4lkYdyrAnFx+26YvasUDD2lE2JJ30V9elna/2N8cBtkJ3sg22m7mk39C1UjXA=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "bogus",
+    "reasonCode": "sig-expired"
+   }
+  },
+  {
+   "name": "time: valid only after the 32-bit times start again",
+   "now": 4294967286,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 3600 10 34439 . 0g+xvjVOek/mjnsR0e3Lu5i5QNLtoRf6CkhgWjGMeZJw42l0bbAkPUDXt3zk5+NBngsMJhEg0mFQwU6AFk8WfA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 3600 10 34439 . iCcL2ssXPCp144T/7Ysiqlvn4LdEjE25Y842nHnTZxa/TCcQFm0byHjlv2Jvmmjk5SawNlIbrvCKCCkMVPrigA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 3600 10 44797 test. vERBWKAmxNvsrJ/DcBJYWPQs4iy79RbvkRvsf578spWcxHVciPm6Y52k4/puzNiIabUAg5Yzjt3NKknPUqGIsA=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 3600 10 44797 test. DRx4T1NIshhYVQ2TzyYDxPEhFXvhpHU8OclNOSSNbFL8UuV0r0HF3EcSLFvVKbrO8qdBf5RhTRPTYO3tS13KlQ=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "bogus",
+    "reasonCode": "sig-not-yet-valid"
+   }
+  },
+  {
+   "name": "time: expires more than 2^31 seconds from now",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . liaGGXc0NeNkTNC70cqpzknW+B25Td1F/TtVRB+8EmaNidgX9pbzxiUR2kUw/r8iYD6APFDNHkmY2XiluKjd1g=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . 8S03R2n52GNs59wh3Ro2tADuAAHpt0ADenEU395cYZ7MbpijX0VkK+N8/lMpzlIZ8CIlFnM4O3arHd79BFLTjw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. /KKhxdWjtRd5tbIy3dhl9yCLE0fwr48znnuwdAtxQpGrLg8xyjKzNOqNvY0kiJnKmdnRfbCZ5e+1uFi0WEqVcA=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 3947483748 1799996400 44797 test. EsHSmAjBTuNu72lCtUJvBET+A4e1oIx5uq1RnRjAqhsw0mpprJvHZ0m3YWDSX9g/D+NctqGolhGTM/Zuw1FB3Q=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "bogus",
+    "reasonCode": "sig-expired"
+   }
+  },
+  {
+   "name": "ttl: that of the RRSIG is shorter",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . hDHwriyXE5q839VzoHOY+644ez9JpA1zFDHYRCbYlU/RbBNT/eAky/uDlSoxblHiTStRMBOUTWQX6EYGtv60uA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . g/0vEsnQl/So/8CUOO8kvJzjAT9W7DLZcg2rKNZBz7K2kIIV0eTznPVRI/XG9p3rSdAbcL9Q4WvPGWHfWvMP7g=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. 0QUCCU7nmsU4yBHbtszJNS32kU8rYNC0PZ6Q9ck1hqVD6QD+N7Ri1zYRx2yfjsJ6eeQoyKMdn5UAT6ixo7uEAg=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 10,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 1800086400 1799996400 44797 test. 0alIhBTSsTLtH5WBP0wmgyTXrKmqnmKw+rSZDukkAsLJosu3XH3Zp8NncbDge1MVwcrrewX7wIvfrCO7QyygIQ=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure",
+    "ttls": [
+     10
+    ]
+   }
+  },
+  {
+   "name": "ttl: the longer of two RRSIGs",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . 2V/gRVNlw34LxJaajvGc7Y3e1XQD5bTDPqmtb9osOsaxoAvMgJ2J2UefSrjfRbrU5s8EFyr6RHo07+5Hhx0peg=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . PQ8+bC+OZBEtlgrCVLHduend+QnKgKaO5f2V3BIls019q8pP5kPr9gOJQIMBK0cCqqR7si/P3M/dM1Hnicn6+Q=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. Q2zLwlTiXDtBtE4kC2Y8VMglc8bc1VFjWGJ2EOydS75EoTJtJnfco85sMzNE9dE26Jn5RNW6uu83aZf4+Zeacg=="
+      }
+     ]
+    },
+    {
+     "name": "www.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "www.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "A",
+       "value": "192.0.2.1"
+      },
+      {
+       "name": "www.test.",
+       "ttl": 10,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 1800086400 1799996400 44797 test. YDxAHJaE6zcByYJdaQ6U3C35COpay9v4UzIPP1d2p2Ll00lApCxKc1aO6/bCX5zUJmXJf7npC9s4GTMrYtzwZA=="
+      },
+      {
+       "name": "www.test.",
+       "ttl": 200,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "A 13 2 300 1800086400 1799996400 44797 test. 9o5B1JUtoOQym9LWCsxxvpfOadLrdTn457q7ayxeFggdUa7ImsCDEW5LMvu3nmHtW3Wlzdx0HH5fdKvZDZVR4A=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure",
+    "ttls": [
+     200
+    ]
+   }
+  },
+  {
+   "name": "ttl: that of the RRSIG over the SOA of a denial is shorter",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . vJJtVpqKYjLRdgnjBPe+7S4pvtr4fo0uQtW/qvtw6bvrMy9bDcuA2eyTZWSxpO3bxC9XV0sL3qiDx1dsNOgW0g=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . 6kA6nQeaXTCK6Cod/9O4D02+4TdqJASj1LzBAeLuQGqBZoCOEfgF+QNy/m3vZFwQGc0272k+4ljmasoKyXzZ1w=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. godBXfsfIqDsmQMiodjzPijNgpweOerwlBK7+V4O9qo0ZALJm/tCUw/b9mUlX2fmZMmmlsrOv3z/EM0Aru3iuA=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. m7+VmVoGWrHbDhZqgnI93og3GR4UjIiI5sUt3/ZpLm3FAwVfdrBpuTsOw63as0303pg5Ql5jIkYZ7P/j9SLZyQ=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. m7nn0WK4oeuXeXUTCx2TB/tM1eR3Svh4L3/Pq1qPT1Z4CG8TtjSN3MB7lZwbGq0izC5F0Me4LFLCj+jdvuoFQg=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. 8wr/dA6JR8eR3gYq4ezK0njGthXgWj2nmustsxCEJ3oxkXFM/jHUfNbL927v8qmM1k7po5jpScmUwlQy/jzo+A=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "SOA",
+       "value": "ns.test. root.test. 1 3600 600 86400 300"
+      },
+      {
+       "name": "test.",
+       "ttl": 10,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "SOA 13 1 300 1800086400 1799996400 44797 test. eKuZslatF+BxbZGZVuuYR/rPl+rbhEuY24iNp7+Ol+jiNC6VDZD7GKH8BFUUUJN012b56qk2tLmR9E106kAmCg=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure-nxdomain",
+    "negativeTtl": 10
+   }
+  },
+  {
+   "name": "nsec3: a denial",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . QiNsDMB2cU+ziylSYoITmRXaDXRGJkM1J5mXKQBNwELfcalPxJH4rf1s3Mx56RNaAqDY7mGu29viKfBqemlpXQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . DbdqTD2U2Do9k7pD91OwORHjLDn2XrjKfP7BQX6Si3g8x9SIFjilfkGPElmW9wEOseOUv/a1O7iqAeHdMFUIDQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. b7dwmTCdoHOHrYnDHFkiAu6m8IFRDJWmYsTbN42FaFhPp505iinywbPCJwyP9qbXWca0Py26YP8OS6IlETlF4w=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. lQQYcVC+ZO3FPo2r2SP23it9vz1/cSPCq8s1Y5ETWHc5Ke+SUHvCS+Sex4MshGavBSiqUROBQfz5bpKuQXEXSg=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. +SPo9RDMxAtEV87jwRoMeNXb4b9lrUZ7scja1qU6q4ekoGk+1zX/A5GLk0Y+XLPm8vRlrmc4x7wKxl7WnhuU8g=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. r+icjmqGWOhTIVK6ybRt2yUAZKD2rigq6BUAOLTLX+EcYM/VClQq3hSn04wXOEi9Id6tpX+GGWv6CdC4F5MExQ=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure-nxdomain"
+   }
+  },
+  {
+   "name": "nsec3: an owner that is not right below the apex",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . gzj28lJ0LT4OZtj7awsV/MBFp+YCM87qVv/oc4wRndk2KAwJX+0drdDx1SNfXqVtIZZE86wHOu+Y0WR9jF21hA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . IN2jdxdkd5eD8rL/eFMFyIY/6433NLdFVHhGmSUwTOAC+tf+ibKlG3qte/XBpOd44vOzAFSo6utZNvhTnUCfsA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. IQS1NbzagYkEykun62SWIgHJ6zYp0vDC2xXgs9LtZy2wqWFqdlFHAzyOz536T/2fd17XQ/PfCTvLyunLYsfRww=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. +CxrmYBrWXS6fLXFc1k8lRTKnL4cbSfrp340XS0oGpuqKYbjii11WG5ooyOr9ZtDbilByfpCCR0FvmQ7FQsueA=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.x.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.x.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 3 300 1800086400 1799996400 44797 test. uvQHItOR2cb+U+Tc6ZJ4jUlRvCpFbD7iCiJUFSxNlPCLscPd+BEaWZmi+DhOMXVjDKCKAGoV8bOHwvpzFt682Q=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. 6tD9+rC9RGMOd7NeqB9iMazQAvaFNu38Y+fgobrOuUbhvc31xX/Y6TjTiTIkz5VsgSyenPGydMVYu+FQEL2UAw=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "nsec3: an owner hash that is too short",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . pkme2ClltoV8L4gWTTOzRyW1fkgbuah/8quagvyffgxNjB4A1WgzKimgyT0zSRlC3QLp4ERdhVe/tj6ZmNjcVw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . 5T8oZFWvDKdv927pY7Ls+DxiFd4jPLGxU3AjCWHlzv5B6z5hbzgEIQGc3zBxsad8adeq5tmmWsmp22KmbDnaaw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. O2656E+N2bufZSV40M/AoQFOvrTNEQLsHpnH5TFryocOh/Bk0CQ2siuw0sfGkExidfQAf1arsG7lC/RwGvJdhA=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. +CxrmYBrWXS6fLXFc1k8lRTKnL4cbSfrp340XS0oGpuqKYbjii11WG5ooyOr9ZtDbilByfpCCR0FvmQ7FQsueA=="
+      },
+      {
+       "name": "aie08i3h7vv0gech.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gech.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. dYf68+mfWCSAO5qc6g8ODoehHHn1Z4EetiHcDQjC5GSd3U+KlpyrU2dJVGmsHuJiv0nMEPYolVDb883r4jhllA=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. sY6csw0seEKUAqToOP5kMSdVKz/fE3Y1iV4pPJnJ+RdSjGPNkGX83YPvbirj+T2EYp/D1zr5VcGJeV8p/lWV9g=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "nsec3: a next hash that is too short",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . gvFy2oSbiVmlDkeYEVS+mls0mFGK6cBUhFm8WAyKgAAlbLYGZYmA5q4qRrH5YARWDUnFrXxVT54Q+IOnAMw+uA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . gy+Ku3RdaHnoe4gt0kt3CxWaRoodEAokH/44WM7n3pBJP5KvlO9te5qOfx2DekFMI34hT4uv3ZuPgP9MXnm3QQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. E/YMXLb1UbLMo5+4W7sBDRVkZ2z8FnQW0d0dHy3zZzkOtGXpydci6jvKJJ63xbXLGxvg1T2d2pYI/XFPq9ORpA=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. +CxrmYBrWXS6fLXFc1k8lRTKnL4cbSfrp340XS0oGpuqKYbjii11WG5ooyOr9ZtDbilByfpCCR0FvmQ7FQsueA=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gefv A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. fwen45Hf3IRGIt50CTdbHMamp9eeMCS+rghyzI0ulhtMXZ6wm9AHiKxJ01G2wcCbxUeWeuQOyiFnGe5oO2UUJg=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. PM7TrHgdFDP0cq4I9m68demw0XCK3rDF1Do3HD0seqL2efLAYagHDR+7etQBLa/oPginP7Vpxc8XSAMpsz+dsw=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "nsec3: NS without SOA at the apex",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . GNGgrw/eYZSEviANH2TkLg4nRAn+XzKgbCCiZ/9T1eRs3X1+iTOfExeALYSFt06Ee9n/mM8fR8LrRt0mwJ2YZA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . /MPHWehwpU0IoCJBDHUtSK7ECvS6QJGDSzSLAXAao3x9y0Bd05Yc4GDhOANDHgYquneW53IxNq/d7BGM4UmHgg=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. QqqnvhTRKQSl1ccq+mHmxZV29I7Du3Ptr622ENkQQ/brMDXzigqb4qj47Flzrp5mepz3kNvCZeiAw0waEJBNEw=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. g8CHjBpUKhcBmcFF1CXndv8hrrcIkMMWF82sq0hXcPNoUHGOaDc78Rsspd+ismUGENbDuPg3lugHXMEW7qqrzA=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. OUnrHqb2HtmOtOVW9Sk0MYxuV2UgIOd/JJQNUkDUHeQKJ6WaAdXQrWocxtNxyQh4lfNIE0J72O2/SsARZP03Mg=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. bM7+6TTlMce3KT/N9+5SdL8C6wvTsr5Bh/NQvKB3O7kRt1BZYmCR/KMjwrJFuS0VTxrMPQtEEh9xhQ52tBZf/Q=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "nsec3: a delegation without DS",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.sub.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . 7BRjPytINDDkABhCeuyq9MaEFz87+ex9QJFj+nRqnFTjITuAAqnlrUzh8VwDpZQytveAfh2QoNJg5WjLi9NFjw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . z2LlKfyja5oxXDezQh2JIi5dar1798/uxA6HPjB+EutAUFRVu6I9PQxPJTE8L4cqrBcCuYl6x64iEw6SzH+f0w=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. EgF6u8JunkXGpypnw0SKRC8q1tx1nBPX9/jVKaB+eSEjgct2zvndEIqMNWZdQKaIdlKSbBNcwdFJ7DJbaM5SyQ=="
+      }
+     ]
+    },
+    {
+     "name": "www.sub.test.",
+     "type": "A",
+     "records": null
+    },
+    {
+     "name": "sub.test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "3fv4dlj9l7p7iq3e311ustacnikffjvt.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 3fv4dlj9l7p7iq3e311ustacnikffjvu NS"
+      },
+      {
+       "name": "3fv4dlj9l7p7iq3e311ustacnikffjvt.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. gWp39HTugkVtqDPDrs+qwWSnTyMCLPU1t+P4rWUm7yBCKugJy5VUPqc0PRXKZARQqAPVR8LaaT+DUyeK9Tvx/A=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "insecure",
+    "reasonCode": "no-ds"
+   }
+  },
+  {
+   "name": "nsec3: a delegation with a CNAME",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.sub.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . TsHPqYQaKyx/fyVL0wQ7z83Thy2ORF7jE+WG0diiqEf7RWRjhl+Wj9v/0cloqIabO4U4u8lJda3eb6kXZK3Oow=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . +8bdFZwE2O6Wbn57HoXHwDiJtMMZZ9JQ8/vU3ktnPVNIjhmrGxoq1FoMtoX8olN+ynK9eWAolvrZn9sJU5aD7w=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. /nIkyIxiZ+g0RzGIjyVKD//lUtyaE05YcOysWJ2ZqUFnNpFuiSFUKaDbZECB5h9xrC3vcWYNh4k6Cq3VhwLRlA=="
+      }
+     ]
+    },
+    {
+     "name": "www.sub.test.",
+     "type": "A",
+     "records": null
+    },
+    {
+     "name": "sub.test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "3fv4dlj9l7p7iq3e311ustacnikffjvt.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 3fv4dlj9l7p7iq3e311ustacnikffjvu NS CNAME"
+      },
+      {
+       "name": "3fv4dlj9l7p7iq3e311ustacnikffjvt.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. 1IE4RiP9a+yzVqx8+0JuABh93FFxYGL3hKQiFCRpVt0urL31ceOyw3pX4mL0L3NW3SVZLE9fQv0CBUjCSQ6W6w=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "nsec: a delegation with a CNAME",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "www.sub.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . zx3kp1rVpET5ZjE1T9KDzpq+0rxL2N58G7Eb8SIIdKrq8lXLReKBmEeI+Ujw+82hiwX+JFqhw9yxuPGysujI5A=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . Q2EjHe/paZ+IeAbsr6AhJLooOEfiLVxgNk2/ZYswDzTnUJ2Yco01uhY/TrF0tT3ZIio/6PLcncgZkOFyQcmHiQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. O+s6lfYwkFy/SZnpkpgGEOKV6YI9WV314H7JA6FCcrrtMlU6bOBJGQ/HZM0Uz2mLwOG1gkBD2DYzS9IVSHhvGQ=="
+      }
+     ]
+    },
+    {
+     "name": "www.sub.test.",
+     "type": "A",
+     "records": null
+    },
+    {
+     "name": "sub.test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "sub.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC",
+       "value": "z.test. NS CNAME RRSIG NSEC"
+      },
+      {
+       "name": "sub.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC 13 2 300 1800086400 1799996400 44797 test. 9QWWoAXzn/QvBpMXOFB0P4KZ1oRf7iawAYLUEx2BKt1tq5EszN3LfjSdis8MgO08MexVHJ56yayQTMAiBaNxVg=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "order: a closest encloser with and without DNAME",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . YEaEPLdfeseE38N5saF7uJAbhNAm6TUWwlUDV78bvAQ/30/JF+hYc88AQPYrZyFkWpsGjPxQ0swCXK4ISAftKQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . UzXwToO/dGzgxGh8atph1n/SSAKp28wfS4TsJzOu/yKrASsYtdqJjS6Kl/r5sw/B67kfHW5UKrxRvTg0AciyHw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. rZI6fD/Oeci22JFPu2Kp3ghf3YWjQ3DFi3tL92tM+70QJwOan2QZ9ljx3PaAAqXD/nQ5feAj0HvbDzOfS0HONg=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 DNAME NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. REARjzfUKlU38eSXYrp14kos4YkAtimPMC71RROKmmZHyq1uLe/XH5YV7wWot5wnQ8EZiQb6morFoce56ffnng=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. sBjBf4qe89m1+6opitgPp0/UegFHoT3vEZl6igjXtErofDRBJueYPSlYs/v4hd5g6zs9Z3CgOchhV4xhim4EkA=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. nujwIUOMpwLLnUiaueaStZnulmXWaTZtnckpqZmHGa5Tld49AocMRcDnoif3+ii4IozgKBVjdemzfqPEH+UzCg=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "order: a closest encloser with and without DNAME, the other way",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . +SgFwRKBDpbpHteJ39LLquAvW/LDG4+olazGKmwxHzSBuBDJwjp9ucmJQ5jQe77Tf7eAmOTKnKvz9w0dfnZoMw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . 9bWnjJTqYgLXKNf3024PhY5TgoOMXhQ/krt6RBNL0Fv+SCOkLF95XdegiSLxUQ61I+6bo3B8T6ALAxYDIlO8Bw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. 9frkZDN4sDQ31uflNEvIEjbWYlPEmBKfFggP+KWiGP9Yiag3jooRwjt3oq2y/cptXROjTg6OxN+Kdzr6sdLnMw=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 DNAME NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. REARjzfUKlU38eSXYrp14kos4YkAtimPMC71RROKmmZHyq1uLe/XH5YV7wWot5wnQ8EZiQb6morFoce56ffnng=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. sBjBf4qe89m1+6opitgPp0/UegFHoT3vEZl6igjXtErofDRBJueYPSlYs/v4hd5g6zs9Z3CgOchhV4xhim4EkA=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. J6xeqp2rYbc3hcAA6TUy+LDfBx5lUd5XCIq7TEYn0yO+s8maHMZvK4IK5IOTyYA6yPetQ9fLusXDPwkI8QfrZQ=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "order: two NSEC3s cover the next closer name",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . J+hBKsUx/Z2T+uCxeTKVWKj0l1BepNry52qOiwcpSb1pNYzwOfixAVN+g77FEwjYOjPNNpYnE7n1XzblwGfsEw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . jLKux2c9IidX9QU7u166gYXN8tNtk9ya7tt5CvQ+5YzMoZEoYW5g1QU58C9WXnWlBZsN95CGO4KGIC1fivoZfQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. mUOCH2nOJPMQ8r7ma5m7+AZPvmtqXUmwYNt7H/Cg6VhIykuwQJ7m+K/7imPohFtxgxPf0zewIJzIJMciCgsPeQ=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. oAaZQuhJ0EMvN+cPJTo2gblYHwVgYQ9vZzcyX3UH3eb0Td+teyEtOKgvJUZ+Yx21PRgtnlcHwsK2Uofq5YAkLQ=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. sBjBf4qe89m1+6opitgPp0/UegFHoT3vEZl6igjXtErofDRBJueYPSlYs/v4hd5g6zs9Z3CgOchhV4xhim4EkA=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj4.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj8 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj4.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. PqCNegztf5szkVGRPIWEMnoBacKQZi/DvlPSA8RxmZZ8oOFBEEgTZLi9kJRhbAMLQx/rlI5yQbm1YKyHawmPTQ=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. QY8JGJ4E+32VH6pEpd5bhqvkMTrZwlHr9tHtEhPmJJE79uklAZgRsaP8j82OcklZQqhohF0w2AEBr5V2I/6L3g=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure-nxdomain",
+    "negativeReason": "NSEC3 at 5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test. matches closest encloser test.; aie08i3h7vv0gechk3d0gndmjvftafj4.test. covers next-closer nope.test.; pu99oaem88lqu3vr86gp2ig39ol0tcf2.test. covers wildcard *.test."
+   }
+  },
+  {
+   "name": "order: two NSEC3s cover the next closer name, the other way",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "A",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . nA468n6Gql1UVbUqu/T9XC6ZakG9PKRLSbg4dRHNqLVR+jKBaO4/msN84CKpNEvjrZ5raQzI82MKBTtKkvUriQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . D4JnvzVrYNNteJ8QzZxSDlyoeRdZ8JAsyT2Rj0wcXQF5Aoij+MVUFgmeO59aMJHXC8RI74jZ8Bbu2wts5u5ChQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. IgdcxS8MNYfHGAxgEaHu3aXFUr6wDdLISBimDNuygfX75UOYhGQs32dNXnjMOZchcqhrIv8S1rIMEKDJxf1TGA=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "A",
+     "records": [
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - 5u2i2h5co0ebb4r9hipbku7pea6ggpt0 NS SOA RRSIG DNSKEY NSEC3PARAM"
+      },
+      {
+       "name": "5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. oAaZQuhJ0EMvN+cPJTo2gblYHwVgYQ9vZzcyX3UH3eb0Td+teyEtOKgvJUZ+Yx21PRgtnlcHwsK2Uofq5YAkLQ=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj4.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj8 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj4.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. PqCNegztf5szkVGRPIWEMnoBacKQZi/DvlPSA8RxmZZ8oOFBEEgTZLi9kJRhbAMLQx/rlI5yQbm1YKyHawmPTQ=="
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - aie08i3h7vv0gechk3d0gndmjvftafj7 A RRSIG"
+      },
+      {
+       "name": "aie08i3h7vv0gechk3d0gndmjvftafj5.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. sBjBf4qe89m1+6opitgPp0/UegFHoT3vEZl6igjXtErofDRBJueYPSlYs/v4hd5g6zs9Z3CgOchhV4xhim4EkA=="
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC3",
+       "value": "1 0 0 - pu99oaem88lqu3vr86gp2ig39ol0tcf4 A RRSIG"
+      },
+      {
+       "name": "pu99oaem88lqu3vr86gp2ig39ol0tcf2.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC3 13 2 300 1800086400 1799996400 44797 test. VQsVCdct7W5Km9z6jVIcBcT/R6fNXnGE+WSwQZUgjnEX3Nb8HsSwCglzanufqf28JjdpUTm6AjVu8Rb/JedPcw=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure-nxdomain",
+    "negativeReason": "NSEC3 at 5u2i2h5co0ebb4r9hipbku7pea6ggpsv.test. matches closest encloser test.; aie08i3h7vv0gechk3d0gndmjvftafj4.test. covers next-closer nope.test.; pu99oaem88lqu3vr86gp2ig39ol0tcf2.test. covers wildcard *.test."
+   }
+  },
+  {
+   "name": "bitmap: a wildcard without TXT",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "TXT",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . KKYuoYNZ+j6Ozo2HhdPEJfXRgX2mAkv32Uv/6DSQ8CMNWepEodZ/7J0bm1BXKOQJRGc5pB1s1bj4QVQvqEXc+Q=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . k6qkgeKZs4XXpZrCwJJUwu6DQrk/SHUAB1n4AnjoalSUBeBZE0vxhsD6Z/ZJ+BoZ41ut5KvC3aWox+8L9nnvoA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. YmN8KNhLRbYKZCtEmBfo02hxGKsPTbYrMUzwLF0rrOfhhLC5XB2tEgmNytEcoce6RmQiQ43cyNVYCfJhakWXnQ=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "TXT",
+     "records": [
+      {
+       "name": "m.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC",
+       "value": "z.test. A RRSIG NSEC"
+      },
+      {
+       "name": "m.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC 13 2 300 1800086400 1799996400 44797 test. +TwwZPmqOmyWIYSHIxdiBqzueM36hDeaQPgCKPTN5/QSprMZJqsxPBeClFibjSteZqDNrLVadHg7JrcmQ/l0KQ=="
+      },
+      {
+       "name": "*.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC",
+       "value": "a.test. A RRSIG NSEC"
+      },
+      {
+       "name": "*.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC 13 1 300 1800086400 1799996400 44797 test. O+9N9ZqK5UqoCUNEWPh775LfLeW7rz9ykCtRnO7h47+ReQXfthKKjowiyCObW450Il4jmNEAOiqhO63jOczg6g=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "secure-nodata"
+   }
+  },
+  {
+   "name": "bitmap: a wildcard whose NSEC lacks RRSIG",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "RRSIG",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . esabOcbGMHWQ+riSXtkRzceuVlB7355B+Fw0rMor43zveGbE+61AqZ2eulgWF866f96znY/6OfTSt46QK800Lw=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . zzNQWY3kq00GSw8MFrytp8wko/iG6h1AFTwDotodMDpfCAR53VVK2Xepj4GYdh5jWPbbCOOVZsx8/g2EFEcgiQ=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. ESGWS17ehjLvNQ5ASOG50fcbKSWb4OkNp+ntJc1ByIp0Fa45ruxjD3yGZLpS5jcvkKxyUuZF84q4hnngWygS2g=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "RRSIG",
+     "records": [
+      {
+       "name": "m.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC",
+       "value": "z.test. A RRSIG NSEC"
+      },
+      {
+       "name": "m.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC 13 2 300 1800086400 1799996400 44797 test. ozk7jp4dSsKfjAXxHRmyky8Ag62xjdnhBpFm+WbVuycTcFp8RAtQKSH2XNGCHl4otCHHoP3e9doSQZBjsU4suw=="
+      },
+      {
+       "name": "*.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC",
+       "value": "a.test. A NSEC"
+      },
+      {
+       "name": "*.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC 13 1 300 1800086400 1799996400 44797 test. uyXXHYv+AcF9XNIp6ZQ4sSAL/Ha1YBPgQDXsHRoZ5+T7pe7tR23DFZMpQF9WYgTZQ6KVPB4rMnjnMUyJNTYL/g=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  },
+  {
+   "name": "bitmap: a wildcard whose NSEC lacks NSEC",
+   "now": 1800000000,
+   "anchors": [
+    {
+     "keyTag": 34439,
+     "algorithm": 13,
+     "digestType": 2,
+     "digest": "FFC5AD0D0900686638736F66CA7302CE408B687175A288DC006AAA7DD30F864C"
+    }
+   ],
+   "qname": "nope.test.",
+   "qtype": "NSEC",
+   "responses": [
+    {
+     "name": ".",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 0qI5ty09jRODq5my9ULqMjYODhxSWj1yuJjanwYN14O7Dg4gy5d4mf2nvdZUQcIcYSMOq/UFW3wAR+O/YNKV0w=="
+      },
+      {
+       "name": ".",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 0 300 1800086400 1799996400 34439 . Cdg/n2agvsTv0hH3UAFIE0wsx8GyitzwVdvf33fDzMaKW4yAJnhIimvx4M0sYfzx1kyNLT1hj9uLk8L1bYDZ0A=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DS",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DS",
+       "value": "44797 13 2 C68F1FF088C79FD1FEFF902945F228EBD3EF3D5FE89B790FEE874D75610ED63A"
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DS 13 1 300 1800086400 1799996400 34439 . LLpEHWxQCKq6xTYKnq74tL0BNAyrztnA+1s5nNgIKC+/4w2TUsEchfoib2F03mWwq9JlzblRwOaqo53YbD6FYA=="
+      }
+     ]
+    },
+    {
+     "name": "test.",
+     "type": "DNSKEY",
+     "records": [
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "DNSKEY",
+       "value": "257 3 13 +nJcZIrE2HKmT3kfYydl8OW9k3R1BmxJi/viZQ8/Jr+patwqLZauiwYw7QAK4lbqfIzV/s5HPfGjWDSgFH8Hhw=="
+      },
+      {
+       "name": "test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "DNSKEY 13 1 300 1800086400 1799996400 44797 test. B0ZG1w8DFJuReO5Xg/IWppIQNdR6Kwi0SXpYwzlOWr/TAfWEkZPWncSPC5dVMJff6mK27yVfziftr7xI0TSkOQ=="
+      }
+     ]
+    },
+    {
+     "name": "nope.test.",
+     "type": "NSEC",
+     "records": [
+      {
+       "name": "m.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC",
+       "value": "z.test. A RRSIG NSEC"
+      },
+      {
+       "name": "m.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC 13 2 300 1800086400 1799996400 44797 test. eeeCJAWMvXRDDXT0ClaF5HEM7qLeLLEGDBmIuixFz0biC4QUCxVBizS0fCkOgqL9WbxuG8J2MeiHguMeYsJHYw=="
+      },
+      {
+       "name": "*.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "NSEC",
+       "value": "a.test. A RRSIG"
+      },
+      {
+       "name": "*.test.",
+       "ttl": 300,
+       "class": 1,
+       "type": "RRSIG",
+       "value": "NSEC 13 1 300 1800086400 1799996400 44797 test. XNF0Jn60/u+ypO+0e6iO4H9gnWzixrHHVleECslByqoSsduFJ8ml/eWvcxt/f5HpqSw7WS0ae4j27W72HK0NJQ=="
+      }
+     ]
+    }
+   ],
+   "want": {
+    "verdict": "indeterminate"
+   }
+  }
+ ]
+}

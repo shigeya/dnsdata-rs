@@ -194,11 +194,15 @@ impl Zone {
     /// The RRSIGs over the RRset (`name`, `type_covered`), from `signer`
     /// only when given (an empty signer, as in dnsdata-go, filters
     /// nothing; the signer is compared as a name, case-insensitively and
-    /// with or without the final dot), in zone order.
+    /// with or without the final dot), in zone order. An RRSIG of another
+    /// class than the RRset is not one over it (RFC 4035 §5.3.1, UF-069);
+    /// without an RRset, those of every class are returned.
     pub fn find_rrsigs(&self, name: &str, type_covered: u16, signer: Option<&str>) -> Vec<Rrsig> {
         let signer = signer.filter(|s| !s.is_empty());
+        let covered = self.find_rr_set(name, type_covered).first();
         self.find_rr_set(name, TYPE_RRSIG)
             .iter()
+            .filter(|rr| covered.is_none_or(|c| rr.class == c.class))
             .filter_map(|rr| self.handler_as::<Rrsig>(rr))
             .filter(|s| s.type_covered == type_covered)
             .filter(|s| signer.is_none_or(|want| equal_canonical_names(&s.signer, want)))

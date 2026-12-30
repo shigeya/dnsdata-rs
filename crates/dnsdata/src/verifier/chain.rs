@@ -22,8 +22,8 @@ use crate::dnssec::{
 };
 use crate::resolver;
 use crate::types::{
-    TYPE_CNAME, TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_RRSIG, TYPE_SOA,
-    rr_type_name,
+    CLASS_IN, TYPE_CNAME, TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_RRSIG,
+    TYPE_SOA, rr_type_name,
 };
 use crate::wire::{canonical_labels, canonical_name, domain_name_to_wire};
 use crate::zone::ResourceRecord;
@@ -568,7 +568,23 @@ impl Verifier {
     /// event), else from the cache when it has them, otherwise from the
     /// resolver (and then cached). What is fetched goes to the memo.
     /// Resolver errors are never cached.
+    ///
+    /// Only the records of class IN, the class asked for, are returned: an
+    /// RRSIG is for an RRset of its own class (RFC 4035 §5.3.1), and neither
+    /// a key nor data of another class is an answer (UF-069).
     pub(super) async fn fetch(
+        &self,
+        name: &str,
+        qtype: u16,
+        memo: &mut Memo,
+    ) -> Result<Vec<ResourceRecord>, Error> {
+        let mut records = self.lookup(name, qtype, memo).await?;
+        records.retain(|rr| rr.class == CLASS_IN);
+        Ok(records)
+    }
+
+    /// [`Verifier::fetch`] with the records of every class.
+    async fn lookup(
         &self,
         name: &str,
         qtype: u16,

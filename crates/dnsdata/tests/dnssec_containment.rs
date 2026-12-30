@@ -92,6 +92,21 @@ fn records_of_two_classes_are_no_rrset() {
     assert_eq!(z.zone.create_digest_target(&sig, OWNER, TYPE_A), Ok(None));
 }
 
+/// Go `TestZone_FindRRSIGs_OtherClass`: an RRSIG is over an RRset of its own
+/// class (RFC 4035 §5.3.1).
+#[test]
+fn find_rrsigs_leaves_out_those_of_another_class() {
+    const OWNER: &str = "www.example.";
+    for (class, want) in [(CLASS_IN, 1), (CLASS_CHAOS, 0)] {
+        let (mut z, sig) = signed(OWNER, "example.", 2);
+        let value = sig.value_string();
+        z.zone
+            .add_rr(ResourceRecord::new(OWNER, 300, class, TYPE_RRSIG, value));
+        let found = z.zone.find_rrsigs(OWNER, TYPE_A, None);
+        assert_eq!(found.len(), want, "class {class}");
+    }
+}
+
 #[test]
 fn find_rrsigs_compares_the_signer_as_a_name() {
     let (mut z, sig) = signed("www.example.", "Example.", 2);
