@@ -94,7 +94,14 @@ struct Target<'a> {
 #[derive(Debug)]
 struct CheckedRrset {
     results: Vec<SigResult>,
-    verified: Vec<Rrsig>,
+    verified: Vec<VerifiedSig>,
+}
+
+/// An RRSIG that verifies, with the TTL its record was received with.
+#[derive(Debug)]
+pub(super) struct VerifiedSig {
+    pub(super) ttl: u32,
+    pub(super) sig: Rrsig,
 }
 
 /// Makes the signature checks of one validation, up to [`MAX_SIG_CHECKS`].
@@ -200,23 +207,22 @@ impl SigChecker {
         if !self.make_checks(t, &sigs, &names, cost) {
             return None;
         }
-        let results: Vec<SigResult> = sigs
-            .into_iter()
-            .zip(&names)
-            .map(|((_, rrsig), name)| {
-                let (status, error) = self.outcome_of(name);
-                SigResult {
-                    rrsig,
-                    status,
-                    error,
-                }
-            })
-            .collect();
-        let verified = results
-            .iter()
-            .filter(|r| r.status.is_verified() && r.error.is_none())
-            .map(|r| r.rrsig.clone())
-            .collect();
+        let mut verified = Vec::new();
+        let mut results = Vec::with_capacity(sigs.len());
+        for ((rr, rrsig), name) in sigs.into_iter().zip(&names) {
+            let (status, error) = self.outcome_of(name);
+            if status.is_verified() && error.is_none() {
+                verified.push(VerifiedSig {
+                    ttl: rr.ttl,
+                    sig: rrsig.clone(),
+                });
+            }
+            results.push(SigResult {
+                rrsig,
+                status,
+                error,
+            });
+        }
         Some(CheckedRrset { results, verified })
     }
 
@@ -346,7 +352,7 @@ impl SigChecker {
         zone_name: &str,
         owner: &str,
         rr_type: u16,
-    ) -> &[Rrsig] {
+    ) -> &[VerifiedSig] {
         let target = Target {
             z,
             zone_name,
@@ -375,7 +381,7 @@ impl SigChecker {
             return false; // most records of an answer made to be slow, so before the labels
         }
         let labels = rrsig_label_count(owner);
-        sigs.iter().any(|sig| sig.labels == labels)
+        sigs.iter().any(|s| s.sig.labels == labels)
     }
 
     /// The Bogus outcome of the hop for `qname` past the limit, otherwise

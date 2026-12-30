@@ -5,7 +5,8 @@
 //! with.
 
 use super::Verifier;
-use crate::dnssec::{Rrsig, Zone, serial_sub};
+use super::sig_checks::VerifiedSig;
+use crate::dnssec::{Zone, serial_sub};
 use crate::types;
 use crate::wire::{
     Builder, canonical_name, canonical_rdata, format_generic_rdata, rdata_to_string,
@@ -68,13 +69,13 @@ fn spelled_as(signed: String, received: &str) -> String {
 impl Verifier {
     /// `ttl`, as received, or the longest time one of `sigs`, the
     /// verified ones over the record, lets it be used if that is
-    /// shorter: its original TTL, and no longer than until it expires
-    /// (RFC 4035 §5.3.3).
-    pub(super) fn signed_ttl(&self, ttl: u32, sigs: &[Rrsig]) -> u32 {
+    /// shorter: the TTL it was received with itself (UF-071), its original
+    /// TTL, and no longer than until it expires (RFC 4035 §5.3.3).
+    pub(super) fn signed_ttl(&self, ttl: u32, sigs: &[VerifiedSig]) -> u32 {
         let now = (self.clock)();
-        let usable = |sig: &Rrsig| {
-            let left = u32::try_from(serial_sub(sig.expire, now)).unwrap_or(0);
-            sig.original_ttl.min(left)
+        let usable = |s: &VerifiedSig| {
+            let left = u32::try_from(serial_sub(s.sig.expire, now)).unwrap_or(0);
+            s.ttl.min(s.sig.original_ttl).min(left)
         };
         ttl.min(sigs.iter().map(usable).max().unwrap_or(0))
     }
@@ -83,15 +84,23 @@ impl Verifier {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dnssec::Rrsig;
     use crate::resolver::Response;
     use crate::verifier::ResolverFn;
 
     const NOW: i64 = 1_000_000;
 
-    /// An RRSIG with this original TTL that expires in `left` seconds.
-    fn sig(original_ttl: u32, left: i64) -> Rrsig {
+    /// An RRSIG received with the TTL `ttl`, with this original TTL, that
+    /// expires in `left` seconds.
+    fn received(ttl: u32, original_ttl: u32, left: i64) -> VerifiedSig {
         let expire = NOW + left;
-        Rrsig::parse(&format!("A 13 2 {original_ttl} {expire} 0 1 test. AAEC")).expect("RRSIG")
+        let text = format!("A 13 2 {original_ttl} {expire} 0 1 test. AAEC");
+        let sig = Rrsig::parse(&text).expect("RRSIG");
+        VerifiedSig { ttl, sig }
+    }
+
+    fn sig(original_ttl: u32, left: i64) -> VerifiedSig {
+        received(86_400, original_ttl, left)
     }
 
     #[test]
@@ -105,6 +114,7 @@ mod tests {
             ("original TTL", vec![sig(300, 9000)], 300),
             ("expiry", vec![sig(300, 90)], 90),
             ("received", vec![sig(7200, 9000)], 3600),
+            ("TTL of the RRSIG", vec![received(60, 300, 9000)], 60),
             ("longer first", vec![sig(300, 9000), sig(60, 9000)], 300),
             ("longer last", vec![sig(300, 90), sig(200, 9000)], 200),
             ("expired since", vec![sig(300, -1)], 0),

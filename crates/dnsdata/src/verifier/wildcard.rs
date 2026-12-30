@@ -5,8 +5,9 @@ use super::cut::Memo;
 use super::leaf_negative::find_covering_nsec3;
 use super::negative::{Denial, nsec_candidates};
 use super::reason::bogus_outcome;
+use super::sig_checks::VerifiedSig;
 use super::{ReasonCode, SigCheck, ValidationResult, Verdict, Verifier, WildcardInfo};
-use crate::dnssec::{Rrsig, Zone, last_n_labels, rrsig_label_count, wildcard_at};
+use crate::dnssec::{Zone, last_n_labels, rrsig_label_count, wildcard_at};
 use crate::types::TYPE_NSEC;
 
 impl Verifier {
@@ -82,8 +83,8 @@ pub(super) fn check_wildcard(
 ///
 /// The info returned has no proof yet; the caller proves the next closer
 /// name absent first.
-fn detect_wildcard(verified: &[Rrsig], qname: &str) -> Option<WildcardInfo> {
-    let labels = verified.iter().map(|sig| usize::from(sig.labels)).max()?;
+fn detect_wildcard(verified: &[VerifiedSig], qname: &str) -> Option<WildcardInfo> {
+    let labels = verified.iter().map(|s| usize::from(s.sig.labels)).max()?;
     if labels >= usize::from(rrsig_label_count(qname)) {
         return None;
     }

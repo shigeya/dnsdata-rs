@@ -1,6 +1,6 @@
 //! The validated answer.
 
-use super::sig_checks::SigChecker;
+use super::sig_checks::{SigChecker, VerifiedSig};
 use super::signed::{signed_name, signed_rdata, signed_value};
 use super::{Answer, AnswerRecord, AnswerSignature, Error, Verifier};
 use crate::dnssec::Zone;
@@ -37,7 +37,7 @@ impl Verifier {
         }
         let signatures = sigs
             .iter()
-            .map(|sig| AnswerSignature {
+            .map(|VerifiedSig { sig, .. }| AnswerSignature {
                 key_tag: sig.key_tag,
                 algorithm: sig.algorithm,
                 signer: signed_name(&sig.signer),
