@@ -8,6 +8,15 @@ use super::error::join;
 use super::verified_signatures::verify_with;
 use super::{Dnskey, Error, KeyVerifyMode, Rrsig, Zone};
 
+/// `a - b`, two times in seconds, in the serial number arithmetic of
+/// RFC 1982, in which the 32-bit times of an RRSIG are compared (RFC 4034
+/// §3.1.5): `b` is before the times up to 2^31 - 1 seconds after it, also
+/// where the 32 bits start again at 0, in 2106 (UF-070). Of two times 2^31
+/// seconds apart, which have no order, `a` counts as the one before.
+pub(crate) fn serial_sub(a: i64, b: i64) -> i32 {
+    (a as u32).wrapping_sub(b as u32) as i32
+}
+
 /// The outcome of checking one RRSIG ([`Zone::check_rrsig`]). Its string
 /// form is the kebab-case name the verifier writes in JSON.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -186,9 +195,9 @@ impl Zone {
     /// inclusive): `None` inside it, or without a clock.
     fn validity_status(&self, rrsig: &Rrsig) -> Option<SigStatus> {
         let now = self.now()?;
-        if now < rrsig.inception {
+        if now < 0 || serial_sub(now, rrsig.inception) < 0 {
             Some(SigStatus::NotYetValid)
-        } else if now > rrsig.expire {
+        } else if serial_sub(rrsig.expire, now) < 0 {
             Some(SigStatus::Expired)
         } else {
             None

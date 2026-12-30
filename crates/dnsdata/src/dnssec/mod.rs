@@ -49,6 +49,7 @@ pub use error::Error;
 pub use nsec::{Nsec, decode_bitmap};
 pub use nsec3::{NSEC3_HASH_SHA1, Nsec3, Nsec3Param, compute_nsec3_hash, owner_hash_from_name};
 pub use rrsig::Rrsig;
+pub(crate) use sigcheck::serial_sub;
 pub use sigcheck::{SigResult, SigStatus, rrset_verified};
 pub use verified_signatures::VerifiedSignatures;
 pub use zone::{Clock, KeyVerifyMode, Zone};

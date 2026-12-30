@@ -5,7 +5,7 @@
 //! with.
 
 use super::Verifier;
-use crate::dnssec::{Rrsig, Zone};
+use crate::dnssec::{Rrsig, Zone, serial_sub};
 use crate::types;
 use crate::wire::{
     Builder, canonical_name, canonical_rdata, format_generic_rdata, rdata_to_string,
@@ -73,7 +73,7 @@ impl Verifier {
     pub(super) fn signed_ttl(&self, ttl: u32, sigs: &[Rrsig]) -> u32 {
         let now = (self.clock)();
         let usable = |sig: &Rrsig| {
-            let left = u32::try_from(sig.expire.saturating_sub(now).max(0)).unwrap_or(u32::MAX);
+            let left = u32::try_from(serial_sub(sig.expire, now)).unwrap_or(0);
             sig.original_ttl.min(left)
         };
         ttl.min(sigs.iter().map(usable).max().unwrap_or(0))

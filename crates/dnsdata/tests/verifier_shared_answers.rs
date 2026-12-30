@@ -13,7 +13,7 @@ use dnsdata::zone::ResourceRecord;
 use serde::Deserialize;
 
 /// The kinds of cases that the next changes are for.
-const TO_COME: [&str; 6] = ["time", "ttl", "nsec", "nsec3", "order", "bitmap"];
+const TO_COME: [&str; 5] = ["ttl", "nsec", "nsec3", "order", "bitmap"];
 
 #[derive(Deserialize)]
 struct File {
