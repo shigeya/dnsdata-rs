@@ -37,10 +37,16 @@ pub(crate) struct Url {
 
 /// Splits `url`. Only `http` and `https` are accepted, with no user
 /// information; a fragment is dropped. Spaces and control characters
-/// are rejected, so the URL cannot add to the request line or headers.
+/// are rejected, so the URL cannot add to the request line or headers, and
+/// so is a character outside ASCII, which no request line can hold.
 pub(crate) fn parse_url(url: &str) -> Result<Url, String> {
     if url.bytes().any(|b| b <= b' ' || b == 0x7f) {
         return Err(format!("{url:?}: spaces or control characters"));
+    }
+    if !url.is_ascii() {
+        return Err(format!(
+            "{url:?}: write a character outside ASCII as %XX in the path, and as an A-label in the host"
+        ));
     }
     let (scheme, rest) = url
         .split_once("://")
@@ -386,6 +392,8 @@ mod tests {
             "https://h/p HTTP/1.1",
             "https://h/p\r\nX-Evil: 1",
             "https://h\t/",
+            "https://h/caf\u{e9}",
+            "https://b\u{fc}cher.example/",
         ] {
             assert!(parse_url(bad).is_err(), "{bad}");
         }

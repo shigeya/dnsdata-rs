@@ -23,7 +23,7 @@
 
 use std::rc::Rc;
 
-use dnsdata::resolver::message::is_truncated;
+use dnsdata::resolver::message::{DOH_MEDIA_TYPE, is_dns_message, is_truncated};
 use dnsdata::wire::{QueryOptions, build_query_with_options};
 use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -35,8 +35,6 @@ use crate::errors::{describe, named};
 
 const DEFAULT_CLOUDFLARE: &str = "https://cloudflare-dns.com/dns-query";
 const DEFAULT_GOOGLE: &str = "https://dns.google/dns-query";
-/// RFC 8484 §6.
-const MEDIA_TYPE: &str = "application/dns-message";
 /// dnsdata-go's `http.Client{Timeout: 10 * time.Second}`.
 const DEFAULT_TIMEOUT_MS: f64 = 10_000.0;
 /// The same defensive cap as dnsdata-go and dnsdata-js.
@@ -184,7 +182,7 @@ impl Config {
             return Err(named(STATUS, &format!("doh: {url} returned HTTP {status}")));
         }
         let content_type = header(&resp, "content-type");
-        if !content_type.starts_with(MEDIA_TYPE) {
+        if !is_dns_message(&content_type) {
             return Err(named(
                 CONTENT_TYPE,
                 &format!("doh: {url} returned content-type {content_type:?}"),
@@ -208,7 +206,7 @@ impl Config {
         let init = Object::new();
         let headers = Object::new();
         // Setting properties on fresh plain objects cannot fail.
-        let _ = Reflect::set(&headers, &"Accept".into(), &MEDIA_TYPE.into());
+        let _ = Reflect::set(&headers, &"Accept".into(), &DOH_MEDIA_TYPE.into());
         let _ = Reflect::set(&init, &"method".into(), &"GET".into());
         let _ = Reflect::set(&init, &"headers".into(), &headers);
         let _ = Reflect::set(&init, &"credentials".into(), &"omit".into());

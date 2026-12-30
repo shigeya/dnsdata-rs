@@ -164,6 +164,24 @@ async fn an_aborted_signal_is_a_chain_timeout() {
     assert_eq!(name_of(&err), "VerifierChainTimeoutError");
 }
 
+/// A resolver that does not look at the signal answers after the abort too.
+#[wasm_bindgen_test]
+async fn an_aborted_signal_ends_a_validation_whose_resolver_ignores_it() {
+    let authority = Rc::new(authority());
+    let ignoring = js_resolver(move |name, qtype, _| {
+        let msg = encode(&authority.respond(&name, qtype), &name, qtype);
+        Promise::resolve(&JsValue::from(Uint8Array::from(msg.as_slice())))
+    });
+    let controller = AbortController::new().expect("controller");
+    controller.abort();
+    let c = &cases()[0];
+    let v = Verifier::new(options(ignoring, Some(&c.clock))).expect("verifier");
+    let err = JsFuture::from(v.validate(c.qname.clone(), c.qtype, Some(controller.signal())))
+        .await
+        .expect_err("rejects");
+    assert_eq!(name_of(&err), "VerifierChainTimeoutError");
+}
+
 #[wasm_bindgen_test]
 async fn a_resolver_must_resolve_to_bytes() {
     let v = Verifier::new(options(

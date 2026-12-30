@@ -169,7 +169,7 @@ async fn failover_skips_bad_status_wrong_type_and_network_errors() {
         } else if url.starts_with("https://c.") {
             Reply::Reject("network down")
         } else {
-            Reply::Ok(HTTP_OK, "application/dns-message; charset=utf-8", vec![9])
+            Reply::Ok(HTTP_OK, "Application/DNS-Message; charset=utf-8", vec![9])
         }
     });
     let providers = [

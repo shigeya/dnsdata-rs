@@ -32,7 +32,15 @@ impl JsResolver {
         })
     }
 
+    fn is_aborted(&self) -> bool {
+        self.signal.as_ref().is_some_and(AbortSignal::aborted)
+    }
+
     async fn ask(&self, name: &str, qtype: u16) -> Result<Response, Error> {
+        // As in dnsdata-js: the resolver need not look at the signal.
+        if self.is_aborted() {
+            return Err(Error::Timeout("the signal is aborted".to_owned()));
+        }
         let signal = self
             .signal
             .clone()
@@ -55,7 +63,7 @@ impl JsResolver {
     /// transport failure otherwise.
     fn failure(&self, e: &JsValue) -> Error {
         let message = describe(e);
-        if self.signal.as_ref().is_some_and(AbortSignal::aborted) {
+        if self.is_aborted() {
             Error::Timeout(message)
         } else {
             Error::Transport(message)

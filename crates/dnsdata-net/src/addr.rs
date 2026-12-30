@@ -29,13 +29,17 @@ pub(crate) fn join_host_port(host: &str, port: &str) -> String {
     }
 }
 
-/// `addr` as is when it has a port, else `addr` with `default_port`.
+/// `addr` as is when it has a port, else `addr` with `default_port`. An
+/// IPv6 address without a port may be in brackets.
 pub(crate) fn with_default_port(addr: &str, default_port: &str) -> String {
     if split_host_port(addr).is_some() {
-        addr.to_owned()
-    } else {
-        join_host_port(addr, default_port)
+        return addr.to_owned();
     }
+    let host = addr
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+        .unwrap_or(addr);
+    join_host_port(host, default_port)
 }
 
 #[cfg(test)]
@@ -59,6 +63,7 @@ mod tests {
         assert_eq!(with_default_port("1.2.3.4:5353", "53"), "1.2.3.4:5353");
         assert_eq!(with_default_port("[::1]:53", "53"), "[::1]:53");
         assert_eq!(with_default_port("::1", "853"), "[::1]:853");
+        assert_eq!(with_default_port("[::1]", "853"), "[::1]:853");
         assert_eq!(with_default_port("dns.example", "853"), "dns.example:853");
     }
 }

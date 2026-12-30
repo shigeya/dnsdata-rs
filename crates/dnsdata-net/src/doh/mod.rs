@@ -41,7 +41,7 @@ mod error;
 use std::time::{Duration, Instant};
 
 use dnsdata::resolver::Response;
-use dnsdata::resolver::message::{is_truncated, to_response};
+use dnsdata::resolver::message::{DOH_MEDIA_TYPE, is_dns_message, is_truncated, to_response};
 use dnsdata::verifier::{QueryFuture, Resolver};
 use dnsdata::wire::{QueryOptions, build_query_with_options};
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
@@ -62,7 +62,7 @@ pub const DEFAULT_GOOGLE: &str = "https://dns.google/dns-query";
 pub const DEFAULT_QUAD9: &str = "https://dns.quad9.net/dns-query";
 
 /// The media type of DoH messages (RFC 8484 §6).
-pub const MEDIA_TYPE: &str = "application/dns-message";
+pub const MEDIA_TYPE: &str = DOH_MEDIA_TYPE;
 
 /// How long one provider attempt (dial, handshake, request and response)
 /// waits by default.
@@ -334,9 +334,8 @@ impl Client {
                 status: head.status,
             });
         }
-        // Parameters (`; charset=…`) may follow the media type.
         let content_type = head.header("content-type").unwrap_or("");
-        if !content_type.starts_with(MEDIA_TYPE) {
+        if !is_dns_message(content_type) {
             return Err(Error::UnexpectedContentType {
                 url: url.to_owned(),
                 content_type: content_type.to_owned(),

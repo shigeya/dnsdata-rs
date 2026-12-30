@@ -336,6 +336,31 @@ async fn an_empty_query_is_sent_as_is() {
     assert_eq!(out, STUB);
 }
 
+/// dnsdata-go `TestClient_Query_ContentType` (UF-046).
+#[tokio::test]
+async fn a_content_type_is_compared_as_a_media_type() {
+    for (content_type, accepted) in [
+        ("Application/DNS-Message", true),
+        ("application/dns-message; charset=utf-8", true),
+        ("application/dns-message ;x=y", true),
+        ("application/dns-messagexyz", false),
+        ("application/dns", false),
+    ] {
+        let server = start_http(Arc::new(move |_| {
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n",
+                STUB.len()
+            );
+            [head.as_bytes(), &STUB[..]].concat()
+        }))
+        .await;
+        let got = new_client(&[&server.url])
+            .query("example.com.", TYPE_A, None)
+            .await;
+        assert_eq!(got.is_ok(), accepted, "{content_type}: {got:?}");
+    }
+}
+
 /// dnsdata-go `TestClient_Query_UnexpectedContentType`.
 #[tokio::test]
 async fn another_content_type_is_rejected() {

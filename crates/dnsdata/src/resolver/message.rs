@@ -35,6 +35,17 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+/// The media type of a DNS message over HTTPS (RFC 8484 §6).
+pub const DOH_MEDIA_TYPE: &str = "application/dns-message";
+
+/// Whether the Content-Type `content_type` is [`DOH_MEDIA_TYPE`], in any
+/// letter case (RFC 9110 §8.3.1) and with or without parameters, as in
+/// `application/dns-message; charset=utf-8` (UF-046).
+pub fn is_dns_message(content_type: &str) -> bool {
+    let media_type = content_type.split(';').next().unwrap_or("");
+    media_type.trim().eq_ignore_ascii_case(DOH_MEDIA_TYPE)
+}
+
 /// Whether the TC flag of the DNS header of `raw` is set.
 pub fn is_truncated(raw: &[u8]) -> bool {
     raw.len() >= 4 && raw[2] & 0x02 != 0
