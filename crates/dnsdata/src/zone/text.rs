@@ -1,8 +1,6 @@
 //! Presentation-text helpers that reproduce what dnsdata-go gets from
-//! `strconv.ParseUint`, `net.ParseIP` and its RE2 patterns, so the same
-//! text is accepted and rejected on both sides.
-
-use std::net::IpAddr;
+//! `strconv.ParseUint` and its RE2 patterns, so the same text is accepted
+//! and rejected on both sides.
 
 /// RE2's `\s`: space, tab, LF, FF, CR (the same set as
 /// `u8::is_ascii_whitespace`).
@@ -18,37 +16,6 @@ pub(crate) fn parse_decimal(s: &str, max: u64) -> Option<u64> {
         return None;
     }
     s.parse::<u64>().ok().filter(|&v| v <= max)
-}
-
-/// `strconv.ParseUint(s, 10, bits)` with the error ignored, on a string
-/// a pattern has already checked to be digits: a value above `max`
-/// gives `max`, as Go returns on a range error.
-pub(super) fn saturating_decimal(digits: &str, max: u64) -> u64 {
-    parse_decimal(digits, max).unwrap_or(max)
-}
-
-/// `net.ParseIP`: an IPv4 address, or an IPv6 address (which may end in
-/// dotted IPv4).
-pub(super) fn parse_ip(s: &str) -> Option<IpAddr> {
-    s.parse().ok()
-}
-
-/// The octets of an IPv4 address in Go's `ip.To4()` sense: a plain IPv4
-/// address, or an IPv4-mapped IPv6 one.
-pub(super) fn ipv4_octets(ip: IpAddr) -> Option<[u8; 4]> {
-    match ip {
-        IpAddr::V4(v4) => Some(v4.octets()),
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map(|v4| v4.octets()),
-    }
-}
-
-/// The octets of an IPv6 address that is not IPv4 in Go's sense
-/// (`ip.To4() == nil`).
-pub(super) fn ipv6_octets(ip: IpAddr) -> Option<[u8; 16]> {
-    match ip {
-        IpAddr::V6(v6) if v6.to_ipv4_mapped().is_none() => Some(v6.octets()),
-        _ => None,
-    }
 }
 
 /// Splits `s` as the RE2 pattern `^(\S+)\s+` does: a token that starts
@@ -108,7 +75,6 @@ mod tests {
         assert_eq!(parse_decimal("+1", 0xffff), None);
         assert_eq!(parse_decimal("", 0xffff), None);
         assert_eq!(parse_decimal("99999999999999999999999", 0xffff), None);
-        assert_eq!(saturating_decimal("4294967296", 0xffff_ffff), 0xffff_ffff);
     }
 
     #[test]
@@ -125,15 +91,5 @@ mod tests {
         assert!(!is_digits("01a"));
         assert_eq!(first_field("  a b"), "a");
         assert_eq!(strip_ascii_whitespace("a b\tc\r\nd"), "abcd");
-    }
-
-    #[test]
-    fn ip_helpers_follow_go() {
-        let mapped = parse_ip("::ffff:192.0.2.1").unwrap();
-        assert_eq!(ipv4_octets(mapped), Some([192, 0, 2, 1]));
-        assert_eq!(ipv6_octets(mapped), None);
-        assert_eq!(ipv6_octets(parse_ip("192.0.2.1").unwrap()), None);
-        assert!(ipv6_octets(parse_ip("2001:db8::1").unwrap()).is_some());
-        assert_eq!(parse_ip("192.0.2"), None);
     }
 }

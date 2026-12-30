@@ -20,6 +20,58 @@ fn value_of(z: &Zone, name: &str, rr_type: u16) -> Option<String> {
     z.find_rr(name, rr_type).map(|rr| rr.value.clone())
 }
 
+/// The records `text` has, sorted by their text.
+fn records_of(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = read(text).all_records().map(|r| r.to_string()).collect();
+    out.sort();
+    out
+}
+
+/// UF-047: a text with CR LF line ends has the same records, and no CR in
+/// them.
+#[test]
+fn cr_lf_line_ends() {
+    let text = "$ORIGIN example.com.
+$TTL 3600 ; an hour
+@ IN SOA ns1.example.com. admin.example.com. ( 1 3600
+  900 604800 86400 )
+@ 60 IN A 192.0.2.1 ; a comment
+
+  MX 10 mail.example.com.
+www TXT \"a b\" c
+";
+    let want = records_of(text);
+    assert_eq!(want.len(), 4);
+    assert_eq!(records_of(&text.replace('\n', "\r\n")), want);
+}
+
+/// UF-048 and UF-049: a line that is no record is skipped.
+#[test]
+fn a_line_that_is_no_record_is_skipped() {
+    const OK: &str = "ok.example. 60 IN A 192.0.2.1";
+    for line in [
+        "bad.example. 60 IN NOPE x",
+        "bad.example. 60 CH A 192.0.2.9",
+        "bad.example. 60 IN a 192.0.2.9",
+        "bad.example. 4294967296 IN A 192.0.2.9",
+        "bad.example. 4294967296 A 192.0.2.9",
+        "bad.example. 60 IN A",
+        "$TTL 60\n$TTL 4294967296\nbad.example. A 192.0.2.9",
+    ] {
+        assert_eq!(records_of(&format!("{line}\n{OK}\n")), [OK], "{line}");
+    }
+}
+
+/// UF-053: under `$ORIGIN .` a relative name gets the final dot, and no
+/// empty label.
+#[test]
+fn relative_names_under_the_root_origin() {
+    assert_eq!(
+        records_of("$ORIGIN .\nwww 60 A 192.0.2.1\n@ 60 NS a.\n"),
+        [". 60 IN NS a.", "www. 60 IN A 192.0.2.1"]
+    );
+}
+
 #[test]
 fn add_and_find() {
     // Arrange

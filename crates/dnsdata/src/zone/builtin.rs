@@ -1,19 +1,13 @@
 //! The RDATA encoders built into [`super::ResourceRecord::wire_body`]:
 //! A, AAAA, NS / CNAME / PTR / DNAME, SOA, MX, TXT, SRV and CAA.
 
-use std::net::IpAddr;
+use std::net::{Ipv4Addr, Ipv6Addr};
 
 use super::Error;
 use super::error::rdata;
-use super::text::{
-    first_field, first_token, ipv4_octets, is_digits, leading_digits, parse_ip, saturating_decimal,
-    take_token,
-};
+use super::text::{first_field, first_token, is_digits, parse_decimal, take_token};
 use crate::wire::{Builder, domain_name_to_wire};
 
-const U8_MAX: u64 = 0xff;
-const U16_MAX: u64 = 0xffff;
-const U32_MAX: u64 = 0xffff_ffff;
 /// The longest character-string (RFC 1035 §3.3).
 const MAX_CHARACTER_STRING: usize = 255;
 /// SOA RDATA after the two names: five 32-bit fields.
@@ -29,17 +23,19 @@ fn name_wire(name: &str, what: &str) -> Result<Vec<u8>, Error> {
 }
 
 pub(super) fn write_a(b: &mut Builder, value: &str) -> Result<(), Error> {
-    let ip = parse_ip(value.trim()).ok_or_else(|| rdata(format!("invalid A address {value:?}")))?;
-    let v4 = ipv4_octets(ip).ok_or_else(|| rdata(format!("not an IPv4 address {value:?}")))?;
+    let v4: Ipv4Addr = value
+        .trim()
+        .parse()
+        .map_err(|_| rdata(format!("invalid A address {value:?}")))?;
     b.append_u16(4);
-    b.append_bytes(&v4);
+    b.append_bytes(&v4.octets());
     Ok(())
 }
 
 pub(super) fn write_aaaa(b: &mut Builder, value: &str) -> Result<(), Error> {
-    let Some(IpAddr::V6(v6)) = parse_ip(first_field(value)) else {
-        return Err(rdata(format!("invalid AAAA address {value:?}")));
-    };
+    let v6: Ipv6Addr = first_field(value)
+        .parse()
+        .map_err(|_| rdata(format!("invalid AAAA address {value:?}")))?;
     b.append_u16(16);
     b.append_bytes(&v6.octets());
     Ok(())
@@ -58,7 +54,18 @@ pub(super) fn write_single_name(b: &mut Builder, value: &str) -> Result<(), Erro
     Ok(())
 }
 
-/// `^(\S+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)`.
+/// `digits` as the field named `what`. A number that the field does not hold
+/// is an error: it would be written as another one (UF-049).
+fn number<T: TryFrom<u64>>(digits: &str, max: T, what: &str) -> Result<T, Error>
+where
+    u64: From<T>,
+{
+    parse_decimal(digits, max.into())
+        .and_then(|n| T::try_from(n).ok())
+        .ok_or_else(|| rdata(format!("{what} {digits:?} is out of range")))
+}
+
+/// `^(\S+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)(?:\s|$)`.
 fn soa_fields(value: &str) -> Option<([&str; 2], [&str; 5])> {
     let (mname, rest) = take_token(value)?;
     let (rname, mut rest) = take_token(rest)?;
@@ -71,7 +78,7 @@ fn soa_fields(value: &str) -> Option<([&str; 2], [&str; 5])> {
         *slot = tok;
         rest = r;
     }
-    counters[4] = leading_digits(rest)?;
+    counters[4] = first_token(rest).filter(|t| is_digits(t))?;
     Some(([mname, rname], counters))
 }
 
@@ -80,11 +87,15 @@ pub(super) fn write_soa(b: &mut Builder, value: &str) -> Result<(), Error> {
         soa_fields(value).ok_or_else(|| rdata(format!("malformed SOA rdata {value:?}")))?;
     let mname = name_wire(mname, "SOA mname")?;
     let rname = name_wire(rname, "SOA rname")?;
+    let mut numbers = [0u32; 5];
+    for (slot, digits) in numbers.iter_mut().zip(counters) {
+        *slot = number(digits, u32::MAX, "SOA counter")?;
+    }
     b.append_u16(len16(mname.len() + rname.len() + SOA_COUNTERS_LENGTH));
     b.append_bytes(&mname);
     b.append_bytes(&rname);
-    for c in counters {
-        b.append_u32(saturating_decimal(c, U32_MAX) as u32);
+    for n in numbers {
+        b.append_u32(n);
     }
     Ok(())
 }
@@ -97,9 +108,10 @@ pub(super) fn write_mx(b: &mut Builder, value: &str) -> Result<(), Error> {
     if !is_digits(pref) {
         return Err(malformed());
     }
+    let pref = number(pref, u16::MAX, "MX preference")?;
     let exchange = name_wire(exchange, "MX exchange")?;
     b.append_u16(len16(2 + exchange.len()));
-    b.append_u16(saturating_decimal(pref, U16_MAX) as u16);
+    b.append_u16(pref);
     b.append_bytes(&exchange);
     Ok(())
 }
@@ -114,7 +126,7 @@ pub(super) fn write_srv(b: &mut Builder, value: &str) -> Result<(), Error> {
         if !is_digits(tok) {
             return Err(malformed());
         }
-        *slot = saturating_decimal(tok, U16_MAX) as u16;
+        *slot = number(tok, u16::MAX, "SRV number")?;
         rest = r;
     }
     let target = first_token(rest).ok_or_else(malformed)?;
@@ -136,6 +148,12 @@ pub(super) fn write_caa(b: &mut Builder, value: &str) -> Result<(), Error> {
     if !is_digits(flags) || rest.contains('\n') {
         return Err(malformed());
     }
+    let flags = number(flags, u8::MAX, "CAA flags")?;
+    if !tag.is_ascii() {
+        return Err(rdata(format!(
+            "CAA tag {tag:?} has a character outside ASCII"
+        )));
+    }
     let strs = parse_txt_value(rest)?;
     let [val] = strs.as_slice() else {
         return Err(rdata(format!(
@@ -143,7 +161,7 @@ pub(super) fn write_caa(b: &mut Builder, value: &str) -> Result<(), Error> {
         )));
     };
     b.append_u16(len16(2 + tag.len() + val.len()));
-    b.append_u8(saturating_decimal(flags, U8_MAX) as u8);
+    b.append_u8(flags);
     b.append_u8((tag.len() & 0xff) as u8);
     b.append_bytes(tag.as_bytes());
     b.append_bytes(val);

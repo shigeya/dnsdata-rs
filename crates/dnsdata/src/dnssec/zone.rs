@@ -4,7 +4,7 @@ use std::fmt;
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 
-use super::canon::{equal_canonical_names, label_count, last_n_labels};
+use super::canon::{equal_canonical_names, label_count, last_n_labels, wildcard_at};
 use super::ds::supports_digest_type;
 use super::{Dnskey, Ds, Error, Rrsig, VerifiedSignatures};
 use crate::types::{self, TYPE_DNSKEY, TYPE_DS, TYPE_RRSIG, rr_type_name};
@@ -408,7 +408,7 @@ impl CanonicalRrset<'_> {
     pub(super) fn digest_target(&self, rrsig: &Rrsig) -> Result<Vec<u8>, Error> {
         let labels = usize::from(rrsig.labels);
         let owner = if labels < label_count(self.name) {
-            format!("*.{}", last_n_labels(self.name, labels))
+            wildcard_at(&last_n_labels(self.name, labels))
         } else {
             self.first.label.clone()
         };

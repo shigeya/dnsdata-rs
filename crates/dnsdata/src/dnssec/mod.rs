@@ -39,6 +39,7 @@ pub use anchors::{
     AnchorDnskey, AnchorDs, RootAnchors, builtin_root_anchors, read_anchors, write_anchors,
 };
 pub(crate) use canon::rrsig_label_count;
+pub(crate) use canon::wildcard_at;
 pub use canon::{equal_canonical_names, label_count, last_n_labels};
 pub use crypto::supports_algorithm;
 pub use dnskey::Dnskey;

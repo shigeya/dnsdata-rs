@@ -2,12 +2,12 @@
 //! presentation format.
 
 use std::any::Any;
-use std::net::IpAddr;
+use std::net::{Ipv4Addr, Ipv6Addr};
 
 use super::builtin::len16;
 use super::error::{presentation, rdata};
 use super::registry::RecordHandler;
-use super::text::{ipv4_octets, ipv6_octets, parse_decimal, parse_ip};
+use super::text::parse_decimal;
 use super::{Error, ResourceRecord};
 use crate::codec::{base64_std_decode, hex_decode};
 use crate::wire::{Builder, be16, domain_name_to_wire_preserve_case, parse_domain_name};
@@ -206,10 +206,18 @@ fn encode_value(key: u16, value: &str) -> Result<Vec<u8>, String> {
         SVC_KEY_PORT => parse_decimal(value.trim(), U16_MAX)
             .map(|p| (p as u16).to_be_bytes().to_vec())
             .ok_or_else(|| format!("port {value:?}: invalid")),
-        SVC_KEY_IPV4HINT => encode_hints(value, "ipv4hint", |ip| ipv4_octets(ip).map(Vec::from)),
+        SVC_KEY_IPV4HINT => encode_hints(value, "ipv4hint", |p| {
+            p.parse::<Ipv4Addr>().ok().map(|ip| ip.octets())
+        }),
         // §7.3: the ECH value is base64 in presentation form.
         SVC_KEY_ECH => base64_std_decode(value).ok_or_else(|| format!("ech {value:?}: invalid")),
-        SVC_KEY_IPV6HINT => encode_hints(value, "ipv6hint", |ip| ipv6_octets(ip).map(Vec::from)),
+        // An IPv4-mapped address belongs in ipv4hint.
+        SVC_KEY_IPV6HINT => encode_hints(value, "ipv6hint", |p| {
+            p.parse::<Ipv6Addr>()
+                .ok()
+                .filter(|ip| ip.to_ipv4_mapped().is_none())
+                .map(|ip| ip.octets())
+        }),
         // keyNNNNN: hex octets, as dnsdata-go and dnsdata-js read them.
         _ => hex_decode(value).ok_or_else(|| format!("key{key} {value:?}: invalid hex")),
     }
@@ -234,15 +242,14 @@ fn encode_alpn(value: &str) -> Vec<u8> {
 }
 
 /// Comma-separated addresses, concatenated (§7.4).
-fn encode_hints(
+fn encode_hints<const N: usize>(
     value: &str,
     what: &str,
-    octets: impl Fn(IpAddr) -> Option<Vec<u8>>,
+    octets: impl Fn(&str) -> Option<[u8; N]>,
 ) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     for p in value.split(',') {
-        let ip = parse_ip(p.trim()).ok_or_else(|| format!("{what} {p:?}: invalid"))?;
-        out.extend(octets(ip).ok_or_else(|| format!("{what} {p:?}: wrong family"))?);
+        out.extend(octets(p.trim()).ok_or_else(|| format!("{what} {p:?}: invalid"))?);
     }
     Ok(out)
 }

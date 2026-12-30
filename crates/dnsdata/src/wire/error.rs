@@ -32,6 +32,13 @@ pub enum Error {
     /// backslash at the end, or a `\DDD` that is not three decimal digits
     /// or is above 255 (UF-014).
     BadEscape(String),
+    /// A name such as `a..b.` or `.a.`; only the root, `.`, has an empty
+    /// label.
+    EmptyLabel(String),
+    /// A character outside ASCII in a name. An octet above 127 is written
+    /// `\DDD` (RFC 1035 §5.1), and an internationalized domain name with
+    /// A-labels (`xn--...`, RFC 5890).
+    NotAscii(String),
 }
 
 impl fmt::Display for Error {
@@ -49,6 +56,8 @@ impl fmt::Display for Error {
             Self::TypeBitmap(d) => ("invalid RFC 4034 type bitmap", d),
             Self::RData(d) => ("dns rdata decode", d),
             Self::BadEscape(d) => ("dns name has a bad escape", d),
+            Self::EmptyLabel(d) => ("dns name has an empty label", d),
+            Self::NotAscii(d) => ("dns name has a character outside ASCII", d),
         };
         write!(f, "{what}: {detail}")
     }

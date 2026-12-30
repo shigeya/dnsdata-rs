@@ -1,7 +1,7 @@
 //! The uncompressed domain-name codec.
 
 use super::Error;
-use super::escape::{push_escaped_label, unescape_at};
+use super::escape::{push_escaped_label, shown, unescape_at};
 use crate::codec::string_from_octets;
 
 /// RFC 1035 §2.3.4.
@@ -21,7 +21,8 @@ const LABEL_TYPE_MASK: u8 = 0xc0;
 ///
 /// # Errors
 ///
-/// [`Error::LabelTooLong`], [`Error::NameTooLong`] or [`Error::BadEscape`].
+/// [`Error::LabelTooLong`], [`Error::NameTooLong`], [`Error::BadEscape`],
+/// [`Error::EmptyLabel`] or [`Error::NotAscii`].
 pub fn domain_name_to_wire(name: &str) -> Result<Vec<u8>, Error> {
     name_octets_to_wire(name.as_bytes(), true)
 }
@@ -49,11 +50,16 @@ pub(crate) fn name_octets_to_wire(name: &[u8], lowercase: bool) -> Result<Vec<u8
         while i < l && name[i] != b'.' {
             let (c, next) = if name[i] == b'\\' {
                 unescape_at(name, i)?
+            } else if !name[i].is_ascii() {
+                return Err(Error::NotAscii(shown(name)));
             } else {
                 (name[i], i + 1)
             };
             label.push(if lowercase { c.to_ascii_lowercase() } else { c });
             i = next;
+        }
+        if label.is_empty() && l > 1 {
+            return Err(Error::EmptyLabel(shown(name)));
         }
         if !label.is_empty() {
             if label.len() > MAX_LABEL_LENGTH {

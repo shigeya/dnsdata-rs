@@ -8,7 +8,7 @@ use super::negative::{
 };
 use super::nsec3_hashes::Nsec3Set;
 use super::sig_checks::SigChecker;
-use crate::dnssec::{Zone, equal_canonical_names};
+use crate::dnssec::{Zone, equal_canonical_names, wildcard_at};
 use crate::types::{TYPE_NSEC, TYPE_NSEC3, rr_type_name};
 use crate::wire::canonical_labels;
 
@@ -323,15 +323,6 @@ fn next_closer_name(qname: &str, ce: &str) -> Option<String> {
         .iter()
         .position(|a| equal_canonical_names(a, ce))?;
     i.checked_sub(1).map(|j| ancestors[j].clone())
-}
-
-/// The wildcard name directly below `ce`.
-pub(super) fn wildcard_at(ce: &str) -> String {
-    if ce == "." {
-        "*.".to_string()
-    } else {
-        format!("*.{ce}")
-    }
 }
 
 /// Whether `name` is below (not equal to) `parent`.

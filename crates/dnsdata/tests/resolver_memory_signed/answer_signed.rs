@@ -297,7 +297,6 @@ fn names_are_the_signed_ones() {
     for (owner, signer, want_owner, want_signer) in [
         ("A.Test.", "Test.", "A.Test.", "Test."),
         (r"\097.test.", r"te\115t.", "a.test.", "test."),
-        ("a..test.", "test..", "a.test.", "test."),
     ] {
         let edit: Edit = Box::new(move |records, _| {
             let renamed = |rr: &ResourceRecord| {

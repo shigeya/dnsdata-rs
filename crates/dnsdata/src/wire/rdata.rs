@@ -235,6 +235,9 @@ fn decode_caa(rdata: &[u8]) -> Result<String, Error> {
     let tag = rdata
         .get(2..2 + tag_len)
         .ok_or_else(|| Error::RData("CAA tag truncated".to_owned()))?;
+    if tag.is_empty() || !tag.iter().all(u8::is_ascii_graphic) {
+        return Ok(format_generic_rdata(rdata)); // the zone parser would not read the tag back
+    }
     let value = &rdata[2 + tag_len..];
     Ok(format!(
         "{} {} {}",

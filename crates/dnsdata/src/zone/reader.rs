@@ -1,13 +1,10 @@
 //! The lenient RFC 1035 master-file reader (dnsdata-go `Zone.ReadString`).
 
 use super::Zone;
-use super::text::{
-    first_token, is_digits, is_re_space, leading_digits, saturating_decimal, take_token,
-};
+use super::text::{first_token, is_digits, is_re_space, leading_digits, parse_decimal, take_token};
 use crate::types;
 use crate::wire::is_fully_qualified;
 
-const U32_MAX: u64 = 0xffff_ffff;
 const ORIGIN_DIRECTIVE: &str = "$ORIGIN";
 const TTL_DIRECTIVE: &str = "$TTL";
 /// The only class the reader recognises, and the one it implies.
@@ -51,6 +48,9 @@ impl ReadState {
         }
         if name == "@" {
             return self.origin.clone();
+        }
+        if self.origin == "." {
+            return format!("{name}.");
         }
         format!("{name}.{}", self.origin)
     }
@@ -97,12 +97,16 @@ impl Zone {
     /// line that starts with whitespace inheriting the previous owner,
     /// and an implicit class (`IN`).
     ///
+    /// Lines end in LF or CR LF.
+    ///
     /// Like dnsdata-go's `ReadString` (and dnsdata-js's `read_string`),
-    /// a line that does not parse is skipped without an error.
+    /// a line that does not parse, such as one with an unknown type or a
+    /// TTL out of range, is skipped without an error. After a `$TTL` out
+    /// of range, that is every line without a TTL of its own.
     pub fn read_string(&mut self, text: &str) {
         let mut st = ReadState::default();
         for raw in text.split('\n') {
-            let line = strip_comment(raw);
+            let line = strip_comment(raw.strip_suffix('\r').unwrap_or(raw)); // UF-047
             if line.chars().all(is_re_space) {
                 continue;
             }
@@ -114,7 +118,7 @@ impl Zone {
                 continue;
             }
             if let Some(ttl) = directive(&line, TTL_DIRECTIVE).and_then(leading_digits) {
-                st.default_ttl = saturating_decimal(ttl, U32_MAX) as u32;
+                st.default_ttl = parse_ttl(ttl).unwrap_or(0); // out of range: none
                 continue;
             }
             let line = if line.starts_with(is_re_space) {
@@ -143,6 +147,12 @@ impl Zone {
     }
 }
 
+/// The digits of a TTL. One that does not fit in its 32 bits is not taken
+/// for the largest that does (UF-049).
+fn parse_ttl(digits: &str) -> Option<u32> {
+    parse_decimal(digits, u64::from(u32::MAX)).map(|n| n as u32)
+}
+
 /// The fields of an RR line, by the first form that matches:
 /// `label ttl IN type value`, `label ttl type value`, and, once `$TTL`
 /// is set, `label IN type value` and `label type value` (the last only
@@ -152,7 +162,7 @@ fn split_rr_line(line: &str, default_ttl: u32) -> Option<Line<'_>> {
     let (second, rest) = take_token(rest).unzip();
     let rest = rest.unwrap_or("");
     if let Some(ttl) = second.filter(|t| is_digits(t)) {
-        let ttl = Some(saturating_decimal(ttl, U32_MAX) as u32);
+        let ttl = Some(parse_ttl(ttl)?);
         if let Some((CLASS_IN, after)) = take_token(rest)
             && let Some((rr_type, value)) = take_token(after)
         {

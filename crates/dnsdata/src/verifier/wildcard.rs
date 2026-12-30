@@ -2,11 +2,11 @@
 
 use super::chain::HopOutcome;
 use super::cut::Memo;
-use super::leaf_negative::{find_covering_nsec3, wildcard_at};
+use super::leaf_negative::find_covering_nsec3;
 use super::negative::{Denial, nsec_candidates};
 use super::reason::bogus_outcome;
 use super::{ReasonCode, SigCheck, ValidationResult, Verdict, Verifier, WildcardInfo};
-use crate::dnssec::{Rrsig, Zone, last_n_labels, rrsig_label_count};
+use crate::dnssec::{Rrsig, Zone, last_n_labels, rrsig_label_count, wildcard_at};
 use crate::types::TYPE_NSEC;
 
 impl Verifier {

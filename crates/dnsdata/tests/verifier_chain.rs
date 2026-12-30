@@ -145,11 +145,22 @@ fn servfail_is_a_resolver_error_and_nxdomain_is_not() {
 }
 
 #[test]
-fn empty_qname_is_invalid() {
+fn a_qname_without_a_wire_form_is_invalid() {
     let chain = Chain::new();
-    let err = block_on(chain.verifier().validate("", TYPE_A)).expect_err("error");
-    assert!(err.error.is_invalid_qname());
-    assert!(err.result.is_none());
+    for qname in [
+        "",
+        "a..example.com.",
+        ".example.com.",
+        "example.com..",
+        "b\u{fc}cher.example.",
+        "a\\999.example.",
+        &format!("{}.example.", "a".repeat(64)),
+        &"a.".repeat(128),
+    ] {
+        let err = block_on(chain.verifier().validate(qname, TYPE_A)).expect_err(qname);
+        assert!(err.error.is_invalid_qname(), "{qname}");
+        assert!(err.result.is_none(), "{qname}");
+    }
 }
 
 /// Signed root → jp. → wide.ad.jp., where ad.jp. is an empty

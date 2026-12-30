@@ -211,8 +211,9 @@ fn opt_out_found_first() {
 
 /// A name of the most labels below `branch`.example.test.
 pub fn longest_name(branch: &str) -> String {
-    let labels = (255 - b"\x07example\x04test\x00".len()) / b"\x01a".len();
-    format!("{}{branch}.example.test.", "a.".repeat(labels - 1))
+    let labels =
+        (255 - b"\x07example\x04test\x00".len() - branch.len() - b".".len()) / b"\x01a".len();
+    format!("{}{branch}.example.test.", "a.".repeat(labels))
 }
 
 /// Go `TestNSEC3HashLimit_LongestNamesAndAliases`: aliases up to the limit

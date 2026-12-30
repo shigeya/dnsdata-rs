@@ -12,7 +12,7 @@ use dnsdata::zone::{Registry, ResourceRecord};
 use serde::Deserialize;
 
 /// The vectors in the file; each is checked in both forms.
-const VECTORS: usize = 43;
+const VECTORS: usize = 46;
 
 #[derive(Deserialize)]
 struct Vectors {

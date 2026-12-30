@@ -25,7 +25,7 @@ use crate::types::{
     TYPE_CNAME, TYPE_DNAME, TYPE_DNSKEY, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_RRSIG, TYPE_SOA,
     rr_type_name,
 };
-use crate::wire::{canonical_labels, canonical_name};
+use crate::wire::{canonical_labels, canonical_name, domain_name_to_wire};
 use crate::zone::ResourceRecord;
 use crate::zone::text::strip_ascii_whitespace;
 
@@ -46,20 +46,18 @@ impl Verifier {
     /// hops. A name seen twice is Bogus (`alias-loop`).
     ///
     /// An error means no verdict could be formed (the resolver failed or
-    /// timed out, the query name is empty, a check could not be carried
-    /// out); a Bogus or Insecure verdict is not an error, and its
+    /// timed out, the query name is empty or has no wire form, a check could
+    /// not be carried out); a Bogus or Insecure verdict is not an error, and its
     /// [`ValidationResult::err`] names the cause.
     pub async fn validate(
         &self,
         qname: &str,
         qtype: u16,
     ) -> Result<ValidationResult, ValidateError> {
-        if qname.is_empty() {
-            return Err(ValidateError {
-                error: Error::InvalidQName("qname is empty".to_string()),
-                result: None,
-            });
-        }
+        check_qname(qname).map_err(|error| ValidateError {
+            error,
+            result: None,
+        })?;
         let mut result = ValidationResult::default();
         match self.walk(qname, qtype, &mut result).await {
             Ok(()) => Ok(result),
@@ -1083,6 +1081,18 @@ pub(super) fn descendant_zones(qname: &str) -> Vec<String> {
         .rev()
         .map(|i| format!("{}.", labels[i..].join(".")))
         .collect()
+}
+
+/// Fails when `qname` is empty or has no wire form, so that no query is made
+/// for it.
+fn check_qname(qname: &str) -> Result<(), Error> {
+    if qname.is_empty() {
+        return Err(Error::InvalidQName("qname is empty".to_string()));
+    }
+    match domain_name_to_wire(qname.trim()) {
+        Ok(_) => Ok(()),
+        Err(e) => Err(Error::InvalidQName(e.to_string())),
+    }
 }
 
 /// The canonical spelling of `s`, without the white space around it.

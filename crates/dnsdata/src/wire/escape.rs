@@ -26,29 +26,36 @@ pub(crate) fn push_escaped_label(out: &mut Vec<u8>, label: &[u8]) {
     }
 }
 
+/// `name`, quoted, for the text of an error.
+pub(super) fn shown(name: &[u8]) -> String {
+    format!("{:?}", String::from_utf8_lossy(name))
+}
+
 /// Reads the escape that starts with the backslash at `name[i]` and
 /// returns its octet and the index after it.
 pub(crate) fn unescape_at(name: &[u8], i: usize) -> Result<(u8, usize), Error> {
-    let shown = || String::from_utf8_lossy(name).into_owned();
     let Some(&first) = name.get(i + 1) else {
         return Err(Error::BadEscape(format!(
-            "backslash at the end of {:?}",
-            shown()
+            "backslash at the end of {}",
+            shown(name)
         )));
     };
+    if !first.is_ascii() {
+        return Err(Error::NotAscii(shown(name)));
+    }
     if !first.is_ascii_digit() {
         return Ok((first, i + 2));
     }
     let digits = name
         .get(i + 1..i + 1 + ESCAPE_DIGITS)
         .filter(|d| d.iter().all(u8::is_ascii_digit))
-        .ok_or_else(|| Error::BadEscape(format!("short \\DDD in {:?}", shown())))?;
+        .ok_or_else(|| Error::BadEscape(format!("short \\DDD in {}", shown(name))))?;
     let v = digits
         .iter()
         .fold(0u32, |acc, d| acc * 10 + u32::from(d - b'0'));
     // a \DDD above 255 is not an octet
     let octet =
-        u8::try_from(v).map_err(|_| Error::BadEscape(format!("\\{v:03} in {:?}", shown())))?;
+        u8::try_from(v).map_err(|_| Error::BadEscape(format!("\\{v:03} in {}", shown(name))))?;
     Ok((octet, i + 1 + ESCAPE_DIGITS))
 }
 

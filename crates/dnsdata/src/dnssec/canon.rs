@@ -41,6 +41,15 @@ pub fn last_n_labels(name: &str, n: usize) -> String {
     format!("{}.", labels[labels.len() - n..].join("."))
 }
 
+/// The wildcard name directly below `ce`: `*.` for the root.
+pub(crate) fn wildcard_at(ce: &str) -> String {
+    if ce == "." {
+        "*.".to_owned()
+    } else {
+        format!("*.{ce}")
+    }
+}
+
 /// Whether an RRSIG by `signer` with `labels` may authenticate the RRset
 /// at `name`, judged from the names alone: `name` is at or below the
 /// signer and `labels` is at most `name`'s label count (RFC 4035

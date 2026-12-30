@@ -4,25 +4,27 @@ use std::any::Any;
 
 use super::error::presentation;
 use super::registry::{RecordHandler, boxed};
+use super::text::parse_decimal;
 use super::{Error, ResourceRecord};
 use crate::wire::Builder;
 
 /// The RDATA length, fixed.
 const LOC_LENGTH: u16 = 16;
 /// 2^31: the origin of the latitude and longitude axes.
-const LOC_EQUATOR: i64 = 1 << 31;
+const LOC_EQUATOR: f64 = 2_147_483_648.0;
 /// 100,000 m in centimetres: the origin of the altitude axis.
-const LOC_ALT_OFFSET: i64 = 10_000_000;
+const LOC_ALT_OFFSET: f64 = 10_000_000.0;
+/// The largest size or precision, 90,000,000.00 m, in centimetres.
+const MAX_PRECISION_CM: f64 = 9e9;
+const U16_MAX: u64 = 0xffff;
 const CM_PER_M: f64 = 100.0;
 const MS_PER_ARCSEC: f64 = 1000.0;
 const ARCSEC_PER_DEGREE: f64 = 3600.0;
 const ARCSEC_PER_MINUTE: f64 = 60.0;
-/// The defaults of RFC 1876 §3, in metres.
-const DEFAULT_SIZE_M: f64 = 1.0;
-const DEFAULT_HORIZ_PRE_M: f64 = 10_000.0;
-const DEFAULT_VERT_PRE_M: f64 = 10.0;
-/// The largest mantissa and exponent of a precision octet.
-const MAX_PRECISION_DIGIT: i64 = 9;
+/// The defaults of RFC 1876 §3, encoded: 1 m, 10,000 m and 10 m.
+const DEFAULT_SIZE: u8 = 0x12;
+const DEFAULT_HORIZ_PRE: u8 = 0x16;
+const DEFAULT_VERT_PRE: u8 = 0x13;
 
 /// The RDATA of a LOC record (RFC 1876 §2): 16 octets.
 ///
@@ -54,8 +56,8 @@ impl Loc {
     /// [hp[m] [vp[m]]]]`. Text that does not parse, or a value out of
     /// range, is a presentation-form error.
     ///
-    /// Numbers are read as Go's `strconv` reads them, except that a
-    /// hexadecimal float (`0x1p3`) is not accepted here.
+    /// Numbers are decimal, without an exponent. A size or precision is at
+    /// most 90,000,000.00 m.
     pub fn parse(value: &str) -> Result<Self, Error> {
         let tokens: Vec<&str> = value.split_whitespace().collect();
         let (latitude, used) = parse_coordinate(&tokens, 0, "N", "S")
@@ -66,25 +68,20 @@ impl Loc {
         let alt = rest
             .next()
             .ok_or_else(|| presentation(format!("LOC: missing altitude in {value:?}")))?;
-        let alt_m = parse_meters(alt)
+        let altitude = parse_centimeters(alt)
+            .and_then(|cm| field_u32(cm + LOC_ALT_OFFSET))
             .ok_or_else(|| presentation(format!("LOC altitude {alt:?}: invalid")))?;
-        let alt_cm = round_i64(alt_m * CM_PER_M).wrapping_add(LOC_ALT_OFFSET);
-        let altitude = u32::try_from(alt_cm)
-            .map_err(|_| presentation(format!("LOC altitude out of range: {alt_m} m")))?;
-        let mut optional = |default: f64, what: &str| match rest.next() {
+        let mut precision = |default: u8, what: &str| match rest.next() {
             None => Ok(default),
             Some(t) => {
-                parse_meters(t).ok_or_else(|| presentation(format!("LOC {what} {t:?}: invalid")))
+                parse_precision(t).ok_or_else(|| presentation(format!("LOC {what} {t:?}: invalid")))
             }
         };
-        let size = optional(DEFAULT_SIZE_M, "size")?;
-        let horiz_pre = optional(DEFAULT_HORIZ_PRE_M, "horiz_pre")?;
-        let vert_pre = optional(DEFAULT_VERT_PRE_M, "vert_pre")?;
         Ok(Self {
             version: 0,
-            size: encode_precision(size),
-            horiz_pre: encode_precision(horiz_pre),
-            vert_pre: encode_precision(vert_pre),
+            size: precision(DEFAULT_SIZE, "size")?,
+            horiz_pre: precision(DEFAULT_HORIZ_PRE, "horiz_pre")?,
+            vert_pre: precision(DEFAULT_VERT_PRE, "vert_pre")?,
             latitude,
             longitude,
             altitude,
@@ -127,19 +124,18 @@ fn parse_coordinate(
     let is_dir = |t: &str| t == pos || t == neg;
     let mut idx = start;
     let deg_tok = tokens.get(idx).ok_or("missing degrees")?;
-    let degrees: i64 = deg_tok
-        .parse()
-        .map_err(|e| format!("degrees {deg_tok:?}: {e}"))?;
+    let degrees =
+        parse_decimal(deg_tok, U16_MAX).ok_or_else(|| format!("degrees {deg_tok:?}: invalid"))?;
     idx += 1;
-    let mut minutes = 0i64;
+    let mut minutes = 0;
     let mut seconds = 0.0;
     if let Some(m) = tokens.get(idx).filter(|t| !is_dir(t))
-        && let Ok(m) = m.parse::<i64>()
+        && let Some(m) = parse_decimal(m, U16_MAX)
     {
         minutes = m;
         idx += 1;
         if let Some(s) = tokens.get(idx).filter(|t| !is_dir(t))
-            && let Some(s) = go_parse_float(s)
+            && let Some(s) = parse_number(s)
         {
             seconds = s;
             idx += 1;
@@ -153,60 +149,44 @@ fn parse_coordinate(
         return Err(format!("expected {pos} or {neg}, got {dir:?}"));
     }
     let arcsec = degrees as f64 * ARCSEC_PER_DEGREE + minutes as f64 * ARCSEC_PER_MINUTE + seconds;
-    let total_ms = round_i64(arcsec * MS_PER_ARCSEC);
-    let wire = if *dir == pos {
-        LOC_EQUATOR.wrapping_add(total_ms)
-    } else {
-        LOC_EQUATOR.wrapping_sub(total_ms)
-    };
-    let wire = u32::try_from(wire).map_err(|_| "coordinate out of uint32 range".to_owned())?;
-    Ok((wire, idx - start))
+    let total_ms = (arcsec * MS_PER_ARCSEC).round();
+    let offset = if *dir == pos { total_ms } else { -total_ms };
+    let coordinate = field_u32(LOC_EQUATOR + offset).ok_or("coordinate out of range")?;
+    Ok((coordinate, idx - start))
 }
 
-/// An altitude, size or precision in metres, with an optional `m`.
-fn parse_meters(s: &str) -> Option<f64> {
-    go_parse_float(s.strip_suffix('m').unwrap_or(s))
+/// An altitude, size or precision in centimetres, from metres with an
+/// optional `m`. Halves are rounded away from zero.
+fn parse_centimeters(s: &str) -> Option<f64> {
+    parse_number(s.strip_suffix('m').unwrap_or(s)).map(|m| (m * CM_PER_M).round())
 }
 
-/// Metres as a precision octet: `mantissa << 4 | exponent` for
-/// `mantissa × 10^exponent` cm, each saturating at 9. Zero or less is 0.
-fn encode_precision(meters: f64) -> u8 {
-    let mut cm = round_i64(meters * CM_PER_M);
-    if cm <= 0 {
-        return 0;
-    }
+/// A size or precision as its octet: `mantissa << 4 | exponent` for
+/// `mantissa × 10^exponent` cm. `None` for a value below 0 or above
+/// 90,000,000.00 m, which the octet does not hold.
+fn parse_precision(s: &str) -> Option<u8> {
+    let mut cm = parse_centimeters(s).filter(|cm| (0.0..=MAX_PRECISION_CM).contains(cm))?;
     let mut exp = 0;
-    while cm >= 10 && exp < MAX_PRECISION_DIGIT {
-        cm = round_i64(cm as f64 / 10.0);
+    while cm >= 10.0 {
+        cm = (cm / 10.0).round();
         exp += 1;
     }
-    let mantissa = cm.min(MAX_PRECISION_DIGIT);
-    ((mantissa << 4) | exp) as u8
+    Some(((cm as u8) << 4) | exp)
 }
 
-/// Go's `int64(math.Round(x))`: halves away from zero, saturating at
-/// the ends of the range, NaN to 0 (as Go does on arm64).
-fn round_i64(x: f64) -> i64 {
-    x.round() as i64
+/// The whole number `x` as a 32-bit field, which holds no other number.
+fn field_u32(x: f64) -> Option<u32> {
+    (0.0..=f64::from(u32::MAX)).contains(&x).then_some(x as u32)
 }
 
-/// `strconv.ParseFloat(s, 64)` for decimal text: a value out of range is
-/// an error rather than an infinity, and a signed NaN is rejected.
-/// Hexadecimal floats, which Go accepts, are not.
-fn go_parse_float(s: &str) -> Option<f64> {
+/// A number as RFC 1876 §3 writes it: a sign, digits and a decimal point.
+/// `str::parse` also reads `nan`, `inf` and exponents.
+fn parse_number(s: &str) -> Option<f64> {
     let unsigned = s.strip_prefix(['+', '-']).unwrap_or(s);
-    let lower = unsigned.to_ascii_lowercase();
-    if lower == "nan" && unsigned.len() != s.len() {
+    if !unsigned.bytes().all(|c| c.is_ascii_digit() || c == b'.') {
         return None;
     }
-    if lower.starts_with("0x") {
-        return None;
-    }
-    let v: f64 = s.parse().ok()?;
-    if v.is_infinite() && lower != "inf" && lower != "infinity" {
-        return None;
-    }
-    Some(v)
+    s.parse().ok()
 }
 
 #[cfg(test)]
@@ -214,21 +194,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parse_float_follows_strconv() {
-        assert_eq!(go_parse_float("1.5"), Some(1.5));
-        assert_eq!(go_parse_float("+Inf"), Some(f64::INFINITY));
-        assert!(go_parse_float("NaN").is_some_and(f64::is_nan));
-        assert_eq!(go_parse_float("-nan"), None);
-        assert_eq!(go_parse_float("1e400"), None);
-        assert_eq!(go_parse_float("1_0"), None);
-        assert_eq!(go_parse_float(""), None);
+    fn a_number_is_decimal() {
+        for (text, want) in [("1.5", 1.5), ("+1.", 1.0), ("-.5", -0.5), ("007", 7.0)] {
+            assert_eq!(parse_number(text), Some(want), "{text}");
+        }
+        for text in [
+            "", ".", "+", "-.", "1.2.3", "+-1", "1_0", "1e1", "nan", "+Inf", "0x1p3",
+        ] {
+            assert_eq!(parse_number(text), None, "{text}");
+        }
     }
 
     #[test]
-    fn precision_saturates() {
-        assert_eq!(encode_precision(1.0), 0x12);
-        assert_eq!(encode_precision(10_000.0), 0x16);
-        assert_eq!(encode_precision(0.0), 0);
-        assert_eq!(encode_precision(1e30), 0x99);
+    fn precision_has_a_range() {
+        assert_eq!(parse_precision("1m"), Some(DEFAULT_SIZE));
+        assert_eq!(parse_precision("10000"), Some(DEFAULT_HORIZ_PRE));
+        assert_eq!(parse_precision("10"), Some(DEFAULT_VERT_PRE));
+        assert_eq!(parse_precision("0"), Some(0));
+        assert_eq!(parse_precision("90000000.00"), Some(0x99));
+        assert_eq!(parse_precision("90000000.01"), None);
+        assert_eq!(parse_precision("-0.01"), None);
     }
 }

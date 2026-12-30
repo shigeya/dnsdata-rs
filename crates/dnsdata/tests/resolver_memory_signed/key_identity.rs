@@ -14,6 +14,7 @@ use super::*;
 use dnsdata::dnssec::{Rrsig, Zone as SignedRecords};
 use dnsdata::types::{CLASS_IN, TYPE_DNSKEY, TYPE_DS};
 use dnsdata::verifier::{CutDiscovery, QueryFuture, Resolver};
+use dnsdata::wire::domain_name_to_wire;
 
 const ZONE: &str = "ks.test.";
 const CHILD: &str = "a.ks.test.";
@@ -116,6 +117,12 @@ pub fn record(owner: &str, rr_type: u16, value: &str) -> ResourceRecord {
 
 pub fn relabel(rr: &ResourceRecord, owner: &str) -> ResourceRecord {
     ResourceRecord::new(owner, rr.ttl, rr.class, rr.rr_type, rr.value.clone())
+}
+
+/// Whether an RRSIG value can name `signer`: it has a wire form, and no
+/// white space in front.
+fn can_sign_as(signer: &str) -> bool {
+    !signer.starts_with(' ') && domain_name_to_wire(signer).is_ok()
 }
 
 /// A key of no zone.
@@ -275,9 +282,8 @@ fn an_added_key_is_not_used() {
         ),
     ];
     for (spelling, owner) in spellings(ZONE) {
-        // No RRSIG value can name a signer with a space in it.
         for signer in [owner.as_str(), ZONE] {
-            if signer.starts_with(' ') {
+            if !can_sign_as(signer) {
                 continue;
             }
             for (qname, at, rr_type, rr) in &forged {
@@ -303,7 +309,7 @@ fn an_added_ds_is_not_used() {
     let w = build_identity_zones(Denial::Nsec);
     let a = record("real.ks.test.", TYPE_A, FORGED_A);
     for (spelling, owner) in spellings(ZONE) {
-        if owner.starts_with(' ') {
+        if !can_sign_as(&owner) {
             continue;
         }
         let edits = || {

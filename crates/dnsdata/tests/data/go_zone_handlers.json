@@ -373,8 +373,8 @@
       "type": 17,
       "value": "a..b. .",
       "handler": true,
-      "wire": "0006016101620000",
-      "error": false
+      "wire": "",
+      "error": true
     },
     {
       "name": "RP extra",
@@ -636,9 +636,9 @@
       "name": "LOC sign degrees",
       "type": 29,
       "value": "+1 N -1 E 0",
-      "handler": true,
-      "wire": "0010001216138036ee807fc9118000989680",
-      "error": false
+      "handler": false,
+      "wire": "",
+      "error": true
     },
     {
       "name": "LOC huge degrees",
@@ -652,25 +652,25 @@
       "name": "LOC exp seconds",
       "type": 29,
       "value": "1 2 3e1 N 0 E 0",
-      "handler": true,
-      "wire": "001000121613803938708000000000989680",
-      "error": false
+      "handler": false,
+      "wire": "",
+      "error": true
     },
     {
       "name": "LOC inf size",
       "type": 29,
       "value": "0 N 0 E 0 inf",
-      "handler": true,
-      "wire": "001000991613800000008000000000989680",
-      "error": false
+      "handler": false,
+      "wire": "",
+      "error": true
     },
     {
       "name": "LOC nan size",
       "type": 29,
       "value": "0 N 0 E 0 NaN",
-      "handler": true,
-      "wire": "001000001613800000008000000000989680",
-      "error": false
+      "handler": false,
+      "wire": "",
+      "error": true
     },
     {
       "name": "LOC precision half",
@@ -684,17 +684,17 @@
       "name": "LOC precision big",
       "type": 29,
       "value": "0 N 0 E 0 95 950 1e20",
-      "handler": true,
-      "wire": "001000141599800000008000000000989680",
-      "error": false
+      "handler": false,
+      "wire": "",
+      "error": true
     },
     {
       "name": "LOC precision zero",
       "type": 29,
       "value": "0 N 0 E 0 0 -1 0.004",
-      "handler": true,
-      "wire": "001000000000800000008000000000989680",
-      "error": false
+      "handler": false,
+      "wire": "",
+      "error": true
     },
     {
       "name": "LOC double m",
@@ -805,8 +805,8 @@
       "type": 35,
       "value": "1 2 \"\" \"\" \"\" a..b.",
       "handler": true,
-      "wire": "000c000100020000000161016200",
-      "error": false
+      "wire": "",
+      "error": true
     },
     {
       "name": "TLSA basic",
@@ -1342,19 +1342,11 @@
     {
       "name": "rp bad name",
       "text": "$TTL 60\nx.example. RP a..b. .\n",
-      "ok": true,
-      "line": 0,
+      "ok": false,
+      "line": 2,
       "presentation": false,
-      "rdata": false,
-      "records": [
-        {
-          "label": "x.example.",
-          "ttl": 60,
-          "class": 1,
-          "type": 17,
-          "value": "a..b. ."
-        }
-      ]
+      "rdata": true,
+      "records": []
     },
     {
       "name": "empty",
@@ -1385,19 +1377,11 @@
     {
       "name": "unicode owner",
       "text": "$TTL 60\nä.example. A 192.0.2.1\n",
-      "ok": true,
-      "line": 0,
-      "presentation": false,
+      "ok": false,
+      "line": 2,
+      "presentation": true,
       "rdata": false,
-      "records": [
-        {
-          "label": "ä.example.",
-          "ttl": 60,
-          "class": 1,
-          "type": 1,
-          "value": "192.0.2.1"
-        }
-      ]
+      "records": []
     },
     {
       "name": "unknown class",
