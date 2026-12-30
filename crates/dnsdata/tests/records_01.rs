@@ -82,6 +82,9 @@ fn groups_and_open_markers_are_kept() {
     for (name, count) in GROUP_COUNTS {
         assert_eq!(group(&d, name).count(), count, "{name}");
     }
+    // No group besides those.
+    let total: usize = GROUP_COUNTS.iter().map(|(_, count)| count).sum();
+    assert_eq!(d.vectors.len(), total);
     let open: Vec<(&str, &str)> = d
         .vectors
         .iter()
@@ -99,6 +102,7 @@ fn pin_forms_are_the_known_ones() {
     let d = doc();
     for v in group(&d, "PIN") {
         let forms = v.expected["forms"].as_array().expect("forms");
+        assert!(!forms.is_empty(), "{}: no forms", v.id);
         for f in forms {
             let form = f["form"].as_str().expect("form");
             assert!(PIN_FORMS.contains(&form), "{}: {form}", v.id);
@@ -115,6 +119,10 @@ fn key_identifiers_are_spki_digests() {
     for v in group(&d, "KI") {
         let key = &d.keys[v.input["key"].as_str().expect("key")];
         assert_eq!(v.expected["spki_der"], key.spki_der.as_str(), "{}", v.id);
+        let identifiers: BTreeMap<String, String> =
+            serde_json::from_value(v.expected["key_identifier"].clone()).expect("key_identifier");
+        assert_eq!(identifiers, key.key_identifier, "{}", v.id);
+        assert!(identifiers.keys().eq(["1", "2"]), "{}", v.id);
         let spki = hex(&key.spki_der);
         for (mt, want) in &key.key_identifier {
             let mt: u8 = mt.parse().expect("matching type");
@@ -125,7 +133,6 @@ fn key_identifiers_are_spki_digests() {
                 "{} mt {mt}",
                 v.id
             );
-            assert_eq!(v.expected["key_identifier"][mt.to_string()], want.as_str());
         }
     }
 }

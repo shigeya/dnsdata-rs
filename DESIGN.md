@@ -224,8 +224,6 @@ These are deliberate; results on the shared vectors are the same.
 
 - The strict zone reader takes the `Registry` as an argument (Go reads a
   package default).
-- `LOC` presentation does not accept hexadecimal floating-point numbers
-  (Go's `strconv.ParseFloat` does).
 - A network client is built once and makes a resolver per deadline
   (`Client::resolver(deadline)`); Go passes the deadline in each call's
   `context.Context`.
@@ -254,11 +252,6 @@ These are deliberate; results on the shared vectors are the same.
   Go crypto key and has no counterpart: `Dnskey::key_data` is the public
   key field, and `Dnskey::verify` checks a signature under it.
   `dnssec::Zone::sign_rr` (Go `Zone.SignRR`) needs the `signer` feature.
-- `Rrsig::new` (Go `NewRRSig`) counts the Labels field as RFC 4034 §3.1.3
-  does, without the root and a leading wildcard, as both signers do; Go's
-  `NewRRSig` counts the dots, which gives one more for `.` and for a
-  wildcard owner. So `Zone::sign_rr` signs those two owners correctly,
-  where Go's `Zone.SignRR` does not.
 - `Zone.AddSEP` / `IsSecureEntryPoint` are not provided: deprecated in Go
   since v0.9.1, they authenticate nothing. Use `Zone::add_trusted_key`;
   the SEP flag of a key is `Dnskey::is_secure_entry_point`.
