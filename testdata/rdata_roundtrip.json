@@ -35,6 +35,8 @@
     {"name": "SVCB", "type": 64, "rdata": "000103737663076578616d706c6503636f6d00000100030268320003000201bb"},
     {"name": "HTTPS", "type": 65, "rdata": "00010000010003026832"},
     {"name": "SVCB all keys", "type": 64, "rdata": "000100000000040001000300010006026832026833000200000003000220fb00040008c0000201c0000202000500030102030006001020010db8000000000000000000000001fde80002abcdfde90000"},
+    {"name": "SVCB key667 of text", "type": 64, "rdata": "000100029b000968656c6c6fd2716f6f"},
+    {"name": "SVCB key667 of octets that need an escape", "type": 64, "rdata": "000100029b000720225c3b2c007f029c0000"},
     {"name": "SVCB keys out of order", "type": 64, "rdata": "0001000003000201bb00010003026832"},
     {"name": "SVCB upper-case target", "type": 64, "rdata": "000103537663074578616d706c6503434f4d0000010003026832"},
     {"name": "HTTPS upper-case target", "type": 65, "rdata": "00010357656200"},

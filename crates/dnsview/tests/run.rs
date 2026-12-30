@@ -507,12 +507,16 @@ async fn the_transport_and_its_server_reach_the_resolver() {
 async fn usage_errors() {
     let missing = std::env::temp_dir().join("dnsview-no-such-anchors.json");
     let missing = missing.to_str().expect("path");
-    let cases: [(&str, &[&str]); 12] = [
+    let cases: [(&str, &[&str]); 13] = [
         ("no server", &["x.test."]),
         ("no name", &["-server", "192.0.2.53"]),
         (
             "unknown type",
             &["-server", "192.0.2.53", "-type", "NOSUCHTYPE", "x.test."],
+        ),
+        (
+            "type not in ASCII",
+            &["-server", "192.0.2.53", "-type", "\u{17f}oa", "x.test."],
         ),
         (
             "zero timeout",

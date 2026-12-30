@@ -274,7 +274,8 @@ fn positive(text: &str, nanos: i128) -> Result<Duration, String> {
 pub fn parse_types(list: &str) -> Result<Vec<u16>, String> {
     list.split(',')
         .map(|s| {
-            string_to_rr_type(&s.trim().to_uppercase()).map_err(|e| format!("-type {s:?}: {e}"))
+            string_to_rr_type(&s.trim().to_ascii_uppercase())
+                .map_err(|e| format!("-type {s:?}: {e}"))
         })
         .collect()
 }

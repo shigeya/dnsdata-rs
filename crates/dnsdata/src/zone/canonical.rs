@@ -2,8 +2,10 @@
 
 use std::cmp::Ordering;
 
+use super::error::rdata;
 use super::records::join_lines;
 use super::{Error, Registry, ResourceRecord, Zone};
+use crate::types::rr_type_name;
 use crate::wire::{Builder, canonical_labels, unescape_label};
 
 /// Compares `a` and `b` in DNSSEC canonical name order (RFC 4034 §6.1):
@@ -44,6 +46,26 @@ fn compare_keyed(a: &Keyed<'_>, b: &Keyed<'_>) -> Ordering {
         .then_with(|| a.rdata.cmp(&b.rdata))
 }
 
+/// The octets of the RDLENGTH field in front of the RDATA.
+const RDLENGTH_OCTETS: usize = 2;
+
+/// The RDATA of `rr`, without its length. A record that
+/// [`ResourceRecord::wire_body`] writes nothing for, having no encoder, is
+/// an RDATA format error (UF-059).
+pub(super) fn encode_rdata(rr: &ResourceRecord, reg: &Registry) -> Result<Vec<u8>, Error> {
+    let mut b = Builder::new();
+    rr.wire_body(reg, &mut b)?;
+    b.as_bytes()
+        .get(RDLENGTH_OCTETS..)
+        .map(<[u8]>::to_vec)
+        .ok_or_else(|| {
+            rdata(format!(
+                "no encoder for type {} (register handlers or use the \\# form)",
+                rr_type_name(rr.rr_type)
+            ))
+        })
+}
+
 impl Zone {
     /// Every record in RFC 4034 §6 canonical order: owner name (§6.1),
     /// then type, then class, then the canonical (wire) RDATA (§6.3),
@@ -51,15 +73,16 @@ impl Zone {
     /// owner, type, class and RDATA octets) appear once. The order does
     /// not depend on insertion order.
     ///
-    /// Fails when a record does not encode, since its place would be
-    /// undefined.
+    /// Fails when a record does not encode, a record of a type without an
+    /// encoder whose RDATA is known only as text included, since its place
+    /// would be undefined. Register the handler of the type
+    /// ([`Registry::with_zone_handlers`]) or write the RDATA in the `\#`
+    /// form.
     pub fn records_canonical(&self, reg: &Registry) -> Result<Vec<&ResourceRecord>, Error> {
         let mut keyed = self
             .all_records()
             .map(|rr| {
-                let mut b = Builder::new();
-                rr.wire_body(reg, &mut b)?;
-                let rdata = b.as_bytes().get(2..).unwrap_or_default().to_vec();
+                let rdata = encode_rdata(rr, reg)?;
                 Ok(Keyed { rr, rdata })
             })
             .collect::<Result<Vec<_>, Error>>()?;

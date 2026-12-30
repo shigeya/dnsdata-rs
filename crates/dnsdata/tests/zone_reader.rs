@@ -367,6 +367,26 @@ fn records_canonical_reports_an_encode_error() {
     );
 }
 
+/// UF-059: RDATA known only as text, of a type without an encoder, encodes
+/// to nothing. Two such records were taken for one.
+#[test]
+fn records_canonical_reports_a_type_without_an_encoder() {
+    let reg = Registry::with_zone_handlers();
+    let mut z = Zone::new();
+    z.read_string("x.example. 60 IN OPT one\nx.example. 60 IN OPT two\n");
+    assert_eq!(z.all_records().count(), 2);
+    assert!(z.records_canonical(&reg).unwrap_err().is_rdata_format());
+    assert!(z.print_canonical(0, &reg).is_err());
+
+    let mut octets = Zone::new();
+    for value in ["\\# 1 01", "\\# 0"] {
+        octets
+            .add_rr_from_mnemonics("x.example.", 60, "IN", "TYPE65400", value)
+            .expect("TYPE65400");
+    }
+    assert_eq!(octets.records_canonical(&reg).unwrap().len(), 2);
+}
+
 /// The signed zones of the shared vectors (one record per line, no
 /// comments) read in full, and their records encode.
 #[test]

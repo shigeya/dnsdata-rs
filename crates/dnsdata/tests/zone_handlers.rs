@@ -190,13 +190,13 @@ fn svcb_other_keys() {
     let s = Svcb::parse("1 . mandatory=port,alpn no-default-alpn ech=\"AAEC\" key65333=abcd key7")
         .expect("parse");
     let got: Vec<(u16, String)> = s.params.iter().map(|p| (p.key, to_hex(&p.value))).collect();
-    // mandatory is sorted, ech is base64, keyNNNNN is hex.
+    // mandatory is sorted, ech is base64, keyNNNNN is a character-string.
     let want: Vec<(u16, String)> = [
         (0, "00010003"),
         (2, ""),
         (5, "000102"),
         (7, ""),
-        (65333, "abcd"),
+        (65333, "61626364"),
     ]
     .into_iter()
     .map(|(k, v)| (k, v.to_owned()))
@@ -215,7 +215,11 @@ fn svcb_rejects_malformed_text() {
         "1 . port=x",
         "1 . key65536=00",
         "1 . ech=***",
-        "1 . key9=abc",
+        "1 . key9=\"abc",
+        "1 . key9=\"ab\"c",
+        "1 . key9=\\256",
+        "1 . alpn",
+        "1 . alpn=h2\\",
         "1 . mandatory=",
     ] {
         assert!(

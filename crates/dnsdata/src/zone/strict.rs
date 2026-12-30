@@ -3,11 +3,13 @@
 
 use std::fmt;
 
+use super::canonical::encode_rdata;
 use super::error::{presentation, rdata};
+use super::rr::GENERIC_RDATA_MARKER;
 use super::text::parse_decimal;
 use super::{Error, Registry, ResourceRecord, Zone};
-use crate::types::{self, rr_type_name};
-use crate::wire::{Builder, domain_name_to_wire, is_fully_qualified, split_labels};
+use crate::types;
+use crate::wire::{domain_name_to_wire, is_fully_qualified, split_labels};
 
 const U32_MAX: u64 = 0xffff_ffff;
 /// The TTL and the class may come before the type, in either order.
@@ -213,7 +215,7 @@ impl StrictState {
     fn directive(&mut self, text: &str) -> Result<(), Error> {
         let fields: Vec<&str> = text.split_whitespace().collect();
         let name = fields.first().copied().unwrap_or_default();
-        match name.to_uppercase().as_str() {
+        match name.to_ascii_uppercase().as_str() {
             "$ORIGIN" => match fields.as_slice() {
                 [_, origin] if is_fully_qualified(origin) => {
                     self.origin = (*origin).to_owned();
@@ -355,22 +357,38 @@ fn collapse_blanks(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+/// The number of fields in front of the list of type mnemonics that the
+/// RDATA of the type ends in; `None` when it ends in no such list.
+fn type_list_start(rr_type: u16) -> Option<usize> {
+    match rr_type {
+        types::TYPE_NSEC => Some(1),
+        types::TYPE_NSEC3 => Some(5),
+        types::TYPE_CSYNC => Some(2),
+        _ => None,
+    }
+}
+
 /// Encodes `rr` once: an error, or no octets at all (no encoder for the
-/// type), rejects it.
+/// type), rejects it. So does a mnemonic in a list of types that is not
+/// known: the handlers leave it out, and the record would say that the type
+/// does not exist (UF-061).
 fn check_encodes(rr: &ResourceRecord, reg: &Registry) -> Result<(), Error> {
-    let mut b = Builder::new();
-    rr.wire_body(reg, &mut b).map_err(|e| {
+    encode_rdata(rr, reg).map_err(|e| {
         if e.is_rdata_format() || e.is_presentation_format() {
             e
         } else {
             rdata(e.to_string())
         }
     })?;
-    if b.is_empty() {
-        return Err(rdata(format!(
-            "no encoder for type {} (register handlers or use the \\# form)",
-            rr_type_name(rr.rr_type)
-        )));
+    let mut fields = rr.value.split_whitespace().peekable();
+    let Some(start) = type_list_start(rr.rr_type) else {
+        return Ok(());
+    };
+    if fields.peek() == Some(&GENERIC_RDATA_MARKER) {
+        return Ok(());
+    }
+    for name in fields.skip(start) {
+        types::string_to_rr_type(name).map_err(|e| rdata(format!("type list: {e}")))?;
     }
     Ok(())
 }

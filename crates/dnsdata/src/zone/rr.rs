@@ -11,7 +11,7 @@ use crate::types::{self, rr_class_name, rr_type_name};
 use crate::wire::{Builder, domain_name_to_wire, format_generic_rdata, rdata_to_string};
 
 /// The RFC 3597 §5 generic RDATA marker.
-const GENERIC_RDATA_MARKER: &str = "\\#";
+pub(super) const GENERIC_RDATA_MARKER: &str = "\\#";
 /// The largest RDLENGTH a u16 can carry.
 const MAX_RDATA_LENGTH: usize = 0xffff;
 

@@ -205,7 +205,19 @@ const PRESENTATION_CASES: &[(&str, u16, &str, &str)] = &[
          20fb00040008c0000201c0000202000500030102030006001020010db8\
          000000000000000000000001fde80002abcdfde90000",
         "1 . mandatory=alpn,port alpn=h2,h3 no-default-alpn port=8443 \
-         ipv4hint=192.0.2.1,192.0.2.2 ech=AQID ipv6hint=2001:db8::1 key65000=abcd key65001",
+         ipv4hint=192.0.2.1,192.0.2.2 ech=AQID ipv6hint=2001:db8::1 key65000=\"\\171\\205\" key65001",
+    ),
+    (
+        "key667 of text",
+        64,
+        "000100029b000968656c6c6fd2716f6f",
+        r#"1 . key667="hello\210qoo""#,
+    ),
+    (
+        "key667 of octets that need an escape",
+        64,
+        "000100029b000720225c3b2c007f",
+        r#"1 . key667="\032\"\\;,\000\127""#,
     ),
     (
         "unsorted keys",

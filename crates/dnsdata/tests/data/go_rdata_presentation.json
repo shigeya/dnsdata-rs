@@ -105,6 +105,27 @@
     "error": false
   },
   {
+    "name": "CAA tag outside ASCII",
+    "type": 257,
+    "rdata": "0002c3a978",
+    "presentation": "\\# 5 0002c3a978",
+    "error": false
+  },
+  {
+    "name": "CAA tag with a space",
+    "type": 257,
+    "rdata": "0003612062ff",
+    "presentation": "\\# 6 0003612062ff",
+    "error": false
+  },
+  {
+    "name": "CAA tag empty",
+    "type": 257,
+    "rdata": "000078",
+    "presentation": "\\# 3 000078",
+    "error": false
+  },
+  {
     "name": "CAA non-ASCII and escapes",
     "type": 257,
     "rdata": "000569737375656361c3a9225cff",
@@ -213,7 +234,21 @@
     "name": "SVCB all keys",
     "type": 64,
     "rdata": "000100000000040001000300010006026832026833000200000003000220fb00040008c0000201c0000202000500030102030006001020010db8000000000000000000000001fde80002abcdfde90000",
-    "presentation": "1 . mandatory=alpn,port alpn=h2,h3 no-default-alpn port=8443 ipv4hint=192.0.2.1,192.0.2.2 ech=AQID ipv6hint=2001:db8::1 key65000=abcd key65001",
+    "presentation": "1 . mandatory=alpn,port alpn=h2,h3 no-default-alpn port=8443 ipv4hint=192.0.2.1,192.0.2.2 ech=AQID ipv6hint=2001:db8::1 key65000=\"\\171\\205\" key65001",
+    "error": false
+  },
+  {
+    "name": "SVCB key667 of text",
+    "type": 64,
+    "rdata": "000100029b000968656c6c6fd2716f6f",
+    "presentation": "1 . key667=\"hello\\210qoo\"",
+    "error": false
+  },
+  {
+    "name": "SVCB key667 of octets that need an escape",
+    "type": 64,
+    "rdata": "000100029b000720225c3b2c007f029c0000",
+    "presentation": "1 . key667=\"\\032\\\"\\\\;,\\000\\127\" key668",
     "error": false
   },
   {

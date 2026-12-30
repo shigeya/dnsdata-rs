@@ -4,12 +4,12 @@
 use std::any::Any;
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-use super::builtin::len16;
+use super::builtin::{is_txt_space, len16, parse_txt_value};
 use super::error::{presentation, rdata};
 use super::registry::RecordHandler;
 use super::text::parse_decimal;
 use super::{Error, ResourceRecord};
-use crate::codec::{base64_std_decode, hex_decode};
+use crate::codec::base64_std_decode;
 use crate::wire::{Builder, be16, domain_name_to_wire_preserve_case, parse_domain_name};
 
 const U16_MAX: u64 = 0xffff;
@@ -70,7 +70,7 @@ impl Svcb {
     /// params are sorted by key (§2.2). Malformed text is a
     /// presentation-form error.
     pub fn parse(value: &str) -> Result<Self, Error> {
-        let tokens: Vec<&str> = value.split_whitespace().collect();
+        let tokens = split_fields(value).unwrap_or_default();
         let [priority, target, params @ ..] = tokens.as_slice() else {
             return Err(presentation(format!("SVCB/HTTPS: {value:?}")));
         };
@@ -174,14 +174,11 @@ fn parse_params(tokens: &[&str]) -> Result<Vec<SvcParam>, String> {
     let mut params = tokens
         .iter()
         .map(|tok| {
-            let (key, value) = match tok.split_once('=') {
-                None => (*tok, ""),
-                Some((k, v)) => (k, unquote(v)),
-            };
+            let (key, text) = tok.split_once('=').unwrap_or((tok, ""));
             let key = parse_key(key)?;
             Ok(SvcParam {
                 key,
-                value: encode_value(key, value)?,
+                value: encode_value(key, parse_value(text)?)?,
             })
         })
         .collect::<Result<Vec<_>, String>>()?;
@@ -189,19 +186,46 @@ fn parse_params(tokens: &[&str]) -> Result<Vec<SvcParam>, String> {
     Ok(params)
 }
 
-fn unquote(v: &str) -> &str {
-    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
-        &v[1..v.len() - 1]
-    } else {
-        v
+/// Splits `value` at the white space that is neither in double quotes nor
+/// escaped. `None` when a quote is not closed.
+fn split_fields(value: &str) -> Option<Vec<&str>> {
+    let mut fields = Vec::new();
+    let mut start = None;
+    let (mut in_quote, mut escaped) = (false, false);
+    // Only ASCII octets end a field, so the slices are at char boundaries.
+    for (i, c) in value.bytes().enumerate() {
+        if escaped {
+            escaped = false;
+        } else if !in_quote && is_txt_space(c) {
+            fields.extend(start.take().map(|s| &value[s..i]));
+        } else {
+            start = start.or(Some(i));
+            escaped = c == b'\\';
+            in_quote ^= c == b'"';
+        }
     }
+    fields.extend(start.map(|s| &value[s..]));
+    (!in_quote).then_some(fields)
 }
 
-/// A presentation-form SvcParamValue in wire form, by the key's format.
-fn encode_value(key: u16, value: &str) -> Result<Vec<u8>, String> {
+/// The octets of the text after `key=`, one character-string (§2.1),
+/// quoted or bare and with the escapes of TXT.
+fn parse_value(text: &str) -> Result<Vec<u8>, String> {
+    let mut strings = parse_txt_value(text).map_err(|e| e.to_string())?;
+    if strings.len() > 1 {
+        return Err(format!("{text:?} is not one character-string"));
+    }
+    Ok(strings.pop().unwrap_or_default())
+}
+
+/// An SvcParamValue, with its escapes read, in wire form by the key's
+/// format.
+fn encode_value(key: u16, octets: Vec<u8>) -> Result<Vec<u8>, String> {
+    let text = String::from_utf8_lossy(&octets);
+    let value = text.as_ref();
     match key {
         SVC_KEY_MANDATORY => encode_mandatory(value),
-        SVC_KEY_ALPN => Ok(encode_alpn(value)),
+        SVC_KEY_ALPN => encode_alpn(&octets),
         SVC_KEY_NO_DEFAULT_ALPN => Ok(Vec::new()),
         SVC_KEY_PORT => parse_decimal(value.trim(), U16_MAX)
             .map(|p| (p as u16).to_be_bytes().to_vec())
@@ -218,8 +242,9 @@ fn encode_value(key: u16, value: &str) -> Result<Vec<u8>, String> {
                 .filter(|ip| ip.to_ipv4_mapped().is_none())
                 .map(|ip| ip.octets())
         }),
-        // keyNNNNN: hex octets, as dnsdata-go and dnsdata-js read them.
-        _ => hex_decode(value).ok_or_else(|| format!("key{key} {value:?}: invalid hex")),
+        // §2.1: the octets of the character-string of a key written as
+        // keyNNNNN are its wire format.
+        _ => Ok(octets),
     }
 }
 
@@ -233,12 +258,43 @@ fn encode_mandatory(value: &str) -> Result<Vec<u8>, String> {
     Ok(keys.iter().flat_map(|k| k.to_be_bytes()).collect())
 }
 
-/// Comma-separated ALPN ids, each after a length octet (§7.1.1).
-fn encode_alpn(value: &str) -> Vec<u8> {
-    value
-        .split(',')
-        .flat_map(|p| std::iter::once((p.len() & 0xff) as u8).chain(p.bytes()))
-        .collect()
+/// Comma-separated ALPN ids, with a comma or a backslash in one written
+/// `\,` or `\\` (Appendix A.1), each after a length octet (§7.1.1).
+fn encode_alpn(value: &[u8]) -> Result<Vec<u8>, String> {
+    let shown = || String::from_utf8_lossy(value).into_owned();
+    let mut ids = vec![Vec::new()];
+    let mut octets = value.iter().copied();
+    while let Some(c) = octets.next() {
+        let octet = match c {
+            b',' => {
+                ids.push(Vec::new());
+                continue;
+            }
+            b'\\' => octets
+                .next()
+                .filter(|e| matches!(e, b',' | b'\\'))
+                .ok_or_else(|| {
+                    format!(
+                        "alpn {:?}: a backslash before neither a comma nor a backslash",
+                        shown()
+                    )
+                })?,
+            _ => c,
+        };
+        if let Some(id) = ids.last_mut() {
+            id.push(octet);
+        }
+    }
+    let mut out = Vec::with_capacity(value.len() + 1);
+    for id in ids {
+        let length = u8::try_from(id.len())
+            .ok()
+            .filter(|&n| n > 0)
+            .ok_or_else(|| format!("alpn {:?}: an id has {} octets", shown(), id.len()))?;
+        out.push(length);
+        out.extend(id);
+    }
+    Ok(out)
 }
 
 /// Comma-separated addresses, concatenated (§7.4).

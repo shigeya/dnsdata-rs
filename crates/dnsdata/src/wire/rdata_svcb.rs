@@ -129,8 +129,23 @@ fn svc_param_value(key: u16, v: &[u8]) -> Option<String> {
         SVC_KEY_IPV4HINT => svc_addr_value(v, IPV4_LENGTH),
         SVC_KEY_ECH => Some(base64_std(v)),
         SVC_KEY_IPV6HINT => svc_addr_value(v, IPV6_LENGTH),
-        _ => Some(hex_lower(v)),
+        _ => Some(svc_char_string(v)),
     }
+}
+
+/// The value of a key without a format of its own as a quoted
+/// character-string (RFC 9460 §2.1). An octet that is not printable ASCII,
+/// a space too, is `\DDD`.
+fn svc_char_string(v: &[u8]) -> String {
+    let chars: String = v
+        .iter()
+        .map(|&c| match c {
+            b'"' | b'\\' => format!("\\{}", char::from(c)),
+            b'!'..=b'~' => char::from(c).to_string(),
+            _ => format!("\\{c:03}"),
+        })
+        .collect();
+    format!("\"{chars}\"")
 }
 
 /// Comma-separated key names (RFC 9460 §8). The parser sorts them, so
@@ -152,9 +167,8 @@ fn svc_mandatory_value(v: &[u8]) -> Option<String> {
     Some(names.join(","))
 }
 
-/// Comma-separated ALPN ids (RFC 9460 §7.1.1). The parser reads no
-/// escapes, so every id must be non-empty printable ASCII without `,`,
-/// `"` or `\`.
+/// Comma-separated ALPN ids (RFC 9460 §7.1.1), written without escapes:
+/// every id must be non-empty printable ASCII without `,`, `"` or `\`.
 fn svc_alpn_value(v: &[u8]) -> Option<String> {
     let mut ids = Vec::new();
     let mut pos = 0;

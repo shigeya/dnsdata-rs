@@ -191,7 +191,7 @@ pub(super) fn write_txt(b: &mut Builder, value: &str) -> Result<(), Error> {
     Ok(())
 }
 
-fn is_txt_space(c: u8) -> bool {
+pub(super) fn is_txt_space(c: u8) -> bool {
     matches!(c, b' ' | b'\t' | b'\n' | b'\r')
 }
 

@@ -99,6 +99,26 @@ fn strict_errors() {
         ),
         ("bad TTL directive", "$TTL forever\n", 1),
         ("bad owner", "$TTL 60\nx..example. A 192.0.2.1\n", 2),
+        (
+            "unknown type in an NSEC",
+            "$TTL 60\nx.example. NSEC y.example. A NOSUCHTYPE\n",
+            2,
+        ),
+        (
+            "unknown type in an NSEC3",
+            "$TTL 60\nx.example. NSEC3 1 0 0 - 2t7b4g4vsa5smi47k61mv5bv1a22bojr A NOSUCHTYPE\n",
+            2,
+        ),
+        (
+            "unknown type in a CSYNC",
+            "$TTL 60\nx.example. CSYNC 1 3 A NOSUCHTYPE\n",
+            2,
+        ),
+        (
+            "directive in other letters",
+            "$OR\u{131}G\u{131}N example.\n",
+            1,
+        ),
     ];
     let reg = all_handlers();
     for (name, text, want_line) in cases {
