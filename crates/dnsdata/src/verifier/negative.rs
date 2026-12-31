@@ -3,7 +3,7 @@
 
 use super::chain::HopOutcome;
 use super::cut::Memo;
-use super::leaf_negative::{closest_encloser_proof_nsec3, is_strict_subdomain};
+use super::leaf_negative::{canon_labels_trim, closest_encloser_proof_nsec3, is_strict_subdomain};
 use super::nsec3_hashes::Nsec3Set;
 use super::sig_checks::SigChecker;
 use super::{ReasonCode, Verdict};
@@ -17,7 +17,7 @@ use crate::zone::ResourceRecord;
 /// RFC 5155 §8.9 for NSEC3), with the NSEC / NSEC3 records the resolver
 /// put into `parent`. Accepted shapes:
 ///
-/// - an NSEC matching `child` with NS and without DS and SOA;
+/// - an NSEC matching `child` with NS and without DS, SOA and CNAME;
 /// - an NSEC3 matching H(`child`) with the same bitmap shape;
 /// - a closest encloser proof for `child` in which the NSEC3 covering the
 ///   next closer name has the opt-out flag (RFC 5155 §8.6, §8.9). An NSEC3
@@ -40,7 +40,7 @@ pub(super) fn prove_no_ds(
     if let Some(reason) = prove_no_ds_with_nsec(parent, parent_name, child, sigs) {
         return Some((ReasonCode::NoDs, reason));
     }
-    let nsec3s = memo.nsec3_hashes.nsec3s_of(parent);
+    let nsec3s = memo.nsec3_hashes.nsec3s_of(parent, parent_name);
     if let Some(reason) = prove_no_ds_with_nsec3(parent, parent_name, &nsec3s, child, sigs) {
         return Some((ReasonCode::NoDs, reason));
     }
@@ -162,6 +162,14 @@ pub(super) fn denies_below(n: &impl TypeBitmap, zone_name: &str, owner: &str) ->
     !n.has_type(TYPE_DNAME) && !is_delegation(n, zone_name, owner)
 }
 
+/// Whether `n`, an NSEC3 matching a name, can be the one of a closest
+/// encloser: neither with DNAME, nor with NS and without SOA (RFC 5155
+/// §8.3). Unlike [`denies_below`] that holds at the apex as well, where the
+/// SOA has to be.
+pub(super) fn encloses_names(n: &impl TypeBitmap) -> bool {
+    !n.has_type(TYPE_DNAME) && (!n.has_type(TYPE_NS) || n.has_type(TYPE_SOA))
+}
+
 /// Whether `n` can deny `qtype` at `owner`. At a zone cut the DS belongs
 /// to the parent and every other type to the child, so the parent's record
 /// denies the DS only (RFC 6840 §4.1) and the one at a zone's own apex all
@@ -273,19 +281,41 @@ const MAX_NSEC3_FLAGS: u8 = 1;
 /// is limited by [`Nsec3Hashes`](super::nsec3_hashes::Nsec3Hashes).
 const MAX_NSEC3_ITERATIONS: u16 = 50;
 
-/// Every NSEC3 in `z` whose owner decodes as base32hex, in zone order
-/// (one that does not cannot take part in a proof), without those that
-/// have an unknown hash algorithm or flag (RFC 5155 §8.1, §8.2) or more
-/// iterations than [`MAX_NSEC3_ITERATIONS`].
-pub(super) fn nsec3_candidates(z: &Zone) -> Vec<Nsec3Candidate> {
+/// The size of a SHA-1 hash, and that of the label it is written as in
+/// base32hex (RFC 5155 §1.3).
+const NSEC3_HASH_OCTETS: usize = 20;
+const NSEC3_HASH_LETTERS: usize = 32;
+
+/// The hash that the first label of `owner` is, the owner of an NSEC3 of
+/// the zone named `zone_name`: one label, of a whole hash, below the apex
+/// (RFC 5155 §3, §8.3). `None` for any other name.
+fn nsec3_owner_hash(owner: &str, zone_name: &str) -> Option<Vec<u8>> {
+    let labels = canon_labels_trim(owner);
+    if labels.len() != canon_labels_trim(zone_name).len() + 1
+        || labels[0].len() != NSEC3_HASH_LETTERS
+        || !is_strict_subdomain(owner, zone_name)
+    {
+        return None;
+    }
+    let hash = owner_hash_from_name(owner).ok()?;
+    (hash.len() == NSEC3_HASH_OCTETS).then_some(hash)
+}
+
+/// Every NSEC3 in `z`, an answer of the zone named `zone_name`, in zone
+/// order, without those that cannot take part in a proof: whose owner is
+/// not that of an NSEC3 of the zone or whose next hash is not a whole one
+/// (UF-072), and those that have an unknown hash algorithm or flag (RFC 5155
+/// §8.1, §8.2) or more iterations than [`MAX_NSEC3_ITERATIONS`].
+pub(super) fn nsec3_candidates(z: &Zone, zone_name: &str) -> Vec<Nsec3Candidate> {
     z.all_records()
         .filter(|rr| rr.rr_type == TYPE_NSEC3)
         .filter_map(|rr| {
             Some(Nsec3Candidate {
                 owner: rr.label.clone(),
-                owner_hash: owner_hash_from_name(&rr.label).ok()?,
+                owner_hash: nsec3_owner_hash(&rr.label, zone_name)?,
                 nsec3: handler_as::<Nsec3>(z, rr).filter(|h| {
-                    h.hash_algorithm == NSEC3_HASH_SHA1
+                    h.next_hashed_owner.len() == NSEC3_HASH_OCTETS
+                        && h.hash_algorithm == NSEC3_HASH_SHA1
                         && h.flags <= MAX_NSEC3_FLAGS
                         && h.iterations <= MAX_NSEC3_ITERATIONS
                 })?,

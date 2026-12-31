@@ -75,8 +75,8 @@ impl Nsec {
     }
 
     /// Whether the bitmap has the shape of a signed delegation without
-    /// DS: NS present, DS and SOA absent. The caller checks that the
-    /// record matches or covers the child name.
+    /// DS: NS present; DS, SOA and CNAME absent. The caller checks that
+    /// the record matches or covers the child name.
     pub fn proves_no_ds(&self) -> bool {
         proves_no_ds(&self.covered_types)
     }
@@ -136,8 +136,13 @@ pub(super) fn proves_no_data(sorted: &[u16], qtype: u16) -> bool {
     !covers_type(sorted, qtype) && (is_at_cname || !covers_type(sorted, TYPE_CNAME))
 }
 
+/// A CNAME is never at a delegation, and with one the bitmap denies no type
+/// (RFC 6840 §4.3, RFC 5155 §8.6; UF-072).
 pub(super) fn proves_no_ds(sorted: &[u16]) -> bool {
-    covers_type(sorted, TYPE_NS) && !covers_type(sorted, TYPE_DS) && !covers_type(sorted, TYPE_SOA)
+    covers_type(sorted, TYPE_NS)
+        && ![TYPE_DS, TYPE_SOA, TYPE_CNAME]
+            .iter()
+            .any(|&t| covers_type(sorted, t))
 }
 
 #[cfg(test)]

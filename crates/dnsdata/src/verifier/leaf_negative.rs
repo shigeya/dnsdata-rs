@@ -4,7 +4,7 @@ use std::fmt;
 
 use super::cut::Memo;
 use super::negative::{
-    Denial, Nsec3Candidate, NsecCandidate, OptOutSpan, denies_below, nsec_candidates,
+    Denial, Nsec3Candidate, NsecCandidate, OptOutSpan, encloses_names, nsec_candidates,
 };
 use super::nsec3_hashes::Nsec3Set;
 use super::sig_checks::SigChecker;
@@ -171,7 +171,7 @@ fn prove_no_data_with_nsec3(
     qtype: u16,
     memo: &mut Memo,
 ) -> Option<Denial> {
-    let nsec3s = memo.nsec3_hashes.nsec3s_of(z);
+    let nsec3s = memo.nsec3_hashes.nsec3s_of(z, zone_name);
     let sigs = &mut memo.sigs;
     let type_name = rr_type_name(qtype);
     let find_denial = |name: &str, sigs: &mut SigChecker| {
@@ -213,7 +213,7 @@ fn prove_nx_domain_with_nsec3(
     qname: &str,
     memo: &mut Memo,
 ) -> Option<Denial> {
-    let nsec3s = memo.nsec3_hashes.nsec3s_of(z);
+    let nsec3s = memo.nsec3_hashes.nsec3s_of(z, zone_name);
     let sigs = &mut memo.sigs;
     let proof = closest_encloser_proof_nsec3(z, zone_name, &nsec3s, qname, sigs)?;
     let wildcard = wildcard_at(&proof.ce);
@@ -249,8 +249,8 @@ impl fmt::Display for Nsec3CeProof {
 /// The closest encloser of `qname` (its longest proper ancestor with a
 /// matching NSEC3) and an NSEC3 covering the next closer name. `None`
 /// when `qname` itself matches (it exists), when the closest encloser is a
-/// delegation point or a DNAME owner ([`denies_below`]), or when a half is
-/// missing.
+/// delegation point or a DNAME owner ([`encloses_names`]), or when a half
+/// is missing.
 pub(super) fn closest_encloser_proof_nsec3(
     z: &Zone,
     zone_name: &str,
@@ -265,7 +265,7 @@ pub(super) fn closest_encloser_proof_nsec3(
             .find(|c| sigs.verifies(z, zone_name, &c.owner, TYPE_NSEC3))
             .map(|c| (a, c))
     })?;
-    if equal_canonical_names(&ce, qname) || !denies_below(&matching.nsec3, zone_name, &ce) {
+    if equal_canonical_names(&ce, qname) || !encloses_names(&matching.nsec3) {
         return None;
     }
     let nc = next_closer_name(qname, &ce)?;

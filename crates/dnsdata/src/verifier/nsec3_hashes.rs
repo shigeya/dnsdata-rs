@@ -68,14 +68,15 @@ impl Nsec3Hashes {
         hash
     }
 
-    /// The NSEC3s of `z`, an answer, that can take part in a proof
-    /// ([`nsec3_candidates`]), or none once the hashes are exhausted.
-    pub(super) fn nsec3s_of(&mut self, z: &Zone) -> Nsec3Set<'_> {
+    /// The NSEC3s of `z`, an answer of the zone named `zone_name`, that can
+    /// take part in a proof ([`nsec3_candidates`]), or none once the hashes
+    /// are exhausted.
+    pub(super) fn nsec3s_of(&mut self, z: &Zone, zone_name: &str) -> Nsec3Set<'_> {
         let kept = self.records.take().filter(|(of, _)| *of == z.serial());
         let records = match kept {
             Some((_, records)) => records,
             None if self.exhausted => Rc::default(),
-            None => Rc::new(Nsec3Records::of(z)),
+            None => Rc::new(Nsec3Records::of(z, zone_name)),
         };
         self.records = Some((z.serial(), Rc::clone(&records)));
         Nsec3Set {
@@ -97,10 +98,10 @@ struct Nsec3Records {
 }
 
 impl Nsec3Records {
-    fn of(z: &Zone) -> Self {
+    fn of(z: &Zone, zone_name: &str) -> Self {
         let mut set = Self::default();
         let mut index: HashMap<Params, usize> = HashMap::new();
-        for candidate in nsec3_candidates(z) {
+        for candidate in nsec3_candidates(z, zone_name) {
             let params = Params {
                 iterations: candidate.nsec3.iterations,
                 salt: candidate.nsec3.salt.clone(),

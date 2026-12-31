@@ -226,6 +226,7 @@ fn nsec_bitmap_proofs() {
         ("next.example. NS SOA RRSIG NSEC", false),
         ("next.example. NS DS RRSIG NSEC", false),
         ("next.example. A RRSIG NSEC", false),
+        ("next.example. NS CNAME RRSIG NSEC", false),
     ] {
         assert_eq!(Nsec::parse(value).unwrap().proves_no_ds(), want, "{value}");
     }

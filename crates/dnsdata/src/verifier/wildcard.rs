@@ -126,7 +126,7 @@ fn prove_qname_non_existence(
             span: None,
         });
     }
-    let nsec3s = memo.nsec3_hashes.nsec3s_of(z);
+    let nsec3s = memo.nsec3_hashes.nsec3s_of(z, zone_name);
     let cover = find_covering_nsec3(z, zone_name, &nsec3s, next_closer, sigs)?;
     Some(Denial {
         reason: format!(
