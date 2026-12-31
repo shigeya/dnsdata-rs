@@ -6,11 +6,13 @@ use super::cut::Memo;
 use super::leaf_negative::{canon_labels_trim, closest_encloser_proof_nsec3, is_strict_subdomain};
 use super::nsec3_hashes::Nsec3Set;
 use super::sig_checks::SigChecker;
+use super::signed::signed_rdata;
 use super::{ReasonCode, Verdict};
 use crate::dnssec::{
     NSEC3_HASH_SHA1, Nsec, Nsec3, Zone, equal_canonical_names, owner_hash_from_name,
 };
 use crate::types::{TYPE_DNAME, TYPE_DS, TYPE_NS, TYPE_NSEC, TYPE_NSEC3, TYPE_SOA};
+use crate::wire::canonical_name;
 use crate::zone::ResourceRecord;
 
 /// Proves from `parent` that `child` has no DS (RFC 4035 §5.4 for NSEC,
@@ -227,10 +229,27 @@ impl NsecCandidate {
     }
 }
 
-/// Every NSEC in `z`, in zone order.
+/// The records of `rr_type` in `z`, by owner name and RDATA. Which of
+/// several records a proof takes, where a zone has signed ones that
+/// contradict each other, must not depend on the order they came in
+/// (UF-073).
+fn denial_records(z: &Zone, rr_type: u16) -> Vec<&ResourceRecord> {
+    let mut found: Vec<_> = z
+        .all_records()
+        .filter(|rr| rr.rr_type == rr_type)
+        // No signature over one that cannot be encoded verifies.
+        .filter_map(|rr| Some((canonical_name(&rr.label), signed_rdata(z, rr).ok()?, rr)))
+        .collect();
+    found.sort_by(|(owner_a, rdata_a, a), (owner_b, rdata_b, b)| {
+        (owner_a, rdata_a, &a.label).cmp(&(owner_b, rdata_b, &b.label))
+    });
+    found.into_iter().map(|(_, _, rr)| rr).collect()
+}
+
+/// Every NSEC in `z`, in the order of [`denial_records`].
 pub(super) fn nsec_candidates(z: &Zone) -> Vec<NsecCandidate> {
-    z.all_records()
-        .filter(|rr| rr.rr_type == TYPE_NSEC)
+    denial_records(z, TYPE_NSEC)
+        .into_iter()
         .filter_map(|rr| {
             Some(NsecCandidate {
                 owner: rr.label.clone(),
@@ -301,14 +320,14 @@ fn nsec3_owner_hash(owner: &str, zone_name: &str) -> Option<Vec<u8>> {
     (hash.len() == NSEC3_HASH_OCTETS).then_some(hash)
 }
 
-/// Every NSEC3 in `z`, an answer of the zone named `zone_name`, in zone
-/// order, without those that cannot take part in a proof: whose owner is
+/// Every NSEC3 in `z`, an answer of the zone named `zone_name`, in the
+/// order of [`denial_records`], without those that cannot take part in a proof: whose owner is
 /// not that of an NSEC3 of the zone or whose next hash is not a whole one
 /// (UF-072), and those that have an unknown hash algorithm or flag (RFC 5155
 /// §8.1, §8.2) or more iterations than [`MAX_NSEC3_ITERATIONS`].
 pub(super) fn nsec3_candidates(z: &Zone, zone_name: &str) -> Vec<Nsec3Candidate> {
-    z.all_records()
-        .filter(|rr| rr.rr_type == TYPE_NSEC3)
+    denial_records(z, TYPE_NSEC3)
+        .into_iter()
         .filter_map(|rr| {
             Some(Nsec3Candidate {
                 owner: rr.label.clone(),

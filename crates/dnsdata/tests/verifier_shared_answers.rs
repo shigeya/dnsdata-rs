@@ -12,8 +12,8 @@ use dnsdata::verifier::{CutDiscovery, ValidationResult, Verifier};
 use dnsdata::zone::ResourceRecord;
 use serde::Deserialize;
 
-/// The kinds of cases that the next changes are for.
-const TO_COME: [&str; 2] = ["order", "bitmap"];
+/// The kind of cases that the next change is for.
+const TO_COME: &str = "bitmap:";
 
 #[derive(Deserialize)]
 struct File {
@@ -122,10 +122,7 @@ fn shared_answers_have_their_outcomes() {
         serde_json::from_str(&read_testdata("verifier_answers.json")).expect("the cases parse");
     assert!(!file.cases.is_empty());
     let mut failed = Vec::new();
-    for case in &file.cases {
-        if TO_COME.contains(&case.name.split(':').next().unwrap_or_default()) {
-            continue;
-        }
+    for case in file.cases.iter().filter(|c| !c.name.starts_with(TO_COME)) {
         for mode in [CutDiscovery::Label, CutDiscovery::Signer] {
             let found = differences(&validate(case, mode), &case.want);
             if !found.is_empty() {

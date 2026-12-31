@@ -248,9 +248,9 @@ impl fmt::Display for Nsec3CeProof {
 
 /// The closest encloser of `qname` (its longest proper ancestor with a
 /// matching NSEC3) and an NSEC3 covering the next closer name. `None`
-/// when `qname` itself matches (it exists), when the closest encloser is a
-/// delegation point or a DNAME owner ([`encloses_names`]), or when a half
-/// is missing.
+/// when `qname` itself matches (it exists), when any NSEC3 of the closest
+/// encloser says that it is a delegation point or a DNAME owner
+/// ([`encloses_names`]), or when a half is missing.
 pub(super) fn closest_encloser_proof_nsec3(
     z: &Zone,
     zone_name: &str,
@@ -259,20 +259,21 @@ pub(super) fn closest_encloser_proof_nsec3(
     sigs: &mut SigChecker,
 ) -> Option<Nsec3CeProof> {
     let (ce, matching) = ancestors_of(qname).into_iter().find_map(|a| {
-        nsec3s
+        let found: Vec<_> = nsec3s
             .matching(&a)
             .into_iter()
-            .find(|c| sigs.verifies(z, zone_name, &c.owner, TYPE_NSEC3))
-            .map(|c| (a, c))
+            .filter(|c| sigs.verifies(z, zone_name, &c.owner, TYPE_NSEC3))
+            .collect();
+        (!found.is_empty()).then_some((a, found))
     })?;
-    if equal_canonical_names(&ce, qname) || !encloses_names(&matching.nsec3) {
+    if equal_canonical_names(&ce, qname) || !matching.iter().all(|c| encloses_names(&c.nsec3)) {
         return None;
     }
     let nc = next_closer_name(qname, &ce)?;
     let cover = find_covering_nsec3(z, zone_name, nsec3s, &nc, sigs)?;
     Some(Nsec3CeProof {
         ce,
-        ce_owner: matching.owner.clone(),
+        ce_owner: matching[0].owner.clone(),
         nc_owner: cover.owner.clone(),
         span: cover.opt_out_span(&nc),
         nc,
