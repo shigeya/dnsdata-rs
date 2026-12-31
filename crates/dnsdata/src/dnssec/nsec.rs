@@ -66,12 +66,12 @@ impl Nsec {
     }
 
     /// Whether the bitmap fits a NODATA proof for `qtype`: neither
-    /// `qtype` nor CNAME present (RFC 4035 §5.4). For NSEC and RRSIG, which
-    /// are next to a CNAME (RFC 4035 §2.5), only their own bit counts; an
-    /// NSEC3 never lists NSEC, as an NSEC3 zone has none. The caller checks
-    /// that the owner is the query name.
+    /// `qtype` nor CNAME present (RFC 4035 §5.4). `false` for NSEC and
+    /// RRSIG: a name with an NSEC has both, whatever the bitmap says, which
+    /// is not to be looked at for them (RFC 4035 §5.4; UF-074). The caller
+    /// checks that the owner is the query name.
     pub fn proves_no_data(&self, qtype: u16) -> bool {
-        proves_no_data(&self.covered_types, qtype)
+        !matches!(qtype, TYPE_NSEC | TYPE_RRSIG) && proves_no_data(&self.covered_types, qtype)
     }
 
     /// Whether the bitmap has the shape of a signed delegation without

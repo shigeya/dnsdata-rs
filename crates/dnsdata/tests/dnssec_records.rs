@@ -237,8 +237,12 @@ fn nsec_bitmap_proofs() {
     let with_cname = Nsec::parse("next.example. CNAME RRSIG NSEC").unwrap();
     assert!(!with_cname.proves_no_data(types::TYPE_AAAA));
     assert!(!with_cname.proves_no_data(types::TYPE_CNAME));
-    // NSEC and RRSIG are next to a CNAME (RFC 4035 §2.5), so only their
-    // own bit counts. An NSEC3 bitmap does not list NSEC.
+    // The bits of NSEC and RRSIG in an NSEC are not looked at (RFC 4035 §5.4).
+    let without = Nsec::parse("next.example. A").unwrap();
+    assert!(!without.proves_no_data(types::TYPE_NSEC));
+    assert!(!without.proves_no_data(types::TYPE_RRSIG));
+    // NSEC and RRSIG are next to a CNAME (RFC 4035 §2.5), so in an NSEC3
+    // only their own bit counts. An NSEC3 bitmap does not list NSEC.
     let nsec3 = "1 0 0 - 2T7B4G4VSA5SMI47K61MV5BV1A22BOJR CNAME RRSIG";
     let nsec3 = Nsec3::parse(nsec3).unwrap();
     assert!(nsec3.proves_no_data(types::TYPE_NSEC));

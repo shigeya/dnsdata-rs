@@ -115,7 +115,9 @@ impl Nsec3 {
         )
     }
 
-    /// As [`super::Nsec::proves_no_data`].
+    /// As [`super::Nsec::proves_no_data`], but for NSEC and RRSIG. Those are
+    /// next to a CNAME (RFC 4035 §2.5), so only their own bit counts, and an
+    /// NSEC3 never lists NSEC, which a zone with NSEC3 does not have.
     pub fn proves_no_data(&self, qtype: u16) -> bool {
         proves_no_data(&self.covered_types, qtype)
     }
