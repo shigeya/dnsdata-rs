@@ -473,12 +473,12 @@
       "error": false
     },
     {
-      "name": "CSYNC unknown dropped",
+      "name": "CSYNC unknown type",
       "type": 62,
       "value": "1 0 A NOSUCH TYPE65400",
-      "handler": true,
-      "wire": "001b000000010000000140ff1000000000000000000000000000000080",
-      "error": false
+      "handler": false,
+      "wire": "",
+      "error": true
     },
     {
       "name": "CSYNC no types",
@@ -492,9 +492,9 @@
       "name": "CSYNC lower",
       "type": 62,
       "value": "1 0 a ns",
-      "handler": true,
-      "wire": "0006000000010000",
-      "error": false
+      "handler": false,
+      "wire": "",
+      "error": true
     },
     {
       "name": "CSYNC one field",
@@ -1333,6 +1333,49 @@
     {
       "name": "naptr long field",
       "text": "$TTL 60\nx.example. NAPTR 1 2 \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" \"\" \"\" .\n",
+      "ok": false,
+      "line": 2,
+      "presentation": false,
+      "rdata": true,
+      "records": []
+    },
+    {
+      "name": "naptr in parentheses",
+      "text": "$TTL 60\nx.example. NAPTR 1 2 \"f\" (\n \"s\"\n \"r\" . )\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 35,
+          "value": "1 2 \"f\" \"s\" \"r\" ."
+        }
+      ]
+    },
+    {
+      "name": "naptr in parentheses crlf",
+      "text": "$TTL 60\r\nx.example. NAPTR 1 2 \"f\" (\r\n \"s\"\r\n \"r\" . )\r\n",
+      "ok": true,
+      "line": 0,
+      "presentation": false,
+      "rdata": false,
+      "records": [
+        {
+          "label": "x.example.",
+          "ttl": 60,
+          "class": 1,
+          "type": 35,
+          "value": "1 2 \"f\" \r \"s\"\r \"r\" ."
+        }
+      ]
+    },
+    {
+      "name": "csync unknown type",
+      "text": "$TTL 60\nx.example. CSYNC 1 0 A NOSUCH\n",
       "ok": false,
       "line": 2,
       "presentation": false,

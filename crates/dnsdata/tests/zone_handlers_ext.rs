@@ -555,16 +555,35 @@ fn csync_parses_no_types() {
     assert!(h.type_bitmap.is_empty());
 }
 
-/// Unknown mnemonics are dropped silently, as dnsdata-js does.
+/// A type without a mnemonic is written TYPEnnn (RFC 7477 §2.1.2, RFC 3597
+/// §5). Any other name is an error: without it, the record would say
+/// something else (UF-076).
 #[test]
-fn csync_drops_unknown_types() {
-    let h = Csync::parse("1 0 A FAKETYPE NS").expect("parse");
-    assert!(
-        contains_all(&h.covered_types, &[TYPE_A, TYPE_NS]),
-        "{:?}",
-        h.covered_types
+fn csync_rejects_unknown_types() {
+    assert_presentation_errors(
+        Csync::parse,
+        &[
+            "1 0 A FAKETYPE NS",
+            "1 0 FAKETYPE",
+            "1 0 a ns",
+            "1 0 A TYPE65536",
+        ],
     );
-    assert!(!h.covered_types.contains(&0), "{:?}", h.covered_types);
+    let h = Csync::parse("1 0 A TYPE65400 TYPE2").expect("parse");
+    assert_eq!(h.covered_types, [TYPE_A, TYPE_NS, 65400]);
+}
+
+/// The lenient reader keeps the text of the record, and writing it is an
+/// error.
+#[test]
+fn csync_with_an_unknown_type_in_a_zone_file() {
+    let mut z = Zone::new();
+    z.read_string("$TTL 60\nx.example. IN CSYNC 1 0 A FAKETYPE\n");
+    let r = z.find_rr("x.example.", TYPE_CSYNC).expect("CSYNC record");
+    let err = r
+        .wire_body(&Registry::with_zone_handlers(), &mut Builder::new())
+        .expect_err("want an error");
+    assert!(err.is_rdata_format(), "{err}");
 }
 
 #[test]
@@ -734,6 +753,43 @@ fn naptr_rejects_malformed_text() {
             r#"10 100 "s" "SIP+D2U" "" "#,      // missing replacement
             r#"10 100 "s" "SIP+D2U" "unterm "#, // unterminated quote
         ],
+    );
+}
+
+/// In parentheses a line end is white space (RFC 1035 §5.1), also in a file
+/// with CR LF (UF-077).
+#[test]
+fn naptr_in_parentheses() {
+    let reg = Registry::with_zone_handlers();
+    let encode = |value: &str| wire_body(&rr("x.example.", "NAPTR", value), &reg);
+    let want = encode(r#"1 2 "f" "s" "r" x.example."#);
+    for value in [
+        "1 2 \"f\" (\n \"s\"\n \"r\" x.example. )",
+        "( 1\n 2\n \"f\"\n\t\"s\" \"r\"\n x.example.\n )",
+        "1 2 (\n\"f\"\n\"s\"\n\"r\"\nx.example.\n)",
+    ] {
+        for text in [value.to_owned(), value.replace('\n', "\r\n")] {
+            let file = format!("$TTL 60\nx.example. IN NAPTR {text}\n");
+            let mut lenient = Zone::new();
+            lenient.read_string(&file);
+            let mut strict = Zone::new();
+            strict
+                .read_string_strict(&file, &reg)
+                .unwrap_or_else(|e| panic!("{text:?}: {e}"));
+            for z in [lenient, strict] {
+                let r = z.find_rr("x.example.", TYPE_NAPTR).expect("NAPTR record");
+                assert_eq!(encode(&r.value), want, "{text:?}");
+            }
+        }
+    }
+}
+
+/// Without parentheses a line end ends the record.
+#[test]
+fn naptr_rejects_a_line_end() {
+    assert_presentation_errors(
+        Naptr::parse,
+        &["1 2 \"f\"\n\"s\" \"r\" .", "1 2 \"f\" \"s\"\r\n\"r\" ."],
     );
 }
 

@@ -113,8 +113,11 @@ fn consume_number(s: &str) -> Result<(u16, &str), String> {
     Ok((n as u16, rest))
 }
 
+/// White space between the strings. The CR is what is left of a CR LF within
+/// parentheses (UF-077). An LF is not blank: it ends the record (RFC 1035
+/// §5.1).
 fn is_blank(c: u8) -> bool {
-    c == b' ' || c == b'\t'
+    matches!(c, b' ' | b'\t' | b'\r')
 }
 
 /// One `"…"` token after blanks, a backslash taking the next octet

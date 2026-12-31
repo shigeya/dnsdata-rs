@@ -33,9 +33,9 @@ pub struct Csync {
 impl Csync {
     /// Parses `soa-serial flags type…` (`66 3 A NS AAAA`). Fewer than two
     /// fields, or a serial or flags value that does not decode, is a
-    /// presentation-form error. A type mnemonic that is not known is
-    /// dropped, as in the siblings, so a zone that names newer types
-    /// still reads.
+    /// presentation-form error. So is a type that is not known: left out,
+    /// the record would say something else (UF-076). A type without a
+    /// mnemonic is written `TYPEnnn` (RFC 3597 §5).
     pub fn parse(value: &str) -> Result<Self, Error> {
         let parts: Vec<&str> = value.split_whitespace().collect();
         let [serial, flags, mnemonics @ ..] = parts.as_slice() else {
@@ -47,10 +47,11 @@ impl Csync {
         let flags = parse_decimal(flags, U16_MAX)
             .ok_or_else(|| presentation(format!("CSYNC flags {flags:?}: invalid")))?
             as u16;
-        let mut covered_types: Vec<u16> = mnemonics
+        let mut covered_types = mnemonics
             .iter()
-            .filter_map(|m| types::string_to_rr_type(m).ok())
-            .collect();
+            .map(|m| types::string_to_rr_type(m))
+            .collect::<Result<Vec<u16>, _>>()
+            .map_err(|e| presentation(format!("CSYNC type list: {e}")))?;
         covered_types.sort_unstable();
         let type_bitmap = encode_type_bitmap(&covered_types);
         Ok(Self {

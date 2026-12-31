@@ -370,8 +370,8 @@ fn type_list_start(rr_type: u16) -> Option<usize> {
 
 /// Encodes `rr` once: an error, or no octets at all (no encoder for the
 /// type), rejects it. So does a mnemonic in a list of types that is not
-/// known: the handlers leave it out, and the record would say that the type
-/// does not exist (UF-061).
+/// known: the handlers of NSEC and NSEC3 leave it out, and the record would
+/// say that the type does not exist (UF-061).
 fn check_encodes(rr: &ResourceRecord, reg: &Registry) -> Result<(), Error> {
     encode_rdata(rr, reg).map_err(|e| {
         if e.is_rdata_format() || e.is_presentation_format() {
