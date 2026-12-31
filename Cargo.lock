@@ -303,7 +303,7 @@ dependencies = [
 
 [[package]]
 name = "dnsdata"
-version = "0.25.0"
+version = "0.25.1"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.4.3",
@@ -319,7 +319,7 @@ dependencies = [
 
 [[package]]
 name = "dnsdata-net"
-version = "0.25.0"
+version = "0.25.1"
 dependencies = [
  "dnsdata",
  "getrandom 0.3.4",
@@ -334,7 +334,7 @@ dependencies = [
 
 [[package]]
 name = "dnsdata-wasm"
-version = "0.25.0"
+version = "0.25.1"
 dependencies = [
  "dnsdata",
  "js-sys",
@@ -348,7 +348,7 @@ dependencies = [
 
 [[package]]
 name = "dnsview"
-version = "0.25.0"
+version = "0.25.1"
 dependencies = [
  "dnsdata",
  "dnsdata-net",

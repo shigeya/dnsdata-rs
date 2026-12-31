@@ -4,7 +4,13 @@ All notable changes to dnsdata-rs are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.25.1] — 2026-12-31
+
+Released together with dnsdata-go and dnsdata-js 0.25.1. It is about records in
+presentation form that the three did not read alike. **One kind of record is an error that was taken: a
+CSYNC record with a type that is not known, which was written without that type.
+Look for it in your zones before you upgrade.**
+The validation of answers is that of 0.25.0. It is no security release.
 
 The numbers UF-NNN are those of the
 [catalogue in dnsdata-go](https://github.com/shigeya/dnsdata-go/blob/main/UPSTREAM_FEEDBACK.md).
