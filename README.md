@@ -3,10 +3,10 @@
 DNS wire format, zone data and DNSSEC chain validation in Rust, for native
 programs and for the browser (`wasm32-unknown-unknown`).
 
-> **Status: 0.24.0.** The library, the network resolvers (plain DNS, DNS
+> **Status: 0.25.0.** The library, the network resolvers (plain DNS, DNS
 > over TLS and DNS over HTTPS), the browser bindings and `dnsview` are
 > ported from dnsdata-go and have its features. Released together with
-> dnsdata-go and dnsdata-js 0.24.0; the three keep the same version
+> dnsdata-go and dnsdata-js 0.25.0; the three keep the same version
 > numbers. Not published to crates.io; depend on the git repository.
 
 See [DESIGN.md](./DESIGN.md) for the API and how it meets the shared
@@ -19,8 +19,8 @@ repository:
 
 ```toml
 [dependencies]
-dnsdata = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.24.0" }
-dnsdata-net = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.24.0" }
+dnsdata = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.25.0" }
+dnsdata-net = { git = "https://github.com/shigeya/dnsdata-rs", tag = "v0.25.0" }
 ```
 
 `dnsdata-net` is needed only for the native network resolvers. The
@@ -30,7 +30,7 @@ default; `keygen` (fresh keys, native only) and `p256-ring` (below) are off.
 Install `dnsview` with:
 
 ```sh
-cargo install --git https://github.com/shigeya/dnsdata-rs --tag v0.24.0 --profile release-fast dnsview
+cargo install --git https://github.com/shigeya/dnsdata-rs --tag v0.25.0 --profile release-fast dnsview
 ```
 
 `release-fast` is built for speed (`opt-level = 3`), the plain `release`
