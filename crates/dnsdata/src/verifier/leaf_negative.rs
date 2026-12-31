@@ -258,22 +258,30 @@ pub(super) fn closest_encloser_proof_nsec3(
     qname: &str,
     sigs: &mut SigChecker,
 ) -> Option<Nsec3CeProof> {
-    let (ce, matching) = ancestors_of(qname).into_iter().find_map(|a| {
-        let found: Vec<_> = nsec3s
-            .matching(&a)
-            .into_iter()
-            .filter(|c| sigs.verifies(z, zone_name, &c.owner, TYPE_NSEC3))
-            .collect();
-        (!found.is_empty()).then_some((a, found))
-    })?;
-    if equal_canonical_names(&ce, qname) || !matching.iter().all(|c| encloses_names(&c.nsec3)) {
+    let mut found = None;
+    for a in ancestors_of(qname) {
+        for c in nsec3s.matching(&a) {
+            if !sigs.verifies(z, zone_name, &c.owner, TYPE_NSEC3) {
+                continue;
+            }
+            if !encloses_names(&c.nsec3) {
+                return None;
+            }
+            found = found.or_else(|| Some((a.clone(), c.owner.clone())));
+        }
+        if found.is_some() {
+            break;
+        }
+    }
+    let (ce, ce_owner) = found?;
+    if equal_canonical_names(&ce, qname) {
         return None;
     }
     let nc = next_closer_name(qname, &ce)?;
     let cover = find_covering_nsec3(z, zone_name, nsec3s, &nc, sigs)?;
     Some(Nsec3CeProof {
         ce,
-        ce_owner: matching[0].owner.clone(),
+        ce_owner,
         nc_owner: cover.owner.clone(),
         span: cover.opt_out_span(&nc),
         nc,
