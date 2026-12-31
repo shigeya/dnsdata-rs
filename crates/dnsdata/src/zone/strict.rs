@@ -373,6 +373,8 @@ fn type_list_start(rr_type: u16) -> Option<usize> {
 /// known: the handlers of NSEC and NSEC3 leave it out, and the record would
 /// say that the type does not exist (UF-061).
 fn check_encodes(rr: &ResourceRecord, reg: &Registry) -> Result<(), Error> {
+    // The list first: its error names the type, that of a handler does not.
+    check_type_list(rr)?;
     encode_rdata(rr, reg).map_err(|e| {
         if e.is_rdata_format() || e.is_presentation_format() {
             e
@@ -380,6 +382,10 @@ fn check_encodes(rr: &ResourceRecord, reg: &Registry) -> Result<(), Error> {
             rdata(e.to_string())
         }
     })?;
+    Ok(())
+}
+
+fn check_type_list(rr: &ResourceRecord) -> Result<(), Error> {
     let mut fields = rr.value.split_whitespace().peekable();
     let Some(start) = type_list_start(rr.rr_type) else {
         return Ok(());

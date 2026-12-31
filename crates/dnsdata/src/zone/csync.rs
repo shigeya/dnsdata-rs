@@ -34,8 +34,8 @@ impl Csync {
     /// Parses `soa-serial flags type…` (`66 3 A NS AAAA`). Fewer than two
     /// fields, or a serial or flags value that does not decode, is a
     /// presentation-form error. So is a type that is not known: left out,
-    /// the record would say something else (UF-076). A type without a
-    /// mnemonic is written `TYPEnnn` (RFC 3597 §5).
+    /// the record would say something else (UF-076). A type that
+    /// `types` has no mnemonic for is written `TYPEnnn` (RFC 3597 §5).
     pub fn parse(value: &str) -> Result<Self, Error> {
         let parts: Vec<&str> = value.split_whitespace().collect();
         let [serial, flags, mnemonics @ ..] = parts.as_slice() else {

@@ -134,6 +134,22 @@ fn strict_errors() {
     }
 }
 
+/// The error names the type that is not known: the list can be long.
+#[test]
+fn strict_names_the_unknown_type() {
+    for record in [
+        "NSEC y.example. A NOSUCHTYPE",
+        "NSEC3 1 0 0 - 2t7b4g4vsa5smi47k61mv5bv1a22bojr A NOSUCHTYPE",
+        "CSYNC 1 3 A NOSUCHTYPE",
+    ] {
+        let err = Zone::new()
+            .read_string_strict(&format!("$TTL 60\nx.example. {record}\n"), &all_handlers())
+            .expect_err(record);
+        assert!(err.is_rdata_format(), "{record}: {err}");
+        assert!(err.to_string().contains("type list: "), "{record}: {err}");
+    }
+}
+
 /// Go runs this with its default registry, which holds the zone handlers.
 #[test]
 fn strict_leaves_the_zone_untouched_on_error() {
